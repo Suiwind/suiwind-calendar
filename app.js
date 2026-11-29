@@ -1237,7 +1237,7 @@ function snapshotData() {
 }
 function applySnapshot(data, fromCloud = false) {
   if (!data || typeof data !== 'object') throw new Error('invalid');
-  // 旧版快照没有素账字段：保留现有账本，不作清空。云端恢复须本机明确启用。
+  // 旧版快照没有锦账字段：保留现有账本，不作清空。云端恢复须本机明确启用。
   const restoreWealth = !!data.wealthLedger && (!fromCloud || wealthCloudEnabled());
   if (restoreWealth) window.SuzhangCore.validate(data.wealthLedger);
   syncSuppressed = true;
@@ -1334,7 +1334,7 @@ function initSupabase() {
 async function uploadCloud(silent = false) {
   if (!sb || !sbUser) { if (!silent) alert('请先登录云端账号。'); return; }
   setCloudStatus('busy', '同步中');
-  // 素账默认不上传；即使另一台新版设备未启用，也不能覆盖已有云端账本。
+  // 锦账默认不上传；即使另一台新版设备未启用，也不能覆盖已有云端账本。
   const userId = sbUser.id;
   const remote = await sb.from('calendar_state').select('payload,updated_at').eq('user_id', userId).maybeSingle();
   if (remote.error || sbUser?.id !== userId) { setCloudStatus('off', '同步失败'); if (!silent) alert(remote.error?.message || '登录状态已改变'); return; }
@@ -1347,7 +1347,7 @@ async function uploadCloud(silent = false) {
     delete payload.wealthLedger;
     if (remoteLedger) payload.wealthLedger = remoteLedger;
   }
-  rawSet('wealthCloudNotice', diverged ? '云端账本版本不同。本地账本已保留，云端账本未被覆盖。请先导出本地素账，再通过日历云同步下载核对。' : '');
+  rawSet('wealthCloudNotice', diverged ? '云端账本版本不同。本地账本已保留，云端账本未被覆盖。请先导出本地锦账，再通过日历云同步下载核对。' : '');
   const stamp = isoNow();
   const { error } = await sb.from('calendar_state').upsert({ user_id: userId, payload, updated_at: stamp }, { onConflict: 'user_id' }).select('updated_at').single();
   if (error) { setCloudStatus('off', '同步失败'); if (!silent) alert(error.message); return; }
@@ -1355,7 +1355,7 @@ async function uploadCloud(silent = false) {
   if (enabled && localLedger && !diverged) rawSet('wealthCloudBase', { ...rawGet('wealthCloudBase', {}), [userId]: localLedger.revision });
   cloudDirty = false; setCloudStatus('on', '已同步');
   window.dispatchEvent(new Event('suzhang:cloud'));
-  if (!silent) toast(diverged ? '日历已上传，素账存在版本冲突，未覆盖' : '已上传到云端', true);
+  if (!silent) toast(diverged ? '日历已上传，锦账存在版本冲突，未覆盖' : '已上传到云端', true);
 }
 async function downloadCloud() {
   if (!sb || !sbUser) { alert('请先登录云端账号。'); return; }
@@ -1378,13 +1378,137 @@ function scheduleCloudSync() {
   syncTimer = setTimeout(() => { if (sb && sbUser && !syncMeta().conflict) uploadCloud(true); }, 2000);
 }
 
-/* ===== 主题、纪念日、通知、SW ===== */
+/* ===== 主题、双风格切换、纪念日、通知、SW ===== */
+function getStyle() {
+  try {
+    const v = localStorage.getItem('zx_style');
+    if (v === 'emerald' || v === 'emerald-soft' || v === 'ink') return v;
+  } catch {}
+  return 'emerald';
+}
+function getGrain() {
+  try {
+    return localStorage.getItem('zx_grain') === 'off' ? 'off' : 'on';
+  } catch {}
+  return 'on';
+}
+function updateMetaThemeColor() {
+  const st = document.documentElement.getAttribute('data-style') || 'emerald';
+  const dark = document.documentElement.getAttribute('data-theme') === 'dark';
+  const m = document.querySelector('meta[name="theme-color"]');
+  if (m) m.setAttribute('content', st === 'ink' ? (dark ? '#121412' : '#F3F0E8') : (dark ? '#091B14' : '#0D2D21'));
+}
+function syncStyleControls() {
+  const st = document.documentElement.getAttribute('data-style') || 'emerald';
+  const dark = document.documentElement.getAttribute('data-theme') === 'dark';
+  const grain = document.documentElement.getAttribute('data-grain') === 'off' ? 'off' : 'on';
+  const shortLabel = st === 'ink' ? (dark ? '墨本暗' : '墨本原版') : dark ? '午夜绿' : st === 'emerald-soft' ? '柔光绿' : '祖母绿';
+  if ($('#styleSwitchLabel')) $('#styleSwitchLabel').textContent = shortLabel;
+  if ($('#szStyleLabel')) $('#szStyleLabel').textContent = shortLabel;
+  const activeId = st === 'ink' ? (dark ? 'ink-dark' : 'ink-light') : dark ? 'emerald-dark' : st;
+  const pop = $('#styleMenuPopover');
+  if (pop) {
+    pop.querySelectorAll('[data-style-preset]').forEach(el => {
+      const on = el.dataset.stylePreset === activeId;
+      el.setAttribute('aria-checked', String(on));
+      const chk = el.querySelector('.sm-chk');
+      if (chk) chk.textContent = on ? '✓' : '';
+    });
+    const gBadge = pop.querySelector('[data-grain-badge]');
+    if (gBadge) gBadge.textContent = grain === 'off' ? '已关闭' : '已开启';
+  }
+}
+function applyStyle(styleName) {
+  const next = styleName === 'emerald-soft' || styleName === 'ink' ? styleName : 'emerald';
+  document.documentElement.setAttribute('data-style', next);
+  try {
+    localStorage.setItem('zx_style', next);
+    if (next !== 'ink') localStorage.setItem('zx_last_emerald_style', next);
+  } catch {}
+  updateMetaThemeColor();
+  syncStyleControls();
+}
+function applyGrain(grainMode) {
+  const g = grainMode === 'off' ? 'off' : 'on';
+  document.documentElement.setAttribute('data-grain', g);
+  try { localStorage.setItem('zx_grain', g); } catch {}
+  syncStyleControls();
+}
 function applyTheme(t) {
   const dark = t === 'dark';
   document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
   try { localStorage.setItem('zx_theme', dark ? 'dark' : 'light'); } catch {}
-  const m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute('content', dark ? '#121412' : '#F3F0E8');
-  $('#themeToggleIcon').innerHTML = ico(dark ? 'sun' : 'moon');
+  updateMetaThemeColor();
+  if ($('#themeToggleIcon')) $('#themeToggleIcon').innerHTML = ico(dark ? 'sun' : 'moon');
+  if ($('#xlrThemeIcon')) $('#xlrThemeIcon').innerHTML = ico(dark ? 'sun' : 'moon');
+  syncStyleControls();
+}
+function closeStyleMenu() {
+  const pop = $('#styleMenuPopover');
+  if (pop) pop.hidden = true;
+  if ($('#styleSwitchBtn')) $('#styleSwitchBtn').setAttribute('aria-expanded', 'false');
+  if ($('#szStyleBtn')) $('#szStyleBtn').setAttribute('aria-expanded', 'false');
+}
+function ensureStyleMenu() {
+  let pop = $('#styleMenuPopover');
+  if (pop) return pop;
+  pop = document.createElement('div');
+  pop.id = 'styleMenuPopover';
+  pop.className = 'style-menu-popover';
+  pop.setAttribute('role', 'menu');
+  pop.hidden = true;
+  const presets = [
+    { id: 'emerald', label: '祖母绿 · 日间宣纸', style: 'emerald', theme: 'light', swatch: 'linear-gradient(135deg,#143F2F 54%,#EAECE3 54%)' },
+    { id: 'emerald-soft', label: '祖母绿 · 傍晚柔光', style: 'emerald-soft', theme: 'light', swatch: 'linear-gradient(135deg,#143F2F 54%,#DFE4D8 54%)' },
+    { id: 'emerald-dark', label: '午夜祖母绿 · 深色', style: 'emerald', theme: 'dark', swatch: 'linear-gradient(135deg,#091B14 54%,#D6B87A 54%)' },
+    { id: 'ink-light', label: '时令墨本 · 原版浅色', style: 'ink', theme: 'light', swatch: 'linear-gradient(135deg,#2F4A3E 54%,#F3F0E8 54%)' },
+    { id: 'ink-dark', label: '时令墨本 · 原版暗色', style: 'ink', theme: 'dark', swatch: 'linear-gradient(135deg,#121412 54%,#A3C4AE 54%)' }
+  ];
+  pop.innerHTML = `<div class="sm-head">视觉风格切换</div>${presets.map(p => `<button type="button" class="sm-item" role="menuitemradio" aria-checked="false" data-style-preset="${p.id}" data-s="${p.style}" data-t="${p.theme}"><span class="sm-left"><i class="sm-swatch" style="background:${p.swatch}"></i><span>${p.label}</span></span><span class="sm-chk"></span></button>`).join('')}<div class="sm-sep"></div><button type="button" class="sm-item" role="menuitem" data-style-action="grain"><span class="sm-left"><span>棉纸微粒纹理</span></span><span class="sm-badge" data-grain-badge>已开启</span></button><div class="sm-hint"><span>原版 ⇄ 祖母绿快切</span><span>Alt+Shift+G</span></div>`;
+  pop.addEventListener('click', e => {
+    const item = e.target.closest('[data-style-preset]');
+    if (item) {
+      applyStyle(item.dataset.s);
+      applyTheme(item.dataset.t);
+      closeStyleMenu();
+      return;
+    }
+    if (e.target.closest('[data-style-action="grain"]')) {
+      applyGrain(getGrain() === 'off' ? 'on' : 'off');
+    }
+  });
+  document.body.appendChild(pop);
+  return pop;
+}
+function toggleStyleMenu(anchorBtn) {
+  const pop = ensureStyleMenu();
+  const wasOpen = !pop.hidden && pop._anchor === anchorBtn;
+  closeStyleMenu();
+  if (wasOpen || !anchorBtn) return;
+  syncStyleControls();
+  pop._anchor = anchorBtn;
+  pop.hidden = false;
+  anchorBtn.setAttribute('aria-expanded', 'true');
+  const r = anchorBtn.getBoundingClientRect();
+  const pw = pop.offsetWidth || 226;
+  const left = Math.min(Math.max(10, r.right - pw), Math.max(10, window.innerWidth - pw - 10));
+  pop.style.left = Math.round(left) + 'px';
+  pop.style.top = Math.round(r.bottom + 8) + 'px';
+}
+function quickToggleStyle() {
+  const cur = document.documentElement.getAttribute('data-style') || 'emerald';
+  if (cur === 'ink') {
+    let lastEm = 'emerald';
+    try {
+      const saved = localStorage.getItem('zx_last_emerald_style');
+      if (saved === 'emerald-soft' || saved === 'emerald') lastEm = saved;
+    } catch {}
+    applyStyle(lastEm);
+    toast('已切换：祖母绿高定', true);
+  } else {
+    applyStyle('ink');
+    toast('已切换：时令墨本（原版）', true);
+  }
 }
 
 function renderAnnivManage() {
@@ -1430,15 +1554,26 @@ function setMoreMenuOpen(open) {
 }
 
 function bindEvents() {
-  document.addEventListener('click', e => { if (!e.target.closest('.more-menu-wrap')) setMoreMenuOpen(false); });
+  document.addEventListener('click', e => {
+    if (!e.target.closest('.more-menu-wrap')) setMoreMenuOpen(false);
+    if (!e.target.closest('#styleMenuPopover') && !e.target.closest('#styleSwitchBtn') && !e.target.closest('#szStyleBtn')) closeStyleMenu();
+  });
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape') {
+      closeStyleMenu();
       setMoreMenuOpen(false);
       ['learningModal', 'reviewModal', 'cloudModal', 'scheduleModal', 'repeatActionModal', 'modal', 'aiModal'].forEach(id => $('#' + id)?.classList.remove('show'));
     }
+    if (e.altKey && e.shiftKey && !e.ctrlKey && !e.metaKey && (e.code === 'KeyG' || String(e.key || '').toLowerCase() === 'g')) {
+      e.preventDefault();
+      quickToggleStyle();
+    }
   });
+  window.addEventListener('resize', closeStyleMenu);
 
   $('#themeToggleBtn').onclick = () => applyTheme(document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+  if ($('#styleSwitchBtn')) $('#styleSwitchBtn').onclick = e => { e.stopPropagation(); toggleStyleMenu(e.currentTarget); };
+  if ($('#szStyleBtn')) $('#szStyleBtn').onclick = e => { e.stopPropagation(); toggleStyleMenu(e.currentTarget); };
   $('#moreMenuBtn').onclick = e => {
     e.stopPropagation();
     setMoreMenuOpen(!$('#moreMenuDropdown').classList.contains('open'));
@@ -1813,6 +1948,10 @@ window.SUIWIND_BRIDGE = {
   toast,
   copyText,
   applyTheme,
+  applyStyle,
+  applyGrain,
+  getStyle,
+  getGrain,
   wealthRead: () => rawGet('wealthLedger', null),
   wealthSave: (value) => {
     window.SuzhangCore.validate(value);
@@ -1820,7 +1959,7 @@ window.SUIWIND_BRIDGE = {
     else rawSet('wealthLedger', value);
   },
   wealthSyncEnabled: wealthCloudEnabled,
-  wealthSetSync: (enabled) => { if (enabled && !sbUser) throw new Error('请先返回日历登录你的 Supabase 私人账号，再启用素账同步。'); rawSet('wealthSyncEnabled', !!enabled); rawSet('wealthSyncOwner', enabled ? sbUser.id : ''); if (enabled) scheduleCloudSync(); },
+  wealthSetSync: (enabled) => { if (enabled && !sbUser) throw new Error('请先返回日历登录你的 Supabase 私人账号，再启用锦账同步。'); rawSet('wealthSyncEnabled', !!enabled); rawSet('wealthSyncOwner', enabled ? sbUser.id : ''); if (enabled) scheduleCloudSync(); },
   wealthCloudNotice: () => rawGet('wealthCloudNotice', ''),
   wealthReminders: (items, remove = false) => {
     const before = DG.length;
@@ -1833,7 +1972,7 @@ window.SUIWIND_BRIDGE = {
     const doneIds = new Set(DG.filter(g => String(g.id).startsWith('suzhang-') && g.done).map(g => g.id));
     const kept = DG.filter(g => !String(g.id).startsWith('suzhang-') || g.done);
     const incoming = items
-      .map(g => ({ id: 'suzhang-' + g.id, text: '素账 · ' + g.label, dueDate: g.date, priority: 'medium', done: false, createdAt: isoNow(), completedAt: '' }))
+      .map(g => ({ id: 'suzhang-' + g.id, text: '锦账 · ' + g.label, dueDate: g.date, priority: 'medium', done: false, createdAt: isoNow(), completedAt: '' }))
       .filter(g => !doneIds.has(g.id));
     DG = [...kept, ...incoming];
     S.s('deadlineGoals', DG); renderDeadlines(); renderCal(); renderSide();
@@ -1842,6 +1981,8 @@ window.SUIWIND_BRIDGE = {
 };
 
 /* ===== 启动 ===== */
+applyStyle(getStyle());
+applyGrain(getGrain());
 applyTheme(localStorage.getItem('zx_theme') === 'dark' ? 'dark' : 'light');
 bindEvents();
 bindAiEvents();

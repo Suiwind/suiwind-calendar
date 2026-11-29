@@ -1,4 +1,4 @@
-/* 素账 V3.6.1 · 时令墨本极简与可视化样式
+/* 锦账 V3.7 · 时令墨本 / 祖母绿高定可视化样式
  * 严格限定在 #wealthPage 命名空间内，绝不覆写原日历任何选择器。
  */
 #wealthPage[hidden] { display: none !important; }
@@ -458,6 +458,7 @@
 }
 #wealthPage .sz-track > i { height: 100%; display: block; background: var(--accent); border-radius: 99px; }
 #wealthPage .sz-track > i.sz-over { background: var(--seal); }
+#wealthPage .sz-track > i.sz-achieved { background: var(--pos); }
 #wealthPage .sz-divider { border: 0; border-top: 1px solid var(--line); margin: 14px 0; }
 #wealthPage details { border-top: 1px solid var(--line); padding: 12px 0 0; margin-top: 12px; }
 #wealthPage summary { color: var(--text-2); font-weight: 600; cursor: pointer; }
@@ -528,4 +529,248 @@
   #wealthPage .sz-row { gap: 8px; }
   #wealthPage .sz-row .btn { font-size: 12px; padding: 4px 8px; }
   #wealthPage .sz-group-total { font-size: 17px; }
+}
+
+/* ===== V3.7 三大新模块样式（墨本 / 祖母绿通用） ===== */
+#wealthPage .sz-dual-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin-bottom: 10px;
+}
+#wealthPage .sz-dual-tracks {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+#wealthPage .sz-track-card {
+  padding: 13px 15px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-block);
+  min-width: 0;
+}
+#wealthPage .sz-track-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+#wealthPage .sz-track-title {
+  font-weight: 600;
+  font-size: 13.5px;
+  color: var(--text);
+}
+#wealthPage .sz-track-nums {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 6px;
+}
+#wealthPage .sz-chip.is-ok {
+  background: var(--accent-wash);
+  color: var(--pos);
+  border: 1px solid var(--accent-line);
+}
+#wealthPage .sz-chip.is-over {
+  background: var(--seal-wash);
+  color: var(--seal);
+  border: 1px solid color-mix(in oklab, var(--seal) 38%, transparent);
+}
+
+#wealthPage .sz-v2-list {
+  display: grid;
+  gap: 14px;
+}
+#wealthPage .sz-v2-item {
+  padding: 13px 15px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-block);
+}
+#wealthPage .sz-v2-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+#wealthPage .sz-v2-title {
+  font-weight: 600;
+  font-size: 13.5px;
+  color: var(--text);
+}
+#wealthPage .sz-v2-val {
+  font: 600 15px/1.3 var(--font-num);
+  font-variant-numeric: tabular-nums;
+}
+#wealthPage .sz-tier-bar {
+  position: relative;
+  margin: 8px 0 6px;
+}
+#wealthPage .sz-tier-bar .sz-track { margin: 0; height: 8px; }
+#wealthPage .sz-tier-tick {
+  position: absolute;
+  top: -2px;
+  bottom: -2px;
+  width: 2px;
+  background: var(--ochre);
+  border-radius: 99px;
+  transform: translateX(-1px);
+  pointer-events: none;
+  opacity: 0.9;
+}
+#wealthPage .sz-tier-legend {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  font-size: 11.5px;
+  color: var(--text-3);
+}
+
+#wealthPage .sz-offbook-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  padding: 10px 14px;
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--r-block);
+  background: color-mix(in oklab, var(--surface) 78%, transparent);
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--text-2);
+}
+#wealthPage .sz-offbook-tag {
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--ochre-wash);
+  color: var(--ochre);
+  font-size: 11px;
+  font-weight: 600;
+  flex: none;
+}
+#wealthPage .sz-offbook-sep { opacity: 0.45; }
+#wealthPage .sz-inline-link {
+  border: 0;
+  background: none;
+  padding: 0 4px;
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+@media (max-width: 650px) {
+  #wealthPage .sz-dual-tracks { grid-template-columns: 1fr; }
+  #wealthPage .sz-offbook-sep { display: none; }
+}
+
+/* ===== 祖母绿高定下的锦账页面装裱样式 ===== */
+html[data-style^="emerald"] #wealthPage {
+  background-color: #0D2D21;
+  background-image: var(--ag-grain-dark), var(--ag-shell-bg);
+  background-size: 180px 180px, auto;
+}
+html[data-style^="emerald"][data-theme="dark"] #wealthPage {
+  background-color: #091C15;
+}
+html[data-style^="emerald"] #wealthPage .sz-head {
+  background-color: rgba(13, 45, 33, 0.92);
+  background-image: var(--ag-grain-dark), linear-gradient(180deg, rgba(214, 184, 122, 0.08), transparent);
+  background-size: 180px 180px, auto;
+  border-bottom: 1px solid rgba(206, 174, 112, 0.42);
+  color: #EFE9DA;
+}
+html[data-style^="emerald"][data-theme="dark"] #wealthPage .sz-head {
+  background-color: rgba(9, 27, 20, 0.94);
+  border-bottom-color: rgba(214, 184, 122, 0.26);
+}
+html[data-style^="emerald"] #wealthPage .sz-head h1 { color: #F2ECDD; }
+html[data-style^="emerald"] #wealthPage .sz-head .sz-muted { color: #CBB282; }
+html[data-style^="emerald"] #wealthPage .sz-head .btn:not(.primary) {
+  color: #EFE9DA;
+  border-color: rgba(214, 184, 122, 0.34);
+  background: rgba(255, 248, 224, 0.05);
+}
+html[data-style^="emerald"] #wealthPage .sz-head .btn:not(.primary):hover {
+  background: rgba(214, 184, 122, 0.16);
+  border-color: rgba(214, 184, 122, 0.62);
+}
+html[data-style^="emerald"] #wealthPage .sz-head .btn.primary {
+  background: linear-gradient(135deg, #D8BA7D 0%, #B48F4E 100%);
+  border-color: rgba(255, 248, 224, 0.52);
+  color: #0F2B20;
+  font-weight: 600;
+}
+html[data-style^="emerald"] #wealthPage .sz-tab { color: #B8C8BC; }
+html[data-style^="emerald"] #wealthPage .sz-tab:hover { color: #F2ECDD; }
+html[data-style^="emerald"] #wealthPage .sz-tab[aria-selected="true"] {
+  color: #D6B87A;
+  border-color: #D6B87A;
+}
+
+html[data-style^="emerald"] #wealthPage .sz-content {
+  padding: 22px;
+  background-color: var(--bg);
+  background-image: var(--ag-grain-light), linear-gradient(180deg, rgba(255, 252, 242, 0.40), transparent 160px);
+  background-size: 180px 180px, auto;
+  border: 1px solid rgba(206, 174, 112, 0.48);
+  border-radius: 18px;
+  box-shadow: inset 0 1px 0 rgba(255, 252, 244, 0.92), 0 22px 54px -16px rgba(4, 16, 11, 0.56);
+}
+html[data-style^="emerald"][data-theme="dark"] #wealthPage .sz-content {
+  background-image: var(--ag-grain-dark), linear-gradient(180deg, rgba(214, 184, 122, 0.06), transparent 160px);
+  border-color: rgba(214, 184, 122, 0.26);
+  box-shadow: inset 0 1px 0 rgba(214, 184, 122, 0.14), 0 24px 60px -16px rgba(0, 0, 0, 0.72);
+}
+@media (max-width: 650px) {
+  html[data-style^="emerald"] #wealthPage .sz-content {
+    padding: 14px 12px 24px;
+    border-radius: 14px;
+  }
+}
+
+html[data-style^="emerald"] #wealthPage .sz-card {
+  border-color: var(--line-strong);
+  box-shadow: var(--shadow-1);
+}
+html[data-style^="emerald"] #wealthPage .sz-track > i {
+  background: linear-gradient(90deg, #1E5740, #2E7A5B);
+}
+html[data-style^="emerald"][data-theme="dark"] #wealthPage .sz-track > i {
+  background: linear-gradient(90deg, #B89552, #D6B87A);
+}
+html[data-style^="emerald"] #wealthPage .sz-track > i.sz-over {
+  background: var(--seal);
+}
+html[data-style^="emerald"] #wealthPage .sz-track > i.sz-achieved {
+  background: linear-gradient(90deg, #1E6A4C, #B89552);
+}
+html[data-style^="emerald"][data-theme="dark"] #wealthPage .sz-track > i.sz-achieved {
+  background: linear-gradient(90deg, #5EB08B, #D6B87A);
+}
+html[data-style^="emerald"] #wealthPage .sz-pill.active {
+  background: linear-gradient(135deg, #1E5740 0%, #103527 100%);
+  border-color: #C8A86B;
+  color: #F7F2E4;
+}
+html[data-style^="emerald"][data-theme="dark"] #wealthPage .sz-pill.active {
+  background: linear-gradient(135deg, #276E52 0%, #154432 100%);
+  border-color: #D6B87A;
+  color: #FBF8EE;
+}
+html[data-style^="emerald"] #wealthPage .btn.primary:not(#szClose) {
+  background: linear-gradient(135deg, #1E5740 0%, #103527 100%);
+  border-color: #C8A86B;
+  color: #F7F2E4;
+}
+html[data-style^="emerald"] #wealthPage .sz-dialog {
+  border-color: var(--line-strong);
+  box-shadow: var(--shadow-pop);
 }

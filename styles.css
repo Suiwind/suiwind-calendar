@@ -3471,3 +3471,370 @@ textarea { min-height: 84px; resize: vertical; line-height: 1.68; }
   line-height: 1.65;
   color: var(--text-2);
 }
+
+/* =====================================================================
+ * V3.7 · 双风格切换胶囊 + 劳力士英伦赛车祖母绿 × 香槟金 × 博物馆棉纸体系
+ * 仅在 [data-style^="emerald"] 时生效，切换至「时令墨本」完全退让保持原貌。
+ * ===================================================================== */
+
+.style-pill-btn {
+  gap: 6px !important;
+  padding: 0 10px !important;
+  border-radius: 999px !important;
+  font-size: 12px !important;
+}
+.style-pill-btn .style-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  display: inline-block;
+  flex: none;
+  background: var(--accent);
+  box-shadow: 0 0 0 1px var(--line-strong);
+}
+.style-pill-btn .style-caret {
+  font-size: 10px;
+  opacity: 0.72;
+  margin-left: 1px;
+}
+
+.style-menu-popover {
+  position: fixed;
+  z-index: 9999;
+  min-width: 224px;
+  padding: 6px;
+  border-radius: 12px;
+  background: var(--card);
+  border: 1px solid var(--line-strong);
+  box-shadow: var(--shadow-pop);
+  color: var(--text);
+  font: 13px/1.4 var(--font-ui);
+}
+.style-menu-popover[hidden] { display: none !important; }
+.style-menu-popover .sm-head {
+  padding: 4px 8px 6px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--text-3);
+}
+.style-menu-popover .sm-item {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 7px 9px;
+  border-radius: 8px;
+  cursor: pointer;
+  text-align: left;
+  font-size: 12.5px;
+  transition: background-color var(--dur-1) var(--ease);
+}
+.style-menu-popover .sm-item:hover { background: var(--hover); }
+.style-menu-popover .sm-item[aria-checked="true"] {
+  background: var(--accent-wash);
+  font-weight: 600;
+}
+.style-menu-popover .sm-left { display: inline-flex; align-items: center; gap: 8px; }
+.style-menu-popover .sm-swatch {
+  width: 11px;
+  height: 11px;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  flex: none;
+}
+.style-menu-popover .sm-chk { font-size: 11.5px; color: var(--accent); }
+.style-menu-popover .sm-sep { height: 1px; margin: 5px 4px; background: var(--line); }
+.style-menu-popover .sm-badge {
+  font-size: 11px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--text-2);
+}
+.style-menu-popover .sm-hint {
+  display: flex;
+  justify-content: space-between;
+  padding: 4px 8px 2px;
+  font-size: 11px;
+  color: var(--text-3);
+}
+
+[data-grain="off"] {
+  --grain-opacity: 0 !important;
+  --ag-grain-light: none !important;
+  --ag-grain-dark: none !important;
+}
+
+/* ---------- 祖母绿 · 日间宣纸 ---------- */
+:root[data-style="emerald"]:not([data-theme="dark"]),
+:root[data-style="emerald-soft"]:not([data-theme="dark"]) {
+  --bg: #EAECE3;
+  --surface: #F2F1E8;
+  --card: #F6F5EE;
+  --surface-2: #E2E5DA;
+  --field: #FAF9F4;
+  --hover: rgba(20, 63, 47, 0.06);
+
+  --text: #1E2822;
+  --text-2: #36453C;
+  --text-3: #58665C;
+  --text-4: #8B978F;
+
+  --line: rgba(176, 144, 84, 0.28);
+  --line-strong: rgba(176, 144, 84, 0.48);
+  --rule: #143F2F;
+
+  --accent: #143F2F;
+  --accent-hover: #0E3023;
+  --accent-wash: rgba(20, 63, 47, 0.09);
+  --accent-line: rgba(182, 148, 88, 0.48);
+  --accent-ring: rgba(196, 162, 98, 0.30);
+  --on-accent: #F6F2E7;
+  --on-accent-2: rgba(246, 242, 231, 0.78);
+
+  --seal: #9B3B33;
+  --seal-wash: rgba(155, 59, 51, 0.10);
+  --on-seal: #FFF8F2;
+  --ochre: #B89552;
+  --ochre-wash: rgba(184, 149, 82, 0.13);
+
+  --success: #1E6A4C;
+  --warning: #B89552;
+  --danger: #9B3B33;
+  --pos: #1E6A4C;
+  --neg: #9B3B33;
+
+  --shadow-1: inset 0 1px 0 rgba(255, 252, 244, 0.88), 0 1px 3px rgba(10, 32, 24, 0.08);
+  --shadow-2: inset 0 1px 0 rgba(255, 252, 244, 0.94), 0 14px 34px -16px rgba(8, 28, 20, 0.28);
+  --shadow-pop: inset 0 1px 0 rgba(255, 252, 244, 0.94), 0 24px 60px -18px rgba(6, 22, 16, 0.44);
+  --scrim: rgba(8, 24, 18, 0.46);
+
+  --ag-gold: #C8A86B;
+  --ag-gold-bright: #D6B87A;
+  --ag-gold-deep: #B89552;
+  --ag-shell-bg: linear-gradient(145deg, #133B2C 0%, #0D2D21 52%, #082017 100%);
+  --ag-grain-light: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.10 0 0 0 0 0.16 0 0 0 0 0.12 0 0 0 0.08 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  --ag-grain-dark: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.88 0 0 0 0 0.84 0 0 0 0 0.72 0 0 0 0.075 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  --ag-motion: 140ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* ---------- 祖母绿 · 傍晚柔光降亮档 ---------- */
+:root[data-style="emerald-soft"]:not([data-theme="dark"]) {
+  --bg: #DFE4D8;
+  --surface: #E7EBE0;
+  --card: #ECEFE6;
+  --surface-2: #D6DCD0;
+  --field: #F2F4EC;
+}
+
+/* ---------- 午夜祖母绿 · 深色 ---------- */
+:root[data-style^="emerald"][data-theme="dark"] {
+  --bg: #10241C;
+  --surface: #132B21;
+  --card: #163026;
+  --surface-2: #1B392D;
+  --field: #0D1F18;
+  --hover: rgba(214, 184, 122, 0.08);
+
+  --text: #E3DEC9;
+  --text-2: #C6CCB9;
+  --text-3: #9EB0A3;
+  --text-4: #6D8275;
+
+  --line: rgba(214, 184, 122, 0.22);
+  --line-strong: rgba(214, 184, 122, 0.36);
+  --rule: #D6B87A;
+
+  --accent: #D6B87A;
+  --accent-hover: #E5CC93;
+  --accent-wash: rgba(31, 96, 70, 0.34);
+  --accent-line: rgba(214, 184, 122, 0.42);
+  --accent-ring: rgba(214, 184, 122, 0.26);
+  --on-accent: #0E261C;
+  --on-accent-2: rgba(14, 38, 28, 0.78);
+
+  --seal: #D4837A;
+  --seal-wash: rgba(196, 91, 82, 0.16);
+  --on-seal: #FFF4F2;
+  --ochre: #D6B87A;
+  --ochre-wash: rgba(214, 184, 122, 0.14);
+
+  --success: #7BC4A3;
+  --warning: #D6B87A;
+  --danger: #D4837A;
+  --pos: #7BC4A3;
+  --neg: #D4837A;
+
+  --shadow-1: inset 0 1px 0 rgba(250, 240, 214, 0.06), 0 2px 6px rgba(0, 0, 0, 0.32);
+  --shadow-2: inset 0 1px 0 rgba(250, 240, 214, 0.08), 0 16px 38px -16px rgba(0, 0, 0, 0.56);
+  --shadow-pop: inset 0 1px 0 rgba(250, 240, 214, 0.10), 0 26px 64px -18px rgba(0, 0, 0, 0.72);
+  --scrim: rgba(4, 11, 8, 0.70);
+
+  --ag-gold: #D6B87A;
+  --ag-gold-bright: #E5CC93;
+  --ag-gold-deep: #B89552;
+  --ag-shell-bg: linear-gradient(145deg, #0E291F 0%, #091C15 54%, #06140F 100%);
+  --ag-grain-light: var(--ag-grain-dark);
+  --ag-grain-dark: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.88 0 0 0 0 0.84 0 0 0 0 0.72 0 0 0 0.075 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  --ag-motion: 140ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* ---------- 建筑级双层装裱结构（深祖母绿外匣 × 宣纸工作台 × 香槟金边） ---------- */
+html[data-style^="emerald"],
+html[data-style^="emerald"] body {
+  background-color: #0D2D21;
+  background-image:
+    var(--ag-grain-dark),
+    radial-gradient(52% 48% at 10% 8%, rgba(40, 118, 86, 0.28) 0%, rgba(40, 118, 86, 0) 70%),
+    radial-gradient(44% 44% at 90% 6%, rgba(206, 174, 112, 0.14) 0%, rgba(206, 174, 112, 0) 68%),
+    var(--ag-shell-bg);
+  background-size: 180px 180px, auto, auto, auto;
+  background-attachment: fixed;
+}
+html[data-style^="emerald"][data-theme="dark"],
+html[data-style^="emerald"][data-theme="dark"] body {
+  background-color: #091C15;
+}
+
+/* 外框顶部双线书眉：深祖母绿丝绒 + 香槟象牙字 + 金线 + 金牌主 CTA */
+html[data-style^="emerald"] .top,
+html[data-style^="emerald"] .xlr-head,
+html[data-style^="emerald"] .bazi-head {
+  background-color: rgba(13, 45, 33, 0.90);
+  background-image: var(--ag-grain-dark), linear-gradient(180deg, rgba(214, 184, 122, 0.08), transparent);
+  background-size: 180px 180px, auto;
+  backdrop-filter: blur(12px) saturate(108%);
+  -webkit-backdrop-filter: blur(12px) saturate(108%);
+  border-bottom: 1px solid rgba(206, 174, 112, 0.42);
+  color: #EFE9DA;
+}
+html[data-style^="emerald"][data-theme="dark"] .top,
+html[data-style^="emerald"][data-theme="dark"] .xlr-head,
+html[data-style^="emerald"][data-theme="dark"] .bazi-head {
+  background-color: rgba(9, 27, 20, 0.92);
+  border-bottom-color: rgba(214, 184, 122, 0.26);
+}
+html[data-style^="emerald"] .top::after,
+html[data-style^="emerald"] .xlr-head::after,
+html[data-style^="emerald"] .bazi-head::after {
+  background: rgba(214, 184, 122, 0.24);
+}
+html[data-style^="emerald"] :is(.top h1, .xlr-title, .bazi-title) {
+  color: #F2ECDD;
+}
+html[data-style^="emerald"] :is(.poetic-sub, .xlr-subtitle, .bazi-subtitle) {
+  color: #CBB282;
+}
+html[data-style^="emerald"] .top .version {
+  color: #D6B87A;
+  border-color: rgba(214, 184, 122, 0.42);
+  background: rgba(255, 248, 224, 0.06);
+}
+html[data-style^="emerald"] :is(.top, .xlr-head, .bazi-head) .btn:not(.primary) {
+  color: #EFE9DA;
+  border-color: rgba(214, 184, 122, 0.34);
+  background: rgba(255, 248, 224, 0.05);
+}
+html[data-style^="emerald"] :is(.top, .xlr-head, .bazi-head) .btn:not(.primary):hover {
+  background: rgba(214, 184, 122, 0.16);
+  border-color: rgba(214, 184, 122, 0.62);
+  color: #FBF8EE;
+}
+html[data-style^="emerald"] :is(.top, .xlr-head, .bazi-head) .btn.primary {
+  background: linear-gradient(135deg, #D8BA7D 0%, #B48F4E 100%);
+  border-color: rgba(255, 248, 224, 0.52);
+  color: #0F2B20;
+  font-weight: 600;
+  box-shadow: inset 0 1px 0 rgba(255, 252, 240, 0.48), 0 3px 10px -2px rgba(4, 16, 11, 0.46);
+}
+html[data-style^="emerald"] :is(.top, .xlr-head, .bazi-head) .style-pill-btn .style-dot {
+  background: linear-gradient(135deg, #256B4E, #D6B87A);
+  box-shadow: 0 0 0 1px rgba(214, 184, 122, 0.72);
+}
+
+/* 中央主工作区（装裱在深绿外匣内的博物馆宣纸 / 午夜黑曜绿盘面，不透明零接缝） */
+html[data-style^="emerald"] .app {
+  max-width: 1340px;
+  margin: 18px auto 34px;
+  padding: 24px 28px 36px;
+  background-color: var(--bg);
+  background-image: var(--ag-grain-light), linear-gradient(180deg, rgba(255, 252, 242, 0.42), transparent 180px);
+  background-size: 180px 180px, auto;
+  border: 1px solid rgba(206, 174, 112, 0.48);
+  border-radius: 18px;
+  box-shadow: inset 0 1px 0 rgba(255, 252, 244, 0.92), 0 22px 54px -16px rgba(4, 16, 11, 0.56);
+}
+html[data-style^="emerald"][data-theme="dark"] .app {
+  background-image: var(--ag-grain-dark), linear-gradient(180deg, rgba(214, 184, 122, 0.06), transparent 180px);
+  border-color: rgba(214, 184, 122, 0.26);
+  box-shadow: inset 0 1px 0 rgba(214, 184, 122, 0.14), 0 24px 60px -16px rgba(0, 0, 0, 0.72);
+}
+@media (max-width: 760px) {
+  html[data-style^="emerald"] .app {
+    margin: 0 auto;
+    padding: 16px 14px 28px;
+    border-radius: 14px 14px 0 0;
+    border-left: 0;
+    border-right: 0;
+    border-bottom: 0;
+  }
+}
+
+/* 卡片、主按钮与机械阻尼交互 */
+html[data-style^="emerald"] :is(.panel, .card-box, .modalbox, .rollback-box, .more-menu-dropdown, .xlr-card) {
+  border-color: var(--line-strong);
+}
+html[data-style^="emerald"] .app .btn.primary,
+html[data-style^="emerald"] .modalbox .btn.primary {
+  background: linear-gradient(135deg, #1E5740 0%, #103527 100%);
+  border-color: #C8A86B;
+  color: #F7F2E4;
+  box-shadow: inset 0 1px 0 rgba(250, 240, 212, 0.36), 0 3px 10px -3px rgba(10, 32, 24, 0.34);
+}
+html[data-style^="emerald"][data-theme="dark"] .app .btn.primary,
+html[data-style^="emerald"][data-theme="dark"] .modalbox .btn.primary {
+  background: linear-gradient(135deg, #276E52 0%, #154432 100%);
+  border-color: #D6B87A;
+  color: #F7F2E4;
+}
+html[data-style^="emerald"] .btn {
+  transition: background-color var(--ag-motion), border-color var(--ag-motion), color var(--ag-motion), box-shadow var(--ag-motion), transform 110ms var(--ease);
+}
+html[data-style^="emerald"] .btn:active {
+  transform: scale(0.975) translateY(0.5px);
+}
+html[data-style^="emerald"] :is(.xlr-page, .bazi-page) {
+  background-color: #0D2D21;
+  background-image: var(--ag-grain-dark), var(--ag-shell-bg);
+  background-size: 180px 180px, auto;
+}
+html[data-style^="emerald"][data-theme="dark"] :is(.xlr-page, .bazi-page) {
+  background-color: #091C15;
+}
+html[data-style^="emerald"] .xlr-wrap {
+  margin: 16px auto 32px;
+  background-color: var(--bg);
+  background-image: var(--ag-grain-light);
+  background-size: 180px 180px;
+  border: 1px solid var(--line-strong);
+  border-radius: 18px;
+  box-shadow: var(--shadow-2);
+}
+html[data-style^="emerald"] .bazi-wrap {
+  margin: 16px auto 32px;
+  padding: 20px 24px 30px;
+  background-color: var(--bg);
+  background-image: var(--ag-grain-light);
+  background-size: 180px 180px;
+  border: 1px solid var(--line-strong);
+  border-radius: 18px;
+  box-shadow: var(--shadow-2);
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-style^="emerald"] * { transition-duration: 0ms !important; }
+}

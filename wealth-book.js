@@ -1,4 +1,4 @@
-/* 素账 V3.6.1 · 墨本极简记账与可视化 UI
+/* 锦账 V3.7 · 时令墨本 / 祖母绿高定极简记账与可视化 UI
  * 仅操作 #wealthPage，100% 兼容 suzhang-v1 账本数据，零第三方图表依赖。
  */
 (() => {
@@ -149,7 +149,7 @@
     `<div class="sz-metric"><div class="sz-metric-label">${icoKey ? icon(icoKey, 'sz-ico-sm') : ''}<span>${esc(label)}</span></div><div class="sz-num">${esc(value)}</div>${sub ? `<p class="sz-caption">${esc(sub)}</p>` : ''}</div>`;
   const row = (title, detail, value, tail = '', leftHtml = '') =>
     `<div class="sz-row">${leftHtml}<div class="sz-row-main"><div class="sz-row-title">${title}</div>${detail ? `<div class="sz-muted">${esc(detail)}</div>` : ''}</div><div class="sz-row-right"><div class="sz-smallnum">${esc(value)}</div>${tail}</div></div>`;
-  const track = (n, max) => max > 0 ? `<div class="sz-track"><i class="${n > max ? 'sz-over' : ''}" style="width:${Math.min(100, Math.max(0, n / max * 100))}%"></i></div>` : '';
+  const track = (n, max, { goodOver = false } = {}) => max > 0 ? `<div class="sz-track"><i class="${n > max ? (goodOver ? 'sz-achieved' : 'sz-over') : ''}" style="width:${Math.min(100, Math.max(0, n / max * 100))}%"></i></div>` : '';
   const section = (title, sub, body, extra = '', icoKey = '') =>
     `<section class="sz-card"><div class="sz-card-head"><div><h2>${icoKey ? icon(icoKey) : ''}<span>${esc(title)}</span></h2>${sub ? `<p class="sz-caption">${esc(sub)}</p>` : ''}</div>${extra}</div>${body}</section>`;
 
@@ -224,12 +224,12 @@
         <text x="${padL - 8}" y="${(y + 3.5).toFixed(1)}" text-anchor="end" fill="var(--text-3)" font-size="10">${esc(shortMoney(val))}</text>`;
     }).join('');
 
-    // 核心目标线
+    // 核心目标线（标在左侧避让右侧「当前」端点标签重叠）
     let targetLine = '';
     if (rules.goalMid) {
       const gy = yOf(rules.goalMid);
       targetLine = `<line x1="${padL}" x2="${W - padR}" y1="${gy.toFixed(1)}" y2="${gy.toFixed(1)}" stroke="var(--accent-line)" stroke-width="1" stroke-dasharray="3 3"/>
-        <text x="${W - padR}" y="${(gy - 4).toFixed(1)}" text-anchor="end" fill="var(--accent)" font-size="10">核心目标 ${esc(shortMoney(rules.goalMid))}</text>`;
+        <text x="${padL + 6}" y="${(gy - 4).toFixed(1)}" text-anchor="start" fill="var(--accent)" font-size="10">核心目标 ${esc(shortMoney(rules.goalMid))}</text>`;
     }
 
     // 季度参考虚线
@@ -379,7 +379,7 @@
   function save(next, { replace = false } = {}) {
     const current = B.wealthRead();
     if (!replace && current && current.revision !== s.revision) {
-      throw Error('账本已在另一窗口或云端更新。请关闭草稿并重新打开素账。');
+      throw Error('账本已在另一窗口或云端更新。请关闭草稿并重新打开锦账。');
     }
     next.revision = C.id();
     C.validate(next);
@@ -472,7 +472,209 @@
     return C.stats(s, p.start, p.end);
   }
 
+  /* ===== V3.7 下半屏三大实用模块（复盘/盘子共用计算源） ===== */
+  function renderDualBudgetTracks(sObj, a, kind, monthStr, p) {
+    const r = sObj.rules;
+    const isMonth = kind === 'month';
+    const dailyIsRef = r.daily == null;
+    const annualIsRef = r.annual == null;
+    const baseDaily = r.daily ?? 165000;
+    const occBudget = r.annual ?? 300000;
+
+    let monthCount = 1;
+    if (!isMonth) {
+      const coveredEnd = p.end > today() ? today() : p.end;
+      const flows = C.monthlyFlowSeries(sObj, p.start, coveredEnd);
+      monthCount = Math.max(1, flows.length || (kind === 'quarter' ? 3 : 12));
+    }
+    const dailyTarget = baseDaily * monthCount;
+    const dailyPct = dailyTarget > 0 ? (a.bud.daily / dailyTarget * 100) : 0;
+    const dailyOver = a.bud.daily > dailyTarget;
+    const dailyDiff = Math.abs(dailyTarget - a.bud.daily);
+
+    const dailyCats = Object.entries(a.cat || {})
+      .filter(([k, n]) => n > 0 && k !== '偶发支出' && k !== '住房固定')
+      .sort((x, y) => y[1] - x[1])
+      .slice(0, 3)
+      .map(([k, n]) => `${k} ${money(n)}`)
+      .join(' · ');
+
+    const annualPeriod = r.planStart && r.goalDate
+      ? { start: r.planStart, end: r.goalDate }
+      : C.period('year', monthStr);
+    const annualStats = kind === 'year' || kind === 'plan'
+      ? a
+      : C.stats(sObj, annualPeriod.start, annualPeriod.end);
+    const occCum = annualStats.bud.occasional;
+    const occMonth = a.bud.occasional;
+    const occPct = occBudget > 0 ? (occCum / occBudget * 100) : 0;
+    const occOver = occCum > occBudget;
+    const occDiff = Math.abs(occBudget - occCum);
+    const occScopeLabel = r.planStart && r.goalDate ? '规划期' : '年度';
+
+    let verdict = '';
+    if (dailyOver && occOver) {
+      verdict = '本月日常与累计偶发均偏高，注意把正餐零食与大额工具/出行拆开控频。';
+    } else if (dailyOver) {
+      verdict = `消费超标主要来自日常开支（已超 ${money(dailyDiff)}），可优先收紧正餐、零食与日用小额。`;
+    } else if (occMonth > a.bud.daily * 0.35 || occOver) {
+      verdict = `日常轨尚余 ${money(dailyDiff)}（控制得不错）；${isMonth ? `本月偏高主要是偶发项占 ${money(occMonth)}` : '总支出抬高主要源自工具订阅、车票等偶发支出'}。`;
+    } else if (a.bud.daily > 0 || occMonth > 0) {
+      verdict = `双轨均在预算护城河内：日常尚余 ${money(dailyDiff)}，${occScopeLabel}偶发尚余 ${money(occDiff)}。`;
+    }
+
+    const fixedRow = (a.bud.fixed > 0 || r.fixed != null)
+      ? `<div class="sz-row" style="margin-top:8px;padding-top:8px;border-top:1px dashed var(--line)"><div class="sz-row-main"><div class="sz-row-title">固定开支（房租/通讯等）</div><div class="sz-muted">${r.fixed != null ? '月预算 ' + money(r.fixed) : '未设月固定预算'}</div></div><div class="sz-row-right"><div class="sz-smallnum">${money(a.bud.fixed)}</div></div></div>`
+      : '';
+
+    return `<hr class="sz-divider">
+      <div class="sz-dual-head">
+        <h3>${icon('sliders', 'sz-ico-sm')}<span>预算双轨进度（日常 vs 偶发）</span></h3>
+        <span class="sz-caption" style="margin:0">正餐/零食/市内交通看日常 · VPN/车票/大件看偶发</span>
+      </div>
+      <div class="sz-dual-tracks">
+        <div class="sz-track-card">
+          <div class="sz-track-top">
+            <span class="sz-track-title">日常消费轨${isMonth ? '' : `（${monthCount}个月）`}</span>
+            <span class="sz-chip ${dailyOver ? 'is-over' : 'is-ok'}">${dailyOver ? '超 ' + money(dailyDiff) : '余 ' + money(dailyDiff)}</span>
+          </div>
+          <div class="sz-track-nums">
+            <b class="sz-smallnum">${money(a.bud.daily)}</b>
+            <span class="sz-muted">/ ${money(dailyTarget)}${dailyIsRef ? '（参考）' : ''} · ${dailyPct.toFixed(0)}%</span>
+          </div>
+          ${track(a.bud.daily, dailyTarget)}
+          <p class="sz-caption">${dailyCats ? esc(dailyCats) : (isMonth ? '正餐、零食饮品、市内交通等日常流水' : `月均 ${money(Math.round(a.bud.daily / monthCount))}`)}</p>
+        </div>
+        <div class="sz-track-card">
+          <div class="sz-track-top">
+            <span class="sz-track-title">${occScopeLabel}偶发预算轨</span>
+            <span class="sz-chip ${occOver ? 'is-over' : 'is-ok'}">${occOver ? '超 ' + money(occDiff) : '余 ' + money(occDiff)}</span>
+          </div>
+          <div class="sz-track-nums">
+            <b class="sz-smallnum">${money(occCum)}</b>
+            <span class="sz-muted">/ ${money(occBudget)}${annualIsRef ? '（参考）' : ''} · ${occPct.toFixed(0)}%</span>
+          </div>
+          ${track(occCum, occBudget)}
+          <p class="sz-caption">${isMonth ? `本期偶发 ${money(occMonth)} · 计入${occScopeLabel}盘子` : `${annualPeriod.start} 至 ${annualPeriod.end}`}</p>
+        </div>
+      </div>
+      ${verdict ? `<p class="sz-caption" style="margin-top:8px">${esc(verdict)}</p>` : ''}
+      ${fixedRow}`;
+  }
+
+  function renderV2ThresholdInner(sObj, b, t, threshold, { showDefaultsHint = true } = {}) {
+    const r = sObj.rules;
+    const gLow = r.goalLow ?? 2600000;
+    const gMid = r.goalMid ?? 3300000;
+    const gHigh = r.goalHigh ?? 4000000;
+    const gDate = r.goalDate || '2027-11-30';
+    const curAssets = Math.max(0, t.assets || 0);
+    const highPct = gHigh > 0 ? Math.min(100, curAssets / gHigh * 100) : 0;
+    const daysLeft = Math.ceil((Date.parse(gDate) - Date.parse(today())) / 86400000);
+    const pLow = gHigh > 0 ? Math.min(100, gLow / gHigh * 100) : 65;
+    const pMid = gHigh > 0 ? Math.min(100, gMid / gHigh * 100) : 82.5;
+    const nextTier = curAssets < gLow ? ['基础档', gLow] : curAssets < gMid ? ['核心档', gMid] : curAssets < gHigh ? ['挑战档', gHigh] : null;
+
+    const depTrig = r.depositTrigger ?? 500000;
+    const surplus = threshold.surplus;
+    const depPct = surplus != null && depTrig > 0 ? Math.min(100, Math.max(0, surplus / depTrig * 100)) : 0;
+    const depReady = surplus != null && surplus >= depTrig;
+
+    const revTrig = r.reviewTrigger ?? 1500000;
+    const rev = threshold.review;
+    const revPct = rev != null && revTrig > 0 ? Math.min(100, Math.max(0, rev / revTrig * 100)) : 0;
+    const revReady = rev != null && rev >= revTrig;
+
+    return `<div class="sz-v2-list">
+      <div class="sz-v2-item">
+        <div class="sz-v2-head">
+          <span class="sz-v2-title">① 距 ${esc(gDate)} 三档年度目标</span>
+          <span class="sz-v2-val">${hasLedger() ? money(curAssets) : '—'} <small class="sz-muted">/ ${shortMoney(gHigh)}</small></span>
+        </div>
+        <div class="sz-tier-bar">
+          <div class="sz-track"><i style="width:${highPct.toFixed(1)}%"></i></div>
+          <span class="sz-tier-tick" style="left:${pLow.toFixed(1)}%" title="基础 ${money(gLow)}"></span>
+          <span class="sz-tier-tick" style="left:${pMid.toFixed(1)}%" title="核心 ${money(gMid)}"></span>
+        </div>
+        <div class="sz-tier-legend">
+          <span>基础 ${shortMoney(gLow)}（${gLow > 0 ? (curAssets / gLow * 100).toFixed(1) : 0}%）</span>
+          <span>核心 ${shortMoney(gMid)}（${gMid > 0 ? (curAssets / gMid * 100).toFixed(1) : 0}%）</span>
+          <span>挑战 ${shortMoney(gHigh)}（${gHigh > 0 ? (curAssets / gHigh * 100).toFixed(1) : 0}%）</span>
+        </div>
+        <p class="sz-caption">${nextTier ? `距${nextTier[0]}还差 ${money(nextTier[1] - curAssets)}` : '已达成挑战档目标'}${Number.isFinite(daysLeft) ? ` · ${daysLeft >= 0 ? `剩余 ${daysLeft} 天` : `已过目标日 ${-daysLeft} 天`}` : ''}${showDefaultsHint && r.goalMid == null ? '（按 V2.0 默认三档计算）' : ''}</p>
+      </div>
+
+      <div class="sz-v2-item">
+        <div class="sz-v2-head">
+          <span class="sz-v2-title">② 建行闲余资金 → 下一笔新增定存（${shortMoney(depTrig)}）</span>
+          <span class="sz-v2-val ${depReady ? 'sz-green' : ''}">${surplus == null ? '待设参数' : `${money(surplus)} / ${shortMoney(depTrig)}`}</span>
+        </div>
+        ${track(surplus == null ? 0 : Math.max(0, surplus), depTrig, { goodOver: true })}
+        <p class="sz-caption">${surplus == null
+          ? '请在「方案参数」填好标准月租、下次交租日与建行安全垫，即自动扣减计算。'
+          : depReady
+            ? `已达新增定存阈值，可安排新开一笔 ${money(depTrig)} 定存（已扣下期房租、预测转出与安全垫）。`
+            : surplus < 0
+              ? `尚未超出安全垫（差安全垫 ${money(-surplus)}），距 ${money(depTrig)} 新增定存共差 ${money(depTrig - surplus)}。`
+              : `已扣安全垫，距下一笔 ${money(depTrig)} 新增定存还差 ${money(depTrig - surplus)}（${depPct.toFixed(1)}%）。`}</p>
+      </div>
+
+      <div class="sz-v2-item">
+        <div class="sz-v2-head">
+          <span class="sz-v2-title">③ 建行稳健资金（扣下期房租后）→ 定投升级复盘线（${shortMoney(revTrig)}）</span>
+          <span class="sz-v2-val ${revReady ? 'sz-green' : ''}">${rev == null ? '待设参数' : `${money(rev)} / ${shortMoney(revTrig)}`}</span>
+        </div>
+        ${track(rev == null ? 0 : Math.max(0, rev), revTrig, { goodOver: true })}
+        <p class="sz-caption">${rev == null
+          ? '请在「方案参数」设置标准月租后自动扣减下期房租与必要开支。'
+          : revReady
+            ? `已越过 ${money(revTrig)} 复盘线，可复核是否上调每月定投额${b.cashpending > 0 ? `（不含在途为 ${money(threshold.reviewConfirmed)}）` : ''}。`
+            : `已完成 ${revPct.toFixed(1)}%，距 ${money(revTrig)} 定投升级复盘线还差 ${money(revTrig - rev)}${b.cashpending > 0 ? `（不含在途为 ${money(threshold.reviewConfirmed)}）` : ''}。`}</p>
+      </div>
+    </div>`;
+  }
+
   /* ===== Tab 1：记账（极简说人话 · AI 一键记账） ===== */
+  function entriesTextExport() {
+    const es = s.entries
+      .filter(e => !e.void && (!filter.month || e.date.startsWith(filter.month)) && (!filter.account || [e.account, e.to].includes(filter.account)) && (!filter.type || e.type === filter.type))
+      .slice()
+      .sort((a, b2) => a.date.localeCompare(b2.date) || s.entries.indexOf(a) - s.entries.indexOf(b2));
+    if (!es.length) throw Error('当前筛选月份暂无有效流水');
+    const titleMonth = filter.month || '全部月份';
+    const filterNotes = [
+      filter.account ? `账户：${accName(filter.account)}` : '',
+      filter.type ? `性质：${C.TYPES[filter.type] || filter.type}` : ''
+    ].filter(Boolean);
+    const lines = [
+      `# 锦账 · 流水文字版（${titleMonth}）`,
+      `共 ${es.length} 笔有效流水${filterNotes.length ? ' · ' + filterNotes.join(' · ') : ''}`
+    ];
+    if (filter.month) {
+      const mp = C.period('month', filter.month);
+      const mst = C.stats(s, mp.start, mp.end);
+      const pb = C.passiveIncomeBreakdown ? C.passiveIncomeBreakdown(s, mp.start, mp.end) : null;
+      lines.push(
+        '',
+        '## 当月简要汇总',
+        `- 扣成本净收入：${money(mst.netIncome)}（家庭支持 ${money(mst.family)} + 劳动 ${money(mst.labor)} − 成本 ${money(mst.cost)} + 其他 ${money(mst.other)}）`,
+        `- 个人消费净额：${money(mst.spend)}（日常 ${money(mst.bud.daily)} · 固定 ${money(mst.bud.fixed)} · 偶发 ${money(mst.bud.occasional)}）`,
+        `- 现金净积累：${signed(mst.saved)}（净积累率 ${pct(mst.savingRate)}）`,
+        `- 账外参考：亲情卡 ${money(mst.card)} · 理财被动收益 ${pb ? signed(pb.total) : signed(mst.invest)}`
+      );
+    }
+    lines.push('', '## 逐笔明细（日期 | 性质 | 分类 | 账户 | 金额 | 备注）');
+    for (const e of es) {
+      const isOut = ['expense', 'cost', 'reward', 'fee', 'loss', 'adjust_down', 'card'].includes(e.type);
+      const isTransfer = e.type === 'transfer';
+      const amtStr = isTransfer ? `↔ ¥${C.fmt(e.amount)}` : `${isOut ? '-' : '+'}¥${C.fmt(e.amount)}`;
+      const accStr = `${accName(e.account)}${isTransfer && e.to ? ' → ' + accName(e.to) : ''}`;
+      const statusTag = e.status !== 'confirmed' ? ` [${C.STATUS[e.status] || e.status}]` : '';
+      lines.push(`- ${e.date} | ${C.TYPES[e.type] || e.type} | ${e.category} | ${accStr} | ${amtStr} | ${e.note || '—'}${statusTag}`);
+    }
+    return lines.join('\n');
+  }
+
   function renderRecord() {
     const b = C.balances(s), r = s.rules, st = currentStats();
     const wallet = b.wallet + b.walletfund;
@@ -544,6 +746,8 @@
            <input name="monthfilter" type="month" value="${esc(filter.month)}" aria-label="筛选月份">
            <span class="sz-muted">${es.length} 笔${es.length > 300 ? '（展示最近300笔）' : ''}</span>
            <span style="flex:1"></span>
+           ${btn('copy-entries', '复制文字版', 'sm ghost')}
+           ${btn('export-entries', '导出 .md', 'sm ghost')}
            ${btn('toggle-filters', `${icon('sliders', 'sz-ico-sm')}<span>筛选${filterActiveCount ? ` (${filterActiveCount})` : ''}</span>`, 'sm ghost')}
          </div>
          ${showFilters ? `<div class="sz-filter-drawer">
@@ -1108,12 +1312,11 @@
 
       ${section(
         '年度目标与积累进度',
-        '对照方案里程碑与复盘阈值，稳步推进不焦虑。',
-        `${r.goalMid != null ? `${renderGoalChart(series, r, t.assets)}<div class="sz-caption">基础 ${money(r.goalLow)} · 核心 ${money(r.goalMid)} · 挑战 ${money(r.goalHigh)}${r.goalDate ? '（目标日 ' + r.goalDate + '）' : ''}</div>` : ''}
-         ${r.reviewTrigger != null ? `<hr class="sz-divider"><h3>${icon('chart', 'sz-ico-sm')}<span>定投升级复盘线（${money(r.reviewTrigger)}）</span></h3>${row('建行可用于复盘净额', `建行总资产扣房租及近期必要开支${b.cashpending > 0 ? '（不含在途为 ' + money(threshold.reviewConfirmed) + '）' : ''}${threshold.rentDateExpired ? ' · 交租日待更新' : ''}`, money(threshold.review))}${track(Math.max(0, threshold.review || 0), r.reviewTrigger)}<p class="sz-caption">${threshold.review != null && threshold.review >= r.reviewTrigger ? '已达复盘阈值，可复核是否调整月定投' : `距复盘线还差 ${money(Math.max(0, r.reviewTrigger - (threshold.review || 0)))}，继续按计划定投`}</p>` : ''}
-         ${r.depositTrigger != null && threshold.surplus != null && threshold.surplus >= r.depositTrigger ? `<div class="sz-banner" style="margin-top:10px">扣除房租、全部预测转出与安全垫后，已确认建行流动盈余 ${money(threshold.surplus)}，达到新增定存阈值。</div>` : ''}
+        '对照 V2.0 三档年度目标与建行双重阈值，稳步推进不焦虑。',
+        `${r.goalMid != null ? `${renderGoalChart(series, r, t.assets)}<hr class="sz-divider">` : ''}
+         ${renderV2ThresholdInner(s, b, t, threshold)}
          ${r.annual != null ? `<hr class="sz-divider"><h3>${icon('spark', 'sz-ico-sm')}<span>${r.planStart && r.goalDate ? '规划周期' : '本年'}偶发支出</span></h3>${row('已记偶发支出', `${annualPeriod.start} 至 ${annualPeriod.end} · 预算 ${money(r.annual)}`, money(annual.bud.occasional))}${track(annual.bud.occasional, r.annual)}` : ''}`,
-        '',
+        btn('rules', '方案参数', 'sm ghost'),
         'chart'
       )}
 
@@ -1178,11 +1381,13 @@
 
   function reviewMarkdown() {
     const { p, a, coverageStart, coverageEnd, covered, prior, after, partial } = reviewData();
-    const r = s.rules, b = C.balances(s), fcast = C.forecast(s), fund = C.fundStats(s);
+    const r = s.rules, b = C.balances(s), t = C.totals(s, b), fcast = C.forecast(s), fund = C.fundStats(s);
+    const threshold = C.thresholds(s);
+    const passive = C.passiveIncomeBreakdown ? C.passiveIncomeBreakdown(s, p.start, p.end) : { walletfund: 0, cashfund: 0, fund: 0, other: 0, total: a.invest };
     const unc = s.accounts.filter(x => x.kind !== 'external' && x.status !== 'confirmed');
     const line = (title, n) => `- ${title}：${money(n)}`;
     return [
-      `# 素账 · ${reviewKind === 'month' ? '月度' : reviewKind === 'quarter' ? '季度' : reviewKind === 'plan' ? '规划年度' : '年度'}财务复盘`,
+      `# 锦账 · ${reviewKind === 'month' ? '月度' : reviewKind === 'quarter' ? '季度' : reviewKind === 'plan' ? '规划年度' : '年度'}财务复盘`,
       `统计周期：${p.start} 至 ${p.end}`,
       `实际账本覆盖：${covered ? coverageStart + ' 至 ' + coverageEnd : '没有覆盖'}${partial ? '（非完整期间）' : ''}`,
       '> 本地整数分统计；仅反映已录流水，余额为账面数。',
@@ -1204,6 +1409,10 @@
       line('日常钱包补足目标', r.daily), line('亲情卡月额度', r.card), line('月固定预算', r.fixed), line('年度偶发预算', r.annual),
       `- 下次交租：${r.rentDate || '待核实'}；周期 ${r.rentCycle} 月。`,
       line('付租后预计建行流动资金', fcast?.left ?? null), line('安全底线', r.safety), line('年度核心目标', r.goalMid),
+      line('建行闲余（扣租及安全垫，5千定存触发参考）', threshold.surplus),
+      line('建行稳健资金（扣租，1.5万复盘线参考）', threshold.review),
+      `- 理财被动收益拆分：合计 ${signed(passive.total)}（零钱通 ${signed(passive.walletfund)} / 速盈 ${signed(passive.cashfund)} / A500浮盈 ${signed(passive.fund)}）`,
+      `- 账面总资产：${money(t.assets)}`,
       '', '## 分析要求',
       '请基于以上本地精确数据，指出：1. 本期最关键的财务变化；2. 消费结构里真正值得注意的类别；3. 下期现金流与具体执行动作（最多3条）；4. 配音创收与长期投资纪律建议。不承诺投资收益，不建议压缩必要生活和学业。'
     ].join('\n');
@@ -1212,8 +1421,12 @@
   function renderReview() {
     const { p, a, coverageStart, coverageEnd, covered, prior, after, partial } = reviewData();
     const r = s.rules;
+    const b = C.balances(s), t = C.totals(s, b), threshold = C.thresholds(s);
+    const passive = C.passiveIncomeBreakdown ? C.passiveIncomeBreakdown(s, p.start, p.end) : { walletfund: 0, cashfund: 0, fund: 0, other: 0, total: a.invest };
+    const cardLimit = r.card ?? 52000;
+    const cardIsRef = r.card == null;
     const positive = Object.entries(a.cat).filter(x => x[1] > 0).sort((x, y) => y[1] - x[1]);
-    const totalPos = positive.reduce((t, x) => t + x[1], 0);
+    const totalPos = positive.reduce((accSum, x) => accSum + x[1], 0);
     const key = reviewKind + '-' + reviewMonth;
     const savedReport = s.reports.find(x => x.key === key);
     if (reportKey !== key) { reportKey = key; reportText = savedReport?.text || ''; }
@@ -1226,9 +1439,7 @@
       iconKey: CAT_ICON[k] || 'coin'
     }));
 
-    const budgets = reviewKind === 'month'
-      ? `<hr class="sz-divider">${[['日常消费预算', a.bud.daily, r.daily], ['固定开支（付款日）', a.bud.fixed, r.fixed], ['亲情卡（独立）', a.card, r.card]].map(([k, n, m]) => row(esc(k), m == null ? '未设预算' : '目标 ' + money(m), money(n)) + track(n, m)).join('')}`
-      : '';
+    const budgets = renderDualBudgetTracks(s, a, reviewKind, reviewMonth, p);
 
     const trendCard = reviewKind === 'month'
       ? section('本月消费节奏', '一眼看出哪几天花得多，朱砂柱为本月单日峰值。', renderDailyBars(C.dailySpendSeries(s, p.start, p.end)), '', 'chart')
@@ -1276,6 +1487,14 @@
 
       ${trendCard}
 
+      ${section(
+        'V2.0 升级阈值与年度目标',
+        '由建行账户与总盘子自动实时计算，不用每月自己拿计算器按。',
+        renderV2ThresholdInner(s, b, t, threshold),
+        btn('rules', '方案参数', 'sm ghost'),
+        'shield'
+      )}
+
       <section class="sz-card">
         <div class="sz-card-head">
           <div><h2>${icon('spark')}<span>AI 私人财务分析</span></h2><p class="sz-caption">本地精确算好报表再交由 AI 解读，绝不算错账。</p></div>
@@ -1305,7 +1524,14 @@
           <div class="sz-actions">${btn('import', '导入私密 JSON', 'sm')}${btn('export', '导出私密 JSON', 'sm')}${btn('reminders', '同步日期到日历', 'sm')}${btn('settings', '全部设置', 'sm ghost')}</div>
           <p class="sz-caption">导出的 JSON 含真实金额，请妥善保存在本地，勿上传公开仓库。</p>
         </details>
-      </section>`;
+      </section>
+
+      <footer class="sz-offbook-bar" aria-label="账外参考指标">
+        <span class="sz-offbook-tag" title="独立核算，不计入或污染净积累率">账外参考</span>
+        <span class="sz-offbook-item">本月亲情卡已用 <b>${money(a.card)}</b> / ${money(cardLimit)}${cardIsRef ? '（默认线）' : ''} · 余 ${money(Math.max(0, cardLimit - a.card))} <button type="button" class="sz-inline-link" data-sz-act="card-recon">核对</button></span>
+        <span class="sz-offbook-sep" aria-hidden="true">·</span>
+        <span class="sz-offbook-item">理财被动收益 <b class="${passive.total > 0 ? 'sz-green' : passive.total < 0 ? 'sz-red' : ''}">${signed(passive.total)}</b> <span class="sz-muted">（零钱通 ${signed(passive.walletfund)} · 速盈 ${signed(passive.cashfund)} · A500浮盈 ${signed(passive.fund)}${passive.other ? ' · 其他 ' + signed(passive.other) : ''}）</span></span>
+      </footer>`;
 
     content.querySelector('[name=reviewmonth]').onchange = e => {
       if (/^\d{4}-\d{2}$/.test(e.target.value)) { reviewMonth = e.target.value; render(); }
@@ -1474,7 +1700,7 @@
 
   function manageReminders() {
     const items = reminderList().filter(x => x.date >= today()).slice(0, 60);
-    modal('关键日期联动', `<p class="sz-caption">同步时会用你勾选的最新日期替换旧的未完成素账提醒（不含任何金额）。</p><div class="sz-list">${items.map((x, i) => `<div class="sz-row"><label class="sz-check sz-row-main"><input type="checkbox" name="reminder" value="${i}" checked><span>${esc(x.label)}<small class="sz-muted"> · ${esc(x.date)}</small></span></label></div>`).join('') || '<p class="sz-empty">暂无未来提醒</p>'}</div><div class="sz-actions">${btn('remove-reminders', '清空日历中素账提醒', 'sm ghost')}${btn('custom-reminder', '新增自定义节点', 'sm ghost')}</div>`, fd => {
+    modal('关键日期联动', `<p class="sz-caption">同步时会用你勾选的最新日期替换旧的未完成锦账提醒（不含任何金额）。</p><div class="sz-list">${items.map((x, i) => `<div class="sz-row"><label class="sz-check sz-row-main"><input type="checkbox" name="reminder" value="${i}" checked><span>${esc(x.label)}<small class="sz-muted"> · ${esc(x.date)}</small></span></label></div>`).join('') || '<p class="sz-empty">暂无未来提醒</p>'}</div><div class="sz-actions">${btn('remove-reminders', '清空日历中锦账提醒', 'sm ghost')}${btn('custom-reminder', '新增自定义节点', 'sm ghost')}</div>`, fd => {
       const selected = fd.getAll('reminder').map(i => items[Number(i)]).filter(Boolean);
       const n = B.wealthReminders(selected);
       finish(`已精准同步 ${n} 条财务节点到日历`);
@@ -1528,14 +1754,14 @@
   }
 
   function exportLedger() {
-    download(`素账私密备份_${today()}.json`, JSON.stringify(s, null, 2));
+    download(`锦账私密备份_${today()}.json`, JSON.stringify(s, null, 2));
     say('已导出私密账本（请保存在本地，勿上传公开仓库）', true);
   }
 
   function settings() {
     const cashDict = Object.fromEntries(s.accounts.filter(a => a.kind === 'cash').map(a => [a.id, a.name]));
     modal(
-      '素账设置',
+      '锦账设置',
       `<div class="sz-shortcuts">${btn('setup', '期初余额', 'sm')}${btn('rules', '方案参数', 'sm')}${btn('forecast', '交租预测', 'sm')}${btn('products', '产品资料', 'sm')}${btn('reminders', '关键日期', 'sm')}${btn('import', '导入私密 JSON', 'sm')}${btn('export', '导出私密 JSON', 'sm')}${btn('restore-private', '恢复导入前快照', 'sm')}</div>
        <hr class="sz-divider">
        <h3>说人话默认付款账户</h3>
@@ -1543,7 +1769,7 @@
        <p class="sz-caption">提示：说“微信”默认自动记入零钱通；仅明确说“微信零钱”才记入零钱。</p>
        <hr class="sz-divider">
        <h3>隐私与云同步</h3>
-       <div class="sz-actions">${btn('sync-toggle', B.wealthSyncEnabled() ? '关闭后续素账云同步' : '启用素账云同步', B.wealthSyncEnabled() ? 'sm' : 'sm primary')}</div>
+       <div class="sz-actions">${btn('sync-toggle', B.wealthSyncEnabled() ? '关闭后续锦账云同步' : '启用锦账云同步', B.wealthSyncEnabled() ? 'sm' : 'sm primary')}</div>
        <p class="sz-caption">当前：${B.wealthSyncEnabled() ? '已开启随日历 Supabase 云同步' : '仅保存在本机浏览器'}。请确保 Supabase 已开 RLS。</p>
        ${B.wealthCloudNotice() ? `<div class="sz-banner">${esc(B.wealthCloudNotice())}</div>` : ''}
        <hr class="sz-divider">
@@ -1570,7 +1796,7 @@
       if (file.size > 20 * 1024 * 1024) throw Error('私密档案超过 20MB');
       const value = JSON.parse(await file.text());
       const n = C.validate(value.wealthLedger || value);
-      if (!confirm(`导入启账日 ${n.start}、含 ${n.entries.length} 笔流水的私密账本？将替换当前素账（自动留存备份快照），不影响日历其他数据。`)) return;
+      if (!confirm(`导入启账日 ${n.start}、含 ${n.entries.length} 笔流水的私密账本？将替换当前锦账（自动留存备份快照），不影响日历其他数据。`)) return;
       backup(B.wealthRead());
       save(C.clone(n), { replace: true });
       draft = []; draftRevision = ''; noteText = '';
@@ -1599,7 +1825,7 @@
       case 'reminders': manageReminders(); break;
       case 'custom-reminder': customReminder(); break;
       case 'remove-reminders':
-        if (confirm('清空日历中所有由素账生成的期限事项？')) finish(`已移除 ${B.wealthReminders([], true)} 条提醒`);
+        if (confirm('清空日历中所有由锦账生成的期限事项？')) finish(`已移除 ${B.wealthReminders([], true)} 条提醒`);
         break;
       case 'import': $('szImport').click(); break;
       case 'export': exportLedger(); break;
@@ -1607,14 +1833,14 @@
       case 'restore-one': {
         const items = JSON.parse(localStorage.getItem('zx_wealthImportBackups') || '[]');
         const old = items[Number(b.dataset.index)]?.ledger;
-        if (old && confirm('恢复该快照并替换当前素账？')) {
+        if (old && confirm('恢复该快照并替换当前锦账？')) {
           C.validate(old); backup(B.wealthRead()); save(C.clone(old), { replace: true }); draft = []; finish('快照已恢复');
         }
         break;
       }
       case 'sync-toggle': {
         const enabled = B.wealthSyncEnabled();
-        if (confirm(enabled ? '停止后续素账云同步？已上传数据不会被删除。' : '确认已配置 Supabase RLS 且各设备已升级？启用后素账将随日历云同步。')) {
+        if (confirm(enabled ? '停止后续锦账云同步？已上传数据不会被删除。' : '确认已配置 Supabase RLS 且各设备已升级？启用后锦账将随日历云同步。')) {
           B.wealthSetSync(!enabled); settings();
         }
         break;
@@ -1659,6 +1885,18 @@
       }
       case 'toggle-more-actions': showMoreActions = !showMoreActions; render(); break;
       case 'toggle-filters': showFilters = !showFilters; render(); break;
+      case 'copy-entries': {
+        const txt = entriesTextExport();
+        B.copyText(txt);
+        say('已复制本月流水文字版，可直接发给 AI 分析', true);
+        break;
+      }
+      case 'export-entries': {
+        const txt = entriesTextExport();
+        download(`锦账流水_${filter.month || '全部'}.md`, txt, 'text/markdown');
+        say('已导出流水文字版', true);
+        break;
+      }
       case 'manual': editEntry(); break;
       case 'edit': editEntry(id); break;
       case 'void':
@@ -1686,7 +1924,7 @@
       case 'review-kind': reviewKind = b.dataset.kind || 'month'; render(); break;
       case 'ai-report': aiReport().catch(e => say(e.message)); break;
       case 'copy-report': B.copyText(reviewMarkdown()); break;
-      case 'export-report': download(`素账_${reviewKind}_${reviewMonth}.md`, reviewMarkdown(), 'text/markdown'); break;
+      case 'export-report': download(`锦账_${reviewKind}_${reviewMonth}.md`, reviewMarkdown(), 'text/markdown'); break;
       case 'copy-ai': B.copyText(reportText); break;
       default: break;
     }

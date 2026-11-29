@@ -1,4 +1,4 @@
-/* 素账 · 金额、流水、解析与图表统计核心（V3.6.1）
+/* 锦账 · 金额、流水、解析与图表统计核心（V3.7）
  * 金额以整数分计，100% 兼容 suzhang-v1 档案结构，零第三方依赖。
  */
 (function (root, factory) {
@@ -155,7 +155,7 @@
 
   function validate(s) {
     if (!s || s.format !== 'suzhang-v1' || !validDate(s.start) || s.start > date() || typeof s.revision !== 'string' || !Array.isArray(s.accounts) || s.accounts.length !== ACCOUNTS.length || !Array.isArray(s.entries) || s.entries.length > 30000) {
-      throw Error('不是有效的素账档案');
+      throw Error('不是有效的锦账档案');
     }
     const ids = new Set();
     for (const a of s.accounts) {
@@ -314,6 +314,25 @@
       spend, card, invest, fee, subsidy, adjust, cat, bud, saved,
       savingRate: netIncome > 0 ? saved / netIncome * 100 : null,
       change: saved + invest + subsidy + adjust
+    };
+  }
+
+  function passiveIncomeBreakdown(s, start, end) {
+    let walletfund = 0, cashfund = 0, fund = 0, other = 0;
+    for (const e of live(s, end)) {
+      if (e.date < start || !['interest', 'gain', 'loss'].includes(e.type)) continue;
+      const v = e.type === 'loss' ? -e.amount : e.amount;
+      if (e.account === 'walletfund') walletfund += v;
+      else if (e.account === 'cashfund' || e.account === 'cashpending') cashfund += v;
+      else if (e.account === 'fund' || e.account === 'fundpending') fund += v;
+      else other += v;
+    }
+    return {
+      walletfund,
+      cashfund,
+      fund,
+      other,
+      total: walletfund + cashfund + fund + other
     };
   }
 
@@ -534,8 +553,8 @@
     if (/房租|水电|话费|网费|物业/.test(t)) return '住房固定';
     if (/奶茶|咖啡|瑞幸|星巴克|库迪|霸王茶姬|零食|饮料|甜品|雪糕|冰激凌|水果|面包|蛋糕/.test(t)) return '零食饮品';
     if (/早餐|午饭|晚饭|早饭|午餐|晚餐|吃饭|外卖|聚餐|食堂|正餐|麻辣烫|面条|米饭|盖饭|汉堡|肯德基|麦当劳|海底捞|烧烤|宵夜|夜宵|饭/.test(t)) return '正餐';
-    if (/旅游|机票|酒店|高铁|火车票|医药|医疗|看病|买药|维修|衣服|鞋子|返乡|体检|医保/.test(t)) return '偶发支出';
-    if (/地铁|公交|打车|滴滴|共享单车|单车|交通|车票|充公交/.test(t)) return '交通出行';
+    if (/旅游|机票|酒店|高铁|动车|火车票|火车|医药|医疗|看病|买药|维修|衣服|鞋子|返乡|体检|医保|vpn|VPN|梯子|机场|代理|工具订阅|年费/i.test(t)) return '偶发支出';
+    if (/地铁|公交|打车|滴滴|共享单车|单车|交通|车票|充公交|市内交通/.test(t)) return '交通出行';
     if (/学习|书|资料|网课|考试|电影|游戏|演出|话剧|门票|会员|软件/.test(t)) return '学习娱乐';
     if (/购物|日用|牙膏|纸巾|洗衣液|洗发水|超市|淘宝|拼多多|京东|快递|文具/.test(t)) return '日用购物';
     if (/声卡|麦克风|音频|话筒|抽成|剪辑|配音/.test(t)) return '副业经营';
@@ -675,7 +694,7 @@
     TYPES, CATS, BUCKETS, STATUS, ACCOUNTS,
     id, date, dayAdd, validDate, cents, fmt, clone, blank,
     checkEntry, validate, live, effects, balances, totals, fingerprint,
-    bucketFor, makeEntry, stats, period, forecast, thresholds, workCarry, fundStats,
+    bucketFor, makeEntry, stats, passiveIncomeBreakdown, period, forecast, thresholds, workCarry, fundStats,
     assetAllocation, monthlyAssetSeries, dailySpendSeries, monthlyFlowSeries,
     parseAI, offline
   };

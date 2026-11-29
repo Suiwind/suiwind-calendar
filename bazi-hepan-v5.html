@@ -102,6 +102,78 @@
     color-scheme: dark;
   }
 
+  /* 祖母绿高定（跟随父页面 data-style / data-theme） */
+  :root[data-style^="emerald"]:not([data-theme="dark"]) {
+    --bg: #EAECE3;
+    --surface: #F2F1E8;
+    --card: #F6F5EE;
+    --card-soft: #E5E7DC;
+    --card-hover: rgba(20, 63, 47, 0.055);
+    --field: #FAF9F4;
+    --line: rgba(176, 144, 84, 0.28);
+    --line-strong: rgba(176, 144, 84, 0.48);
+    --line-soft: rgba(176, 144, 84, 0.22);
+    --rule: #143F2F;
+    --text: #1E2822;
+    --text-2: #36453C;
+    --muted: #58665C;
+    --text-4: #8B978F;
+    --accent: #143F2F;
+    --accent-strong: #0E3023;
+    --accent-soft: rgba(20, 63, 47, 0.09);
+    --accent-line: rgba(182, 148, 88, 0.48);
+    --accent-ring: rgba(196, 162, 98, 0.30);
+    --on-accent: #F6F2E7;
+    --on-accent-strong: #F6F2E7;
+    --seal: #9B3B33;
+    --seal-wash: rgba(155, 59, 51, 0.10);
+    --pos: #1E6A4C;
+    --pos-soft: rgba(30, 106, 76, 0.10);
+    --warm: #9B3B33;
+    --warm-soft: rgba(155, 59, 51, 0.10);
+    --amber: #B89552;
+    --amber-soft: rgba(184, 149, 82, 0.13);
+    --shadow-1: inset 0 1px 0 rgba(255, 252, 244, 0.88), 0 1px 3px rgba(10, 32, 24, 0.08);
+    --shadow: inset 0 1px 0 rgba(255, 252, 244, 0.92), 0 14px 34px -16px rgba(8, 28, 20, 0.24);
+  }
+  :root[data-style="emerald-soft"]:not([data-theme="dark"]) {
+    --bg: #DFE4D8;
+    --surface: #E7EBE0;
+    --card: #ECEFE6;
+    --card-soft: #DCE1D5;
+  }
+  :root[data-style^="emerald"][data-theme="dark"] {
+    --bg: #10241C;
+    --surface: #132B21;
+    --card: #163026;
+    --card-soft: #1B392D;
+    --card-hover: rgba(214, 184, 122, 0.08);
+    --field: #0D1F18;
+    --line: rgba(214, 184, 122, 0.22);
+    --line-strong: rgba(214, 184, 122, 0.36);
+    --line-soft: rgba(214, 184, 122, 0.18);
+    --rule: #D6B87A;
+    --text: #E3DEC9;
+    --text-2: #C6CCB9;
+    --muted: #9EB0A3;
+    --text-4: #6D8275;
+    --accent: #D6B87A;
+    --accent-strong: #E5CC93;
+    --accent-soft: rgba(31, 96, 70, 0.34);
+    --accent-line: rgba(214, 184, 122, 0.42);
+    --accent-ring: rgba(214, 184, 122, 0.26);
+    --on-accent: #0E261C;
+    --on-accent-strong: #0E261C;
+    --seal: #D4837A;
+    --seal-wash: rgba(196, 91, 82, 0.16);
+    --pos: #7BC4A3;
+    --pos-soft: rgba(123, 196, 163, 0.14);
+    --warm: #D4837A;
+    --warm-soft: rgba(196, 91, 82, 0.16);
+    --amber: #D6B87A;
+    --amber-soft: rgba(214, 184, 122, 0.14);
+  }
+
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body {
     font-family: var(--sans);
@@ -964,14 +1036,20 @@
 /* ================= 与父页面同步深浅护眼主题 ================= */
 function syncParentTheme() {
   try {
-    const t = window.parent?.document?.documentElement?.getAttribute('data-theme');
+    const pRoot = window.parent?.document?.documentElement;
+    if (!pRoot) return;
+    const t = pRoot.getAttribute('data-theme');
+    const st = pRoot.getAttribute('data-style') || 'emerald';
+    const gr = pRoot.getAttribute('data-grain') || 'on';
     if (t === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
     else document.documentElement.removeAttribute('data-theme');
+    document.documentElement.setAttribute('data-style', st);
+    document.documentElement.setAttribute('data-grain', gr);
   } catch (_) {}
 }
 syncParentTheme();
 try {
-  new MutationObserver(syncParentTheme).observe(window.parent.document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+  new MutationObserver(syncParentTheme).observe(window.parent.document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'data-style', 'data-grain'] });
 } catch (_) {}
 
 /* ================= 全国省市经度数据库 ================= */
