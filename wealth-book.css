@@ -774,3 +774,105 @@ html[data-style^="emerald"] #wealthPage .sz-dialog {
   border-color: var(--line-strong);
   box-shadow: var(--shadow-pop);
 }
+
+
+/* ===== V3.7 锦账高定精修层 ===== */
+/* A. 页眉与标签（接入 Chrome Token） */
+#wealthPage .sz-head { background: var(--chrome-bg); border-bottom-color: var(--chrome-line); }
+#wealthPage .sz-head h1 { color: var(--chrome-fg); }
+#wealthPage .sz-head .sz-muted { color: var(--chrome-fg-2); }
+#wealthPage .sz-tab { color: var(--chrome-fg-2); min-height: 44px; }
+#wealthPage .sz-tab[aria-selected="true"] { color: var(--chrome-fg); border-color: var(--chrome-accent); }
+#wealthPage .sz-head-inner, #wealthPage .sz-tabs { max-width: 1120px; }
+#wealthPage .sz-content { max-width: 1080px; gap: var(--s4); }
+
+/* B. 卡片层级 */
+#wealthPage .sz-card { box-shadow: none; padding: 24px; border-radius: var(--r-panel); }
+#wealthPage .sz-group { background: var(--surface-2); border: 0; padding: 14px 16px; }
+#wealthPage .sz-ico-badge { width: 28px; height: 28px; border-radius: 8px; }
+
+/* C. 资产结构（数据可视化） */
+#wealthPage .sz-donut-wrap { grid-template-columns: 200px minmax(0, 460px); gap: 40px; justify-content: start; }
+#wealthPage .sz-donut-box { width: 196px; height: 196px; }
+#wealthPage .sz-donut-val { font-size: 22px; font-feature-settings: var(--num-feat); }
+#wealthPage .sz-legend-row {
+  display: grid;
+  grid-template-columns: 9px minmax(0, 1fr) auto 48px;
+  column-gap: 12px;
+  min-height: 32px;
+  border-bottom: 1px dashed var(--line);
+}
+#wealthPage .sz-legend-row:last-child { border-bottom: 0; }
+#wealthPage .sz-hero-foot { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; }
+#wealthPage .sz-hero-foot > * { padding: 0 12px; border-left: 1px solid var(--line); }
+#wealthPage .sz-hero-foot > *:first-child { padding-left: 0; border-left: 0; }
+#wealthPage .sz-track { height: 4px; }
+
+/* D. 在途资金核对条 */
+#wealthPage .sz-banner {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--gold);
+  border-radius: var(--r-block);
+  padding: 14px 16px;
+  font-size: 13px;
+  color: var(--text-2);
+}
+
+/* E. 账户清册 / 收支明细 */
+#wealthPage .sz-group summary { min-height: 44px; }
+#wealthPage .sz-group summary::after {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-right: 1.5px solid var(--text-3);
+  border-bottom: 1.5px solid var(--text-3);
+  transform: rotate(-45deg);
+  transition: transform var(--dur-2) var(--ease);
+}
+#wealthPage .sz-group details[open] > summary::after { content: ''; transform: rotate(45deg); }
+#wealthPage .sz-group-total,
+#wealthPage .sz-smallnum,
+#wealthPage .sz-num,
+#wealthPage .sz-legend-val,
+#wealthPage .sz-draft-amt { font-feature-settings: var(--num-feat); }
+#wealthPage .sz-row { min-height: 52px; padding: 12px 0; }
+#wealthPage .sz-row-right { min-width: 96px; }
+#wealthPage .sz-chip { color: var(--text-3); border-color: var(--line); background: var(--surface-2); }
+#wealthPage .sz-pill.active {
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 0 0 1px var(--line-strong);
+}
+
+/* F. 响应式与触控 */
+@media (max-width: 720px) {
+  #wealthPage .sz-content { gap: 12px; }
+  #wealthPage .sz-card { padding: 16px; }
+}
+@media (max-width: 380px) {
+  #wealthPage .sz-metrics { grid-template-columns: 1fr; }
+  #wealthPage .sz-metric + .sz-metric {
+    border-left: 0;
+    padding-left: 0;
+    border-top: 1px solid var(--line);
+    padding-top: 8px;
+  }
+  #wealthPage .sz-fieldgrid { grid-template-columns: 1fr; }
+}
+@media (max-width: 650px) {
+  #wealthPage .sz-dialog {
+    width: 100%;
+    max-width: none;
+    margin: auto 0 0;
+    border-radius: 20px 20px 0 0;
+    padding-bottom: max(20px, env(safe-area-inset-bottom));
+  }
+  #wealthPage .sz-sticky { padding-bottom: max(10px, env(safe-area-inset-bottom)); }
+}
+@media (pointer: coarse) {
+  #wealthPage .sz-iconbutton { min-width: var(--hit-min); min-height: var(--hit-min); }
+  #wealthPage .sz-pill { min-height: 36px; }
+  #wealthPage .btn { min-height: var(--hit-min); }
+  #wealthPage .sz-row .btn { min-height: 36px; font-size: 12.5px; }
+}

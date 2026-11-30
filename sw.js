@@ -1,4 +1,4 @@
-const CACHE = 'suiwind-calendar-v417';
+const CACHE = 'suiwind-calendar-v418';
 const FONT_CACHE = 'suiwind-fonts-v414';
 const CORE = [
   './',
