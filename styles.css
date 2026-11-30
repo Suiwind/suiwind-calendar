@@ -3914,13 +3914,15 @@ html[data-style^="emerald"] .bazi-wrap {
 
 /* ===== V3.7 锦账高定精修层 ===== */
 /* A. 外层纸板与画布 */
-body { background: var(--canvas-grad, var(--bg)); }
+html body { background: var(--canvas-grad, var(--bg)); }
+html[data-style] .app,
 .app {
   background: var(--paper);
   border-radius: var(--r-sheet);
   box-shadow: var(--shadow-sheet);
   padding: 28px 32px 36px;
 }
+html[data-style] .panel,
 .panel {
   box-shadow: none;
   border: 1px solid var(--line);
@@ -3929,20 +3931,28 @@ body { background: var(--canvas-grad, var(--bg)); }
 }
 
 /* B. 页眉（Chrome Token 化） */
+html[data-style] .top,
 .top { background: var(--chrome-bg); border-bottom-color: var(--chrome-line); }
+html[data-style] .top::after,
 .top::after { background: var(--chrome-line); opacity: 0.6; }
+html[data-style] .top h1,
 .top h1 { color: var(--chrome-fg); }
+html[data-style] .poetic-sub,
 .poetic-sub { color: var(--chrome-fg-2); }
+html[data-style] .top .version,
 .top .version { color: var(--chrome-fg-2); border-color: var(--chrome-line); }
+html[data-style] .top .actions .btn:not(.primary),
 .top .actions .btn:not(.primary) {
   background: transparent;
   border-color: transparent;
   color: var(--chrome-fg-2);
 }
+html[data-style] .top .actions .btn:not(.primary):hover,
 .top .actions .btn:not(.primary):hover {
   background: var(--chrome-hover);
   color: var(--chrome-fg);
 }
+html[data-style] .top .actions .btn.primary,
 .top .actions .btn.primary {
   background: color-mix(in oklab, var(--chrome-accent) 20%, transparent);
   border-color: color-mix(in oklab, var(--chrome-accent) 50%, transparent);
