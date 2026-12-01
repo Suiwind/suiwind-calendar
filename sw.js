@@ -1,14 +1,14 @@
-const CACHE = 'suiwind-calendar-v419';
+const CACHE = 'suiwind-calendar-v420';
 const FONT_CACHE = 'suiwind-fonts-v414';
 const CORE = [
   './',
   './index.html',
-  './styles.css?v=417',
+  './styles.css?v=420',
   './app-data.js?v=414',
   './app.js?v=417',
-  './wealth-core.js?v=417',
-  './wealth-book.js?v=417',
-  './wealth-book.css?v=417',
+  './wealth-core.js?v=420',
+  './wealth-book.js?v=420',
+  './wealth-book.css?v=420',
   './supabase-local.js?v=414',
   './bazi-hepan.js?v=414',
   './bazi-hepan-v5.html?v=411',
@@ -16,6 +16,7 @@ const CORE = [
   './matrix-page.js?v=414',
   './matrix-workbench.html',
   './matrix-workbench.css?v=414',
+  './matrix-theme.css?v=2',
   './matrix-workbench.js?v=414',
   './manifest.json',
   './favicon.svg'

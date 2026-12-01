@@ -63,6 +63,9 @@
     ['pay', '支付账户余额', 'cash'],
     ['payfund', '支付账户现金管理', 'cash'],
     ['broker', '证券冷备', 'cash'],
+    ['boc_mc', '中国银行万事达', 'cash'],
+    ['cmb_mc', '招商万事达', 'cash'],
+    ['bybit_card', 'Bybit 卡', 'cash'],
     ['restricted', '可退押金', 'restricted'],
     ['debt', '信用 / 借款负债', 'liability'],
     ['card', '亲情卡（独立）', 'external']
@@ -153,7 +156,20 @@
     return e;
   }
 
+  function migrate(s) {
+    if (!s || s.format !== 'suzhang-v1' || !Array.isArray(s.accounts)) return s;
+    const existingIds = new Set(s.accounts.map(a => a && a.id));
+    for (const [accId, name, kind] of ACCOUNTS) {
+      if (!existingIds.has(accId)) {
+        s.accounts.push({ id: accId, name, kind, opening: 0, status: 'confirmed', asOf: '', note: '' });
+        existingIds.add(accId);
+      }
+    }
+    return s;
+  }
+
   function validate(s) {
+    if (s && s.format === 'suzhang-v1' && Array.isArray(s.accounts)) migrate(s);
     if (!s || s.format !== 'suzhang-v1' || !validDate(s.start) || s.start > date() || typeof s.revision !== 'string' || !Array.isArray(s.accounts) || s.accounts.length !== ACCOUNTS.length || !Array.isArray(s.entries) || s.entries.length > 30000) {
       throw Error('不是有效的锦账档案');
     }
@@ -429,8 +445,9 @@
       { key: 'deposit', label: '稳健定存', amount: pos(['deposit', 'workreserve']), colorKey: 'accent' },
       { key: 'liquid', label: '流动应急', amount: pos(['bank', 'cashfund', 'cashpending', 'work', 'pay', 'payfund', 'broker']), colorKey: 'wood' },
       { key: 'wallet', label: '日常钱包', amount: pos(['wallet', 'walletfund']), colorKey: 'ochre' },
+      { key: 'cards', label: '跨境 / 万事达卡', amount: pos(['boc_mc', 'cmb_mc', 'bybit_card']), colorKey: 'info' },
       { key: 'invest', label: '长期基金', amount: pos(['fund', 'fundpending']), colorKey: 'seal' },
-      { key: 'restricted', label: '可退押金', amount: pos(['restricted']), colorKey: 'info' }
+      { key: 'restricted', label: '可退押金', amount: pos(['restricted']), colorKey: 'metal' }
     ].filter(x => x.amount > 0);
     const total = sum(buckets.map(x => x.amount));
     const items = buckets.map(x => ({ ...x, pct: total > 0 ? x.amount / total * 100 : 0 }));
@@ -632,6 +649,9 @@
 
         const amount = extractAmountFromText(detail);
         const isCard = /亲情卡/.test(detail);
+        const isBybit = /bybit/i.test(detail);
+        const isBocMc = /中行万事达|中国银行万事达|跨境通|中行卡|中国银行/.test(detail);
+        const isCmbMc = /招行万事达|招商万事达|招商银行万事达|招行卡|招商银行/.test(detail);
         const isBank = /建行|建设银行/.test(detail);
         const isWork = /工行|工商银行/.test(detail);
         const isAli = /支付宝/.test(detail);
@@ -641,6 +661,9 @@
 
         let type = 'expense';
         let account = isCard ? 'card'
+          : isBybit ? 'bybit_card'
+          : isBocMc ? 'boc_mc'
+          : isCmbMc ? 'cmb_mc'
           : isBank ? 'bank'
           : isWork ? 'work'
           : isWechatCash ? 'wallet'
@@ -692,7 +715,7 @@
 
   return {
     TYPES, CATS, BUCKETS, STATUS, ACCOUNTS,
-    id, date, dayAdd, validDate, cents, fmt, clone, blank,
+    id, date, dayAdd, validDate, cents, fmt, clone, blank, migrate,
     checkEntry, validate, live, effects, balances, totals, fingerprint,
     bucketFor, makeEntry, stats, passiveIncomeBreakdown, period, forecast, thresholds, workCarry, fundStats,
     assetAllocation, monthlyAssetSeries, dailySpendSeries, monthlyFlowSeries,

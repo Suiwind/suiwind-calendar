@@ -49,12 +49,12 @@
   const icon = (key, cls = '') => `<svg class="sz-ico ${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON_PATHS[key] || ICON_PATHS.coin}</svg>`;
 
   const COLOR_VAR = {
-    accent: 'var(--accent)',
-    wood: 'var(--wx-wood)',
-    ochre: 'var(--ochre)',
-    seal: 'var(--seal)',
-    info: 'var(--info)',
-    metal: 'var(--wx-metal)',
+    accent: 'var(--chart-1, var(--accent))',
+    wood: 'var(--chart-2, var(--wx-wood))',
+    ochre: 'var(--chart-3, var(--ochre))',
+    seal: 'var(--chart-4, var(--wx-metal))',
+    info: 'var(--chart-5, var(--info))',
+    metal: 'var(--chart-6, var(--wx-metal))',
     text3: 'var(--text-3)'
   };
 
@@ -102,7 +102,11 @@
 
   const storedDefaultPay = localStorage.getItem('zx_wealthDefaultPay');
   let defaultPay = storedDefaultPay === null ? 'walletfund' : storedDefaultPay;
-  let s = B.wealthRead() || C.blank();
+  const readLedger = () => {
+    const raw = B.wealthRead();
+    return raw ? C.migrate(C.clone(raw)) : C.blank();
+  };
+  let s = readLedger();
   let tab = 'record';
   let draft = [];
   let draftRevision = '';
@@ -122,6 +126,7 @@
   let bodyOverflow = '';
 
   const COMMON_ACCOUNTS = ['walletfund', 'bank', 'work', 'fund', 'card'];
+  const CARD_ACCOUNTS = ['boc_mc', 'cmb_mc', 'bybit_card'];
   const acc = id => s.accounts.find(a => a.id === id);
   const accName = id => acc(id)?.name || '待确认账户';
   const hasLedger = () => !!B.wealthRead();
@@ -130,13 +135,16 @@
     `${empty !== undefined ? `<option value="">${esc(empty)}</option>` : ''}` +
     Object.entries(dict).map(([k, x]) => `<option value="${esc(k)}" ${String(k) === String(v) ? 'selected' : ''}>${esc(x)}</option>`).join('');
 
-  /* 常用 5 账户置顶，低频账户折叠分组 */
+  /* 常用账户与外币/消费卡置顶分组，低频账户折叠 */
   function accountOpts(v, empty = '请选择账户') {
     const common = COMMON_ACCOUNTS.map(id => acc(id)).filter(Boolean);
-    const rest = s.accounts.filter(a => !COMMON_ACCOUNTS.includes(a.id));
+    const cards = CARD_ACCOUNTS.map(id => acc(id)).filter(Boolean);
+    const pinned = new Set([...COMMON_ACCOUNTS, ...CARD_ACCOUNTS]);
+    const rest = s.accounts.filter(a => !pinned.has(a.id));
     const optHtml = a => `<option value="${esc(a.id)}" ${String(a.id) === String(v) ? 'selected' : ''}>${esc(a.name)}</option>`;
     return `${empty !== undefined ? `<option value="">${esc(empty)}</option>` : ''}` +
       `<optgroup label="常用账户">${common.map(optHtml).join('')}</optgroup>` +
+      (cards.length ? `<optgroup label="外币 / 消费卡">${cards.map(optHtml).join('')}</optgroup>` : '') +
       `<optgroup label="其他账户">${rest.map(optHtml).join('')}</optgroup>`;
   }
 
@@ -395,7 +403,7 @@
     save(n);
   }
 
-  function refresh() { s = B.wealthRead() || C.blank(); }
+  function refresh() { s = readLedger(); }
 
   function render() {
     if (page.hidden) return;
@@ -944,6 +952,7 @@
    - “母亲/妈妈生活费”用 type="family", account="bank"；“父亲/爸爸生活费”用 type="family", account="work"（仅当明说已归集/转建行时才额外生成 transfer）。
    - “配音/副业”收入用 type="labor", account="work"；配音设备/抽成/成本用 type="cost", account="work", category="副业经营", bucket="business"。
    - “买基金/定投”用 type="transfer", account="bank", to="fundpending"；“补微信”用 type="transfer", account="bank", to="walletfund"。
+   - “中国银行万事达/中行万事达”用 account="boc_mc"；“招商万事达/招行万事达”用 account="cmb_mc"；“Bybit卡/bybit”用 account="bybit_card"。
 4. 类型枚举：${JSON.stringify(C.TYPES)}；分类：${JSON.stringify(C.CATS)}；预算归属：${JSON.stringify(C.BUCKETS)}。房租水电话费 bucket="fixed"，旅游/医疗/衣物/返乡等偶发支出 bucket="occasional"。`;
 
       const result = await B.callAI(sys, JSON.stringify({ referenceDate: today(), text }), { temperature: 0.15 });
@@ -1109,7 +1118,7 @@
            investment: '基金 / 货基正常收益涨跌',
            interest: '银行存款利息',
            unknown: '暂时不明 · 留待查差额'
-         }, ['fund', 'fundpending', 'cashfund'].includes(defaultAccount) ? 'investment' : ['wallet', 'walletfund'].includes(defaultAccount) ? 'daily' : 'unknown'))}
+         }, ['fund', 'fundpending', 'cashfund'].includes(defaultAccount) ? 'investment' : ['wallet', 'walletfund', 'boc_mc', 'cmb_mc', 'bybit_card'].includes(defaultAccount) ? 'daily' : 'unknown'))}
        </div>
        <p id="szReconCalc" class="sz-caption"></p>
        <label>备注（可选）<input name="note" maxlength="200" placeholder="如：月底对账"></label>`,
@@ -1121,7 +1130,7 @@
         const reason = f(fd, 'reason');
         let type = delta >= 0 ? 'adjust_up' : 'adjust_down', category = '其他';
         if (reason === 'daily') {
-          if (!['wallet', 'walletfund', 'bank', 'pay', 'payfund', 'work', 'debt'].includes(a)) throw Error('所选账户不适合记为日常消费');
+          if (!['wallet', 'walletfund', 'bank', 'pay', 'payfund', 'work', 'debt', 'boc_mc', 'cmb_mc', 'bybit_card'].includes(a)) throw Error('所选账户不适合记为日常消费');
           type = delta < 0 ? 'expense' : 'refund';
           category = '未明细日常消费';
         } else if (reason === 'interest') {
@@ -1152,7 +1161,7 @@
     form.elements.account.onchange = () => {
       const a = form.elements.account.value;
       form.elements.amount.value = yuan(Math.abs(bal[a]));
-      form.elements.reason.value = ['fund', 'fundpending', 'cashfund'].includes(a) ? 'investment' : ['wallet', 'walletfund'].includes(a) ? 'daily' : 'unknown';
+      form.elements.reason.value = ['fund', 'fundpending', 'cashfund'].includes(a) ? 'investment' : ['wallet', 'walletfund', 'boc_mc', 'cmb_mc', 'bybit_card'].includes(a) ? 'daily' : 'unknown';
       calc();
     };
     form.elements.amount.oninput = calc;
@@ -1243,17 +1252,18 @@
     const uncertain = s.accounts.filter(a => a.kind !== 'external' && a.status !== 'confirmed');
     const outstanding = [...r.forecastIncome, ...r.forecastOut].filter(x => !x.done && x.date < today());
 
-    const allocIconMap = { deposit: 'bank', liquid: 'shield', wallet: 'wallet', invest: 'chart', restricted: 'home' };
+    const allocIconMap = { deposit: 'bank', liquid: 'shield', wallet: 'wallet', cards: 'card', invest: 'chart', restricted: 'home' };
     const donutItems = alloc.items.map(x => ({ ...x, iconKey: allocIconMap[x.key] || 'coin' }));
 
     const accountRow = a => {
-      const n = b[a.id], val = a.kind === 'liability' ? Math.abs(n) : n;
+      if (!a) return '';
+      const n = b[a.id] || 0, val = a.kind === 'liability' ? Math.abs(n) : n;
       const sub = a.status === 'confirmed' ? (a.asOf ? '核对 ' + a.asOf : '已确认') : (C.STATUS[a.status] + (a.note ? ' · ' + a.note : ''));
       return row(esc(a.name), sub, money(val), a.kind === 'pending' && n > 0 ? '' : btn('recon-account', '核对', 'sm ghost', `data-id="${esc(a.id)}"`));
     };
 
     const group = (label, ids, icoKey) =>
-      `<div class="sz-group"><details><summary><span class="sz-group-title">${icon(icoKey)}<span>${esc(label)}</span></span><span class="sz-group-total">${money(ids.reduce((n, id) => n + b[id], 0))}</span></summary>${ids.map(id => accountRow(acc(id))).join('')}</details></div>`;
+      `<div class="sz-group"><details><summary><span class="sz-group-title">${icon(icoKey)}<span>${esc(label)}</span></span><span class="sz-group-total">${money(ids.reduce((n, id) => n + (b[id] || 0), 0))}</span></summary>${ids.map(id => accountRow(acc(id))).join('')}</details></div>`;
 
     const workNet = st.labor - st.cost;
     const carry = C.workCarry(s, today().slice(0, 7));
@@ -1296,8 +1306,9 @@
            ${group('工行 · 个人金库', ['work', 'workreserve'], 'mic')}
            ${group('微信 · 日常钱包', ['wallet', 'walletfund'], 'wallet')}
            ${group('支付宝 · 长期投资', ['fund', 'fundpending', 'pay', 'payfund'], 'chart')}
+           ${group('万事达 · 跨境与加密卡', ['boc_mc', 'cmb_mc', 'bybit_card'], 'card')}
            ${group('证券 · 冷备', ['broker'], 'shield')}
-           <div class="sz-group">
+           <div class="sz-group sz-group-wide">
              <h3>${icon('card')}<span>独立核算</span></h3>
              ${accountRow(acc('restricted'))}
              ${accountRow(acc('debt'))}
