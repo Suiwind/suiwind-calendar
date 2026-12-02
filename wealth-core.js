@@ -86,7 +86,10 @@
       v = v.toFixed(2).replace(/\.?0+$/, '') || '0';
     }
     if (typeof v !== 'string') throw Error('金额必须是非负数字，最多两位小数');
-    const clean = v.trim().replace(/^[¥￥]\s*/, '').replace(/\s*元$/, '').replace(/,/g, '');
+    const clean = v.trim()
+      .replace(/^(?:¥|￥|rmb|cny)\s*/i, '')
+      .replace(/\s*(?:元|块|圆|rmb|cny|r)$/i, '')
+      .replace(/,/g, '');
     if (!/^\d+(?:\.\d{1,2})?$/.test(clean)) throw Error('金额必须是非负数字，最多两位小数');
     const [a, b = ''] = clean.split('.');
     const n = Number(a) * 100 + Number(b.padEnd(2, '0'));
@@ -151,6 +154,224 @@
       throw Error('亲情卡只记录其消费及退款');
     }
     return e;
+  }
+
+  function normalizeDateStr(v, fallback) {
+    if (validDate(v)) return v;
+    const raw = String(v || '').trim();
+    const m = raw.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})/);
+    if (m) {
+      const cand = `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`;
+      if (validDate(cand)) return cand;
+    }
+    const cn = raw.match(/^(\d{1,2})月(\d{1,2})[日号]?$/);
+    if (cn) {
+      const cand = resolveCnDate(Number(cn[1]), Number(cn[2]), fallback);
+      if (cand) return cand;
+    }
+    if (raw === '今天') return fallback;
+    if (raw === '昨天') return dayAdd(fallback, -1);
+    if (raw === '前天') return dayAdd(fallback, -2);
+    return fallback;
+  }
+
+  function coerceMoneyInt(v, allowNegative = false) {
+    if (v == null || v === '') return null;
+    if (isMoney(v, allowNegative)) return v;
+    const num = Number(v);
+    if (Number.isFinite(num)) {
+      const rounded = Math.round(num);
+      if (Math.abs(rounded) <= MONEY_LIMIT && (allowNegative || rounded >= 0)) return rounded;
+    }
+    return null;
+  }
+
+  /* ===== 档案兼容迁移与缺失字段自动补全（严禁丢失历史流水与余额） ===== */
+  function normalize(raw, { strictImport = false } = {}) {
+    const src = raw && typeof raw === 'object' && !Array.isArray(raw) && raw.wealthLedger && typeof raw.wealthLedger === 'object'
+      ? raw.wealthLedger
+      : raw;
+    const looksValid = !!(src && typeof src === 'object' && !Array.isArray(src) && (
+      String(src.format || '').startsWith('suzhang') ||
+      String(src.format || '').startsWith('jinzhang') ||
+      Array.isArray(src.entries) ||
+      Array.isArray(src.accounts)
+    ));
+    if (strictImport && !looksValid) throw Error('不是有效的锦账档案');
+    const base = blank();
+    if (!looksValid) return base;
+
+    const todayStr = date();
+    const accMap = new Map();
+    if (Array.isArray(src.accounts)) {
+      for (const a of src.accounts) {
+        if (a && typeof a === 'object' && typeof a.id === 'string' && !accMap.has(a.id)) accMap.set(a.id, a);
+      }
+    }
+    const accounts = ACCOUNTS.map(([accId, defName, defKind]) => {
+      const a = accMap.get(accId);
+      const allowNeg = defKind === 'liability';
+      let opening = coerceMoneyInt(a?.opening, allowNeg);
+      if (opening == null) opening = 0;
+      if (defKind === 'liability' && opening > 0) opening = -opening;
+      if (defKind === 'external') opening = 0;
+      if (defKind !== 'liability' && opening < 0) opening = 0;
+      return {
+        id: accId,
+        name: typeof a?.name === 'string' && a.name.trim() ? a.name.trim().slice(0, 80) : defName,
+        kind: defKind,
+        opening,
+        status: Object.hasOwn(STATUS, a?.status) ? a.status : 'estimated',
+        asOf: validDate(a?.asOf) ? a.asOf : '',
+        note: typeof a?.note === 'string' ? a.note.slice(0, 1000) : ''
+      };
+    });
+
+    const accById = new Map(accounts.map(a => [a.id, a]));
+    const seenIds = new Set();
+    const entries = [];
+    let earliestEntryDate = '';
+    if (Array.isArray(src.entries)) {
+      for (const rawE of src.entries) {
+        if (!rawE || typeof rawE !== 'object') continue;
+        let amount = isMoney(rawE.amount) ? rawE.amount : 0;
+        if (!amount && rawE.amount != null) {
+          try { amount = cents(rawE.amount); } catch { amount = 0; }
+        }
+        if (!amount || amount <= 0) continue;
+
+        const type = resolveTypeAlias(rawE.type);
+        let entryDate = normalizeDateStr(rawE.date, todayStr);
+        if (entryDate > todayStr) entryDate = todayStr;
+
+        const note = String(rawE.note ?? '').slice(0, 300);
+        const category = resolveCategoryAlias(rawE.category, note);
+        const bucket = Object.hasOwn(BUCKETS, rawE.bucket) ? rawE.bucket : bucketFor(type, category);
+        const status = Object.hasOwn(STATUS, rawE.status) ? rawE.status : 'confirmed';
+
+        let account = resolveAccountAlias(rawE.account, note, accounts, 'walletfund');
+        let to = type === 'transfer' ? resolveAccountAlias(rawE.to, '', accounts, '') : '';
+
+        if (['card', 'card_refund'].includes(type)) {
+          account = 'card';
+          to = '';
+        } else if (type === 'transfer') {
+          if (!accById.has(account) || accById.get(account).kind === 'external') account = 'bank';
+          if (!accById.has(to) || accById.get(to).kind === 'external' || to === account) {
+            to = account === 'bank' ? 'walletfund' : 'bank';
+          }
+        } else {
+          if (!accById.has(account) || accById.get(account).kind === 'external') account = 'walletfund';
+          to = '';
+        }
+
+        let eid = typeof rawE.id === 'string' && rawE.id.trim() ? rawE.id.trim() : id();
+        while (seenIds.has(eid)) eid = id();
+        seenIds.add(eid);
+
+        if (!earliestEntryDate || entryDate < earliestEntryDate) earliestEntryDate = entryDate;
+        entries.push({
+          id: eid,
+          date: entryDate,
+          type,
+          amount,
+          account,
+          to,
+          category,
+          bucket,
+          note,
+          status,
+          void: Boolean(rawE.void)
+        });
+      }
+    }
+
+    let start = validDate(src.start) ? src.start : todayStr;
+    if (start > todayStr) start = todayStr;
+    if (earliestEntryDate && earliestEntryDate < start) start = earliestEntryDate;
+
+    const rawRules = src.rules && typeof src.rules === 'object' ? src.rules : {};
+    const rules = { ...base.rules };
+    for (const k of ['daily', 'card', 'fixed', 'annual', 'safety', 'activeBuffer', 'depositTrigger', 'reviewTrigger', 'rewardFloor', 'workTarget', 'workReserve', 'workLossCarry', 'goalLow', 'goalMid', 'goalHigh', 'rent', 'invest', 'initialBaseline']) {
+      const val = coerceMoneyInt(rawRules[k], false);
+      rules[k] = k === 'workLossCarry' ? (val ?? 0) : val;
+    }
+    const rLow = Number.isFinite(Number(rawRules.rewardLow)) ? Math.min(100, Math.max(0, Number(rawRules.rewardLow))) : 20;
+    const rHigh = Number.isFinite(Number(rawRules.rewardHigh)) ? Math.min(100, Math.max(rLow, Number(rawRules.rewardHigh))) : Math.max(rLow, 30);
+    rules.rewardLow = rLow;
+    rules.rewardHigh = rHigh;
+    rules.rentCycle = [1, 2, 3, 6, 12].includes(Number(rawRules.rentCycle)) ? Number(rawRules.rentCycle) : 1;
+    const invDay = Number(rawRules.investDay);
+    rules.investDay = Number.isInteger(invDay) && invDay >= 1 && invDay <= 28 ? invDay : 6;
+    rules.investActive = Boolean(rawRules.investActive);
+    for (const k of ['goalDate', 'rentDate', 'planStart']) {
+      rules[k] = validDate(rawRules[k]) ? rawRules[k] : '';
+    }
+    for (const k of ['forecastIncome', 'forecastOut', 'milestones']) {
+      const seen = new Set();
+      rules[k] = (Array.isArray(rawRules[k]) ? rawRules[k] : []).slice(0, 1000).reduce((acc, x) => {
+        if (!x || typeof x !== 'object' || !validDate(x.date)) return acc;
+        const amt = coerceMoneyInt(x.amount, false);
+        if (amt == null) return acc;
+        let xid = typeof x.id === 'string' && x.id.trim() ? x.id.trim() : id();
+        while (seen.has(xid)) xid = id();
+        seen.add(xid);
+        acc.push({ ...x, id: xid, date: x.date, amount: amt, label: String(x.label || '').slice(0, 120) });
+        return acc;
+      }, []);
+    }
+
+    const products = (Array.isArray(src.products) ? src.products : []).slice(0, 1000).reduce((acc, x) => {
+      if (!x || typeof x !== 'object') return acc;
+      const amt = x.amount == null || x.amount === '' ? null : coerceMoneyInt(x.amount, false);
+      acc.push({
+        ...x,
+        id: typeof x.id === 'string' && x.id ? x.id : id(),
+        name: String(x.name || '').slice(0, 120),
+        detail: String(x.detail || '').slice(0, 1000),
+        amount: amt,
+        start: validDate(x.start) ? x.start : '',
+        maturity: validDate(x.maturity) ? x.maturity : ''
+      });
+      return acc;
+    }, []);
+
+    const reminders = (Array.isArray(src.reminders) ? src.reminders : []).slice(0, 1000).reduce((acc, x) => {
+      if (!x || typeof x !== 'object' || !validDate(x.date)) return acc;
+      acc.push({
+        id: typeof x.id === 'string' && x.id ? x.id : id(),
+        date: x.date,
+        label: String(x.label || '').slice(0, 120)
+      });
+      return acc;
+    }, []);
+
+    const notes = (Array.isArray(src.notes) ? src.notes : []).slice(0, 1000)
+      .filter(x => typeof x === 'string')
+      .map(x => x.slice(0, 3000));
+
+    const reports = (Array.isArray(src.reports) ? src.reports : []).slice(0, 1000).reduce((acc, x) => {
+      if (!x || typeof x !== 'object') return acc;
+      acc.push({
+        ...x,
+        key: String(x.key || '').slice(0, 80),
+        text: String(x.text || '').slice(0, 30000)
+      });
+      return acc;
+    }, []);
+
+    return {
+      format: 'suzhang-v1',
+      revision: typeof src.revision === 'string' && src.revision.trim() ? src.revision : 'rev-migrated-v1',
+      start,
+      accounts,
+      entries: entries.slice(0, 30000),
+      rules,
+      products,
+      reminders,
+      notes,
+      reports
+    };
   }
 
   function validate(s) {
@@ -502,7 +723,16 @@
     return items;
   }
 
-  /* ===== 强容错 AI JSON 提取器 ===== */
+  /* ===== 强容错 AI JSON 提取器与中英文语义映射 ===== */
+  function tryParseJsonLoose(candidate) {
+    try { return JSON.parse(candidate); } catch {}
+    try {
+      const cleaned = candidate.replace(/,\s*([}\]])/g, '$1');
+      return JSON.parse(cleaned);
+    } catch {}
+    return null;
+  }
+
   function extractBalancedJson(str) {
     for (let i = 0; i < str.length; i++) {
       const open = str[i];
@@ -521,8 +751,8 @@
           else if (ch === close) {
             depth--;
             if (depth === 0) {
-              const candidate = str.slice(i, j + 1);
-              try { return JSON.parse(candidate); } catch {}
+              const parsed = tryParseJsonLoose(str.slice(i, j + 1));
+              if (parsed != null) return parsed;
               break;
             }
           }
@@ -533,19 +763,84 @@
   }
 
   function parseAI(text) {
-    const raw = String(text || '').trim();
+    const raw = String(text || '')
+      .replace(/<think>[\s\S]*?<\/think>/gi, '')
+      .trim();
     if (!raw) throw Error('AI 返回内容为空');
-    let v;
+    let v = null;
     const fenced = raw.match(/```(?:json)?\s*([\s\S]*?)```/i);
     const stripped = fenced ? fenced[1].trim() : raw;
-    try {
-      v = JSON.parse(stripped);
-    } catch {
-      v = extractBalancedJson(stripped);
+    v = tryParseJsonLoose(stripped);
+    if (v == null) v = extractBalancedJson(stripped);
+    let rows = null;
+    if (Array.isArray(v)) rows = v;
+    else if (v && typeof v === 'object') {
+      for (const k of ['entries', 'items', 'records', 'list', 'transactions', 'data']) {
+        if (Array.isArray(v[k])) { rows = v[k]; break; }
+      }
+      if (!rows && ('amount' in v || 'note' in v || 'price' in v || 'money' in v)) rows = [v];
     }
-    const rows = Array.isArray(v) ? v : (Array.isArray(v?.entries) ? v.entries : (v && typeof v === 'object' && ('amount' in v || 'note' in v) ? [v] : null));
     if (!Array.isArray(rows) || rows.length > 100) throw Error('AI 返回的流水格式无效');
     return rows;
+  }
+
+  function resolveTypeAlias(rawType) {
+    const t = String(rawType || '').trim();
+    if (Object.hasOwn(TYPES, t)) return t;
+    if (/亲情卡.*退|退.*亲情卡/.test(t)) return 'card_refund';
+    if (/亲情卡/.test(t)) return 'card';
+    if (/退款|退回|AA/i.test(t)) return 'refund';
+    if (/转账|转移|调仓|还款|定投/.test(t)) return 'transfer';
+    if (/生活费|家庭/.test(t)) return 'family';
+    if (/副业成本|成本/.test(t)) return 'cost';
+    if (/副业奖励/.test(t)) return 'reward';
+    if (/劳动|配音|工资|薪/.test(t)) return 'labor';
+    if (/利息|收益/.test(t)) return 'interest';
+    if (/手续费|费用/.test(t)) return 'fee';
+    if (/优惠|补贴/.test(t)) return 'subsidy';
+    if (/收入/.test(t)) return 'income';
+    return 'expense';
+  }
+
+  function resolveAccountAlias(rawAcc, noteText = '', accounts = [], fallback = '') {
+    const aStr = String(rawAcc || '').trim();
+    const list = Array.isArray(accounts) && accounts.length ? accounts : ACCOUNTS.map(([accId, name]) => ({ id: accId, name }));
+    if (aStr && list.some(a => a.id === aStr)) return aStr;
+    if (aStr) {
+      const exactName = list.find(a => a.name === aStr || a.name.includes(aStr) || aStr.includes(a.name));
+      if (exactName) return exactName.id;
+    }
+    const probe = `${aStr} ${noteText}`;
+    if (/亲情卡/.test(probe)) return 'card';
+    if (/微信零钱|零钱余额/.test(probe)) return 'wallet';
+    if (/零钱通|微信|wx|wechat/i.test(probe)) return 'walletfund';
+    if (/建行定存|定存|定期/.test(probe)) return 'deposit';
+    if (/基金在途|申购在途/.test(probe)) return 'fundpending';
+    if (/基金|宽基|A500|沪深300/i.test(probe)) return 'fund';
+    if (/建行|建设银行|ccb|主账户/i.test(probe)) return 'bank';
+    if (/工行|工商银行|icbc|个人收入/i.test(probe)) return 'work';
+    if (/余额宝/.test(probe)) return 'payfund';
+    if (/支付宝|alipay/i.test(probe)) return 'pay';
+    if (/证券|券商/.test(probe)) return 'broker';
+    if (/押金/.test(probe)) return 'restricted';
+    if (/负债|借款|花呗|白条|信用卡/.test(probe)) return 'debt';
+    return fallback;
+  }
+
+  function resolveCategoryAlias(rawCat, noteText = '') {
+    const c = String(rawCat || '').trim();
+    if (CATS.includes(c)) return c;
+    const probe = `${c} ${noteText}`;
+    const inferred = inferCategory(probe);
+    if (inferred !== '未分类') return inferred;
+    if (/餐饮|饮食|吃饭|美食|外卖|食品/.test(c)) return '正餐';
+    if (/饮料|饮品|茶饮|零食|下午茶/.test(c)) return '零食饮品';
+    if (/购物|百货|生活用品|日用/.test(c)) return '日用购物';
+    if (/交通|出行|通勤/.test(c)) return '交通出行';
+    if (/学习|娱乐|软件|数字|工具|应用|会员|音乐/.test(c)) return '学习娱乐';
+    if (/房租|住房|通讯|水电|固定/.test(c)) return '住房固定';
+    if (/偶发|医疗|旅行|服饰/.test(c)) return '偶发支出';
+    return '未分类';
   }
 
   /* ===== 智能离线速记解析器（支持中文日期、多数字智能取金额、空格多笔、微信默认零钱通） ===== */
@@ -555,7 +850,7 @@
     if (/早餐|午饭|晚饭|早饭|午餐|晚餐|吃饭|外卖|聚餐|食堂|正餐|麻辣烫|面条|米饭|盖饭|汉堡|肯德基|麦当劳|海底捞|烧烤|宵夜|夜宵|饭/.test(t)) return '正餐';
     if (/旅游|机票|酒店|高铁|动车|火车票|火车|医药|医疗|看病|买药|维修|衣服|鞋子|返乡|体检|医保|vpn|VPN|梯子|机场|代理|工具订阅|年费/i.test(t)) return '偶发支出';
     if (/地铁|公交|打车|滴滴|共享单车|单车|交通|车票|充公交|市内交通/.test(t)) return '交通出行';
-    if (/学习|书|资料|网课|考试|电影|游戏|演出|话剧|门票|会员|软件/.test(t)) return '学习娱乐';
+    if (/学习|书|资料|网课|考试|电影|游戏|演出|话剧|门票|会员|软件|studio\s*one|daw|插件|app/i.test(t)) return '学习娱乐';
     if (/购物|日用|牙膏|纸巾|洗衣液|洗发水|超市|淘宝|拼多多|京东|快递|文具/.test(t)) return '日用购物';
     if (/声卡|麦克风|音频|话筒|抽成|剪辑|配音/.test(t)) return '副业经营';
     return '未分类';
@@ -574,10 +869,10 @@
   }
 
   function extractAmountFromText(detail) {
-    // 1. 优先匹配显式货币标记
+    // 1. 优先匹配显式货币标记（支持 ¥/￥/元/块/RMB/r）
     const explicit = [
       ...detail.matchAll(/(?:¥|￥)\s*(\d+(?:\.\d{1,2})?)/g),
-      ...detail.matchAll(/(?<![\d.])(\d+(?:\.\d{1,2})?)\s*(?:元|块|rmb|RMB)/g)
+      ...detail.matchAll(/(?<![\d.])(\d+(?:\.\d{1,2})?)\s*(?:元|块|圆|rmb|RMB|cny|CNY|r|R)(?![a-zA-Z\d.])/g)
     ];
     if (explicit.length >= 1) {
       try { return cents(explicit[explicit.length - 1][1]); } catch {}
@@ -692,10 +987,10 @@
 
   return {
     TYPES, CATS, BUCKETS, STATUS, ACCOUNTS,
-    id, date, dayAdd, validDate, cents, fmt, clone, blank,
+    id, date, dayAdd, validDate, normalizeDateStr, cents, fmt, clone, blank, normalize,
     checkEntry, validate, live, effects, balances, totals, fingerprint,
     bucketFor, makeEntry, stats, passiveIncomeBreakdown, period, forecast, thresholds, workCarry, fundStats,
     assetAllocation, monthlyAssetSeries, dailySpendSeries, monthlyFlowSeries,
-    parseAI, offline
+    parseAI, resolveTypeAlias, resolveAccountAlias, resolveCategoryAlias, inferCategory, offline
   };
 });

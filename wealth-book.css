@@ -124,6 +124,9 @@
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 14px;
 }
+#wealthPage .sz-metrics.sz-metrics-2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
 #wealthPage .sz-metric { min-width: 0; }
 #wealthPage .sz-metric + .sz-metric { border-left: 1px solid var(--line); padding-left: 14px; }
 #wealthPage .sz-metric-label {
@@ -851,7 +854,8 @@ html[data-style^="emerald"] #wealthPage .sz-dialog {
   #wealthPage .sz-card { padding: 16px; }
 }
 @media (max-width: 380px) {
-  #wealthPage .sz-metrics { grid-template-columns: 1fr; }
+  #wealthPage .sz-metrics,
+  #wealthPage .sz-metrics.sz-metrics-2 { grid-template-columns: 1fr; }
   #wealthPage .sz-metric + .sz-metric {
     border-left: 0;
     padding-left: 0;

@@ -1,17 +1,17 @@
-const CACHE = 'suiwind-calendar-v422';
+const CACHE = 'suiwind-calendar-v423';
 const FONT_CACHE = 'suiwind-fonts-v414';
 const CORE = [
   './',
   './index.html',
-  './styles.css?v=420',
+  './styles.css?v=423',
   './rpg.css?v=422',
   './app-data.js?v=414',
   './rpg-data.js?v=422',
   './rpg-engine.js?v=422',
-  './app.js?v=422',
-  './wealth-core.js?v=417',
-  './wealth-book.js?v=417',
-  './wealth-book.css?v=420',
+  './app.js?v=423',
+  './wealth-core.js?v=423',
+  './wealth-book.js?v=423',
+  './wealth-book.css?v=423',
   './supabase-local.js?v=414',
   './bazi-hepan.js?v=414',
   './bazi-hepan-v5.html?v=411',

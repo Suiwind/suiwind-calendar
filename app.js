@@ -695,7 +695,11 @@ function renderDeadlines() {
   const e = $('#deadlineGoals'); if (!e) return;
   const arr = [...DG].sort((a, b) => (!!a.done - !!b.done) || String(a.dueDate).localeCompare(String(b.dueDate)));
   const pend = arr.filter(x => !x.done).length;
-  $('#deadlineStat').textContent = arr.length ? `${pend} 待办` : '';
+  const statEl = $('#deadlineStat');
+  if (statEl) {
+    statEl.textContent = `· ${arr.length} 项`;
+    statEl.title = pend ? `${pend} 项未完成` : '暂无待办';
+  }
   e.innerHTML = '';
   if (!arr.length) { e.innerHTML = '<div class="empty-box">暂无期限事项（比赛、作品集等可记在这里）。</div>'; return; }
 
@@ -1309,7 +1313,9 @@ function applySnapshot(data, fromCloud = false) {
   if (!data || typeof data !== 'object') throw new Error('invalid');
   // 旧版快照没有锦账字段：保留现有账本，不作清空。云端恢复须本机明确启用。
   const restoreWealth = !!data.wealthLedger && (!fromCloud || wealthCloudEnabled());
-  if (restoreWealth) window.SuzhangCore.validate(data.wealthLedger);
+  const normalizedWealth = restoreWealth
+    ? window.SuzhangCore.validate(window.SuzhangCore.normalize(data.wealthLedger, { strictImport: true }))
+    : null;
   syncSuppressed = true;
   try {
     T = data.tasks || {};
@@ -1332,7 +1338,7 @@ function applySnapshot(data, fromCloud = false) {
     } else if (data.rpgState) {
       rawSet('rpgState', data.rpgState);
     }
-    if (restoreWealth) rawSet('wealthLedger', data.wealthLedger);
+    if (restoreWealth && normalizedWealth) rawSet('wealthLedger', normalizedWealth);
   } finally { syncSuppressed = false; }
   syncTimerLoop(); renderCal(); renderSide(); renderStreak(); renderLearningSummary();
   if (restoreWealth) window.dispatchEvent(new Event('suzhang:change'));
@@ -2028,11 +2034,14 @@ window.SUIWIND_BRIDGE = {
   applyGrain,
   getStyle,
   getGrain,
-  wealthRead: () => rawGet('wealthLedger', null),
+  wealthRead: () => {
+    const raw = rawGet('wealthLedger', null);
+    return raw && window.SuzhangCore ? window.SuzhangCore.normalize(raw) : raw;
+  },
   wealthSave: (value) => {
-    window.SuzhangCore.validate(value);
-    if (wealthCloudEnabled()) S.s('wealthLedger', value);
-    else rawSet('wealthLedger', value);
+    const clean = window.SuzhangCore.validate(window.SuzhangCore.normalize(value));
+    if (wealthCloudEnabled()) S.s('wealthLedger', clean);
+    else rawSet('wealthLedger', clean);
   },
   wealthSyncEnabled: wealthCloudEnabled,
   wealthSetSync: (enabled) => { if (enabled && !sbUser) throw new Error('请先返回日历登录你的 Supabase 私人账号，再启用锦账同步。'); rawSet('wealthSyncEnabled', !!enabled); rawSet('wealthSyncOwner', enabled ? sbUser.id : ''); if (enabled) scheduleCloudSync(); },

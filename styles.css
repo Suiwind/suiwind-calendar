@@ -4089,3 +4089,163 @@ html[data-style] .top .actions .btn.primary,
   .side-tab-btn { min-height: var(--hit); }
   .schedule-item .x { opacity: 0.72; min-width: var(--hit-min); min-height: var(--hit-min); }
 }
+
+/* ===== V3.7.1 顶栏更多菜单对比度修复 + 已过日期视觉强化 + 期限事项折叠 ===== */
+/* 1. 修复右上角 ... 下拉菜单继承深色顶栏浅色字导致不可见的样式 Bug（浅色 / 深色双模式高对比） */
+html[data-style] .top .actions .more-menu-dropdown,
+.more-menu-dropdown {
+  background: #FAF8F2;
+  border: 1px solid rgba(24, 53, 38, 0.18);
+  box-shadow: 0 18px 42px -14px rgba(13, 45, 33, 0.28);
+}
+html[data-style] .top .actions .more-menu-dropdown .btn.more-menu-item,
+.top .more-menu-dropdown .btn.more-menu-item {
+  background: transparent;
+  border-color: transparent;
+  color: #183526;
+  font-weight: 500;
+}
+html[data-style] .top .actions .more-menu-dropdown .btn.more-menu-item .ico,
+.top .more-menu-dropdown .btn.more-menu-item .ico {
+  color: #183526;
+}
+html[data-style] .top .actions .more-menu-dropdown .btn.more-menu-item .ico.ico-seal,
+.top .more-menu-dropdown .btn.more-menu-item .ico.ico-seal {
+  color: var(--seal);
+}
+html[data-style] .top .actions .more-menu-dropdown .btn.more-menu-item:hover,
+.top .more-menu-dropdown .btn.more-menu-item:hover {
+  background: rgba(30, 82, 61, 0.10);
+  border-color: transparent;
+  color: #0D2D21;
+}
+html[data-style][data-theme="dark"] .top .actions .more-menu-dropdown,
+[data-theme="dark"] .more-menu-dropdown {
+  background: #1C231F;
+  border-color: rgba(214, 184, 122, 0.28);
+  box-shadow: 0 20px 48px -14px rgba(0, 0, 0, 0.65);
+}
+html[data-style][data-theme="dark"] .top .actions .more-menu-dropdown .btn.more-menu-item,
+[data-theme="dark"] .top .more-menu-dropdown .btn.more-menu-item {
+  background: transparent;
+  border-color: transparent;
+  color: #ECE8DE;
+}
+html[data-style][data-theme="dark"] .top .actions .more-menu-dropdown .btn.more-menu-item .ico,
+[data-theme="dark"] .top .more-menu-dropdown .btn.more-menu-item .ico {
+  color: #D9BE86;
+}
+html[data-style][data-theme="dark"] .top .actions .more-menu-dropdown .btn.more-menu-item .ico.ico-seal,
+[data-theme="dark"] .top .more-menu-dropdown .btn.more-menu-item .ico.ico-seal {
+  color: #E07A65;
+}
+html[data-style][data-theme="dark"] .top .actions .more-menu-dropdown .btn.more-menu-item:hover,
+[data-theme="dark"] .top .more-menu-dropdown .btn.more-menu-item:hover {
+  background: rgba(214, 184, 122, 0.14);
+  border-color: transparent;
+  color: #FAF6EC;
+}
+
+/* 2. 强化月历「已过日期」辨识度：柔和浅灰绿雾面底 + 左上角轻印记 + 清晰底部祖母绿条，同时保住今日红章与选中层 */
+.day.past:not(.other):not(.selected) {
+  background: rgba(44, 74, 60, 0.085);
+}
+[data-theme="dark"] .day.past:not(.other):not(.selected) {
+  background: rgba(163, 196, 174, 0.085);
+}
+.day.past:not(.other):hover {
+  background: rgba(44, 74, 60, 0.13);
+}
+[data-theme="dark"] .day.past:not(.other):hover {
+  background: rgba(163, 196, 174, 0.14);
+}
+.day.past:not(.other)::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+  border-top: 8px solid rgba(44, 74, 60, 0.30);
+  border-right: 8px solid transparent;
+  pointer-events: none;
+}
+[data-theme="dark"] .day.past:not(.other)::before {
+  border-top-color: rgba(163, 196, 174, 0.36);
+}
+.day.past.has-footprint:not(.other)::before {
+  border-top-color: rgba(44, 74, 60, 0.58);
+}
+[data-theme="dark"] .day.past.has-footprint:not(.other)::before {
+  border-top-color: rgba(163, 196, 174, 0.65);
+}
+.day.past:not(.other)::after {
+  content: "";
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: 0;
+  height: 3px;
+  background: var(--accent);
+  opacity: 0.32;
+  border-radius: 3px 3px 0 0;
+  pointer-events: none;
+}
+.day.past.has-footprint:not(.other)::after {
+  left: 7px;
+  right: 7px;
+  bottom: 0;
+  height: 4px;
+  background: var(--accent);
+  opacity: 0.88;
+  border-radius: 3px 3px 0 0;
+}
+.day.past:not(.other) .num {
+  color: var(--text-2);
+  opacity: 0.72;
+}
+.day.today {
+  background: var(--seal-wash);
+}
+.day.today.selected {
+  background: color-mix(in oklab, var(--seal-wash) 84%, transparent);
+  box-shadow: inset 0 0 0 2px var(--seal);
+}
+.day.selected:not(.today) {
+  background: var(--card);
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+.swatch.past {
+  background: rgba(44, 74, 60, 0.20);
+  border: 1px solid rgba(44, 74, 60, 0.48);
+  opacity: 1;
+}
+[data-theme="dark"] .swatch.past {
+  background: rgba(163, 196, 174, 0.22);
+  border-color: rgba(163, 196, 174, 0.58);
+}
+.swatch.footprint {
+  width: 14px;
+  height: 3.5px;
+  opacity: 0.90;
+}
+
+/* 3. 期限事项默认折叠标题条微调 */
+.deadline-collapse {
+  margin-bottom: var(--s3);
+}
+.deadline-collapse > summary .collapse-title {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+}
+.deadline-collapse > summary .collapse-caret {
+  display: inline-block;
+  font-size: 12px;
+  color: var(--text-3);
+  transition: transform var(--dur-2) var(--ease), color var(--dur-1) var(--ease);
+}
+.deadline-collapse[open] > summary .collapse-caret {
+  transform: rotate(90deg);
+  color: var(--accent);
+}
