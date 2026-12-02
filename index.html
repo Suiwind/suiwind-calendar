@@ -15,7 +15,7 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/noto-serif-sc@5/700.css">
 <link rel="stylesheet" href="./styles.css?v=420">
 <link rel="stylesheet" href="./wealth-book.css?v=420">
-<link rel="stylesheet" href="./rpg.css?v=421">
+<link rel="stylesheet" href="./rpg.css?v=422">
 <script>
 (function(){
   try{
@@ -733,26 +733,22 @@
   </div>
 </div>
 
-<!-- 学习中心弹窗：默认「此间纪元 · 绿老头简笔画 RPG 冒险学园」⇄ 一键切回「极简列表模式」 -->
+<!-- 学习中心弹窗：默认全屏「此间纪元 · 绿老头 RPG 冒险学园」⇄ 一键切回「极简列表模式」 -->
 <div class="modal" id="learningModal">
-  <div class="modalbox wide rpg-host-box">
-    <div class="modal-head learn-head-bar">
+  <div class="modalbox wide rpg-host-box is-rpg-stage" id="learningModalBox">
+    <!-- 仅在极简列表模式下显示传统头部；RPG 模式下由舞台悬浮单行 HUD 接管，实现一屏沉浸 -->
+    <div class="modal-head learn-head-bar" id="learningClassicHead" hidden>
       <div>
-        <h2 id="learningModalTitle">此间纪元 · 绿老头简笔画 RPG 冒险学园</h2>
-        <div class="modal-sub" id="learningModalSub">零惩罚正向成长 · 每一分钟专注、每一道错题复盘都真实算数</div>
+        <h2 id="learningModalTitle">专转本学习中心 · 极简列表模式</h2>
+        <div class="modal-sub" id="learningModalSub">与 RPG 冒险学园实时共享同一套底层进度与防刷账本。</div>
       </div>
       <div class="learn-head-controls">
-        <div class="rpg-scene-switch" id="rpgSceneSwitchWrap" role="tablist" aria-label="RPG 场景切换">
-          <button class="rpg-scene-btn active" type="button" data-rpg-scene="hall">⚔️ 作战大厅</button>
-          <button class="rpg-scene-btn" type="button" data-rpg-scene="cottage">🏡 绿老头小屋</button>
-        </div>
-        <button class="rpg-pill-toggle" id="rpgEyeCareBtn" type="button" title="一键关闭动画特效并静音所有白噪音">🌿 极简护眼（关特效/音）</button>
-        <button class="btn sm soft" id="rpgToggleViewModeBtn" type="button">📋 极简列表模式</button>
+        <button class="btn sm primary" id="rpgToggleViewModeBtn" type="button">🗡️ 返回 RPG 学园</button>
         <button class="x" id="closeLearning" type="button" aria-label="关闭"><svg class="ico" aria-hidden="true"><use href="#i-x"/></svg></button>
       </div>
     </div>
 
-    <!-- 默认主界面：简笔画 RPG 世界（含作战大厅 + 绿老头小屋） -->
+    <!-- 默认主界面：全屏手绘游戏舞台（冒险原野 ⇄ 绿老头小屋 + 点击弹窗抽屉） -->
     <div id="rpgWorldRoot"></div>
 
     <!-- 原版极简列表模式（移除旧英语 0/40 固定清单，与 RPG 实时共享同一套底层数据） -->
@@ -1037,10 +1033,10 @@
 
 <script src="./supabase-local.js?v=414"></script>
 <script src="./app-data.js?v=414"></script>
-<script defer src="./rpg-data.js?v=421"></script>
-<script defer src="./rpg-engine.js?v=421"></script>
+<script defer src="./rpg-data.js?v=422"></script>
+<script defer src="./rpg-engine.js?v=422"></script>
 <script defer src="./wealth-core.js?v=417"></script>
-<script defer src="./app.js?v=420"></script>
+<script defer src="./app.js?v=422"></script>
 <script defer src="./bazi-hepan.js?v=414"></script>
 <script defer src="./xiaoliuren.js?v=414"></script>
 <script defer src="./matrix-page.js?v=414"></script>

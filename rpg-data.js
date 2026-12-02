@@ -1200,9 +1200,211 @@
   const HAJIMI_SVG = renderHajimiSvg('idle');
   const HAJIMI_PAT_LINES = HAJIMI_QUOTES.pat;
 
+  /* ===== 18. 冒险原野全屏手绘背景、主角战斗态与大尺寸 Boss 舞台立绘 ===== */
+  function renderFieldBgSvg(isSat = false) {
+    const skyTop = isSat ? '#F6E8CA' : '#DCEBE6';
+    const skyMid = isSat ? '#F9F3E1' : '#F3F1E5';
+    const skyBot = isSat ? '#F4ECD6' : '#F7F3E7';
+    const sunColor = isSat ? '#F7C96B' : '#F9DF8B';
+    const hillFar = isSat ? '#9EC1A3' : '#8CB59B';
+    const hillMid = isSat ? '#6FA07F' : '#53866B';
+    const hillNear = isSat ? '#4B7D60' : '#35694F';
+
+    return `<svg class="rpg-field-bg-svg" viewBox="0 0 1200 675" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <defs>
+        <linearGradient id="rpgFieldSky" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="${skyTop}"/>
+          <stop offset="58%" stop-color="${skyMid}"/>
+          <stop offset="100%" stop-color="${skyBot}"/>
+        </linearGradient>
+        <linearGradient id="rpgMeadowGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#DCE7D5"/>
+          <stop offset="100%" stop-color="#C9DAC2"/>
+        </linearGradient>
+      </defs>
+
+      <!-- 草稿纸淡彩天空 -->
+      <rect width="1200" height="675" fill="url(#rpgFieldSky)"/>
+      <g stroke="#2C4A3C" stroke-opacity="0.045" stroke-width="1">
+        <line x1="0" y1="84" x2="1200" y2="84"/><line x1="0" y1="168" x2="1200" y2="168"/>
+        <line x1="0" y1="252" x2="1200" y2="252"/><line x1="0" y1="336" x2="1200" y2="336"/>
+      </g>
+
+      <!-- 暖阳与周六休战结界柔和光环 -->
+      <circle cx="930" cy="128" r="54" fill="${sunColor}" fill-opacity="0.30"/>
+      <circle cx="930" cy="128" r="34" fill="${sunColor}" stroke="#18221D" stroke-width="2" stroke-opacity="0.55"/>
+      ${isSat ? `<path d="M770 210 A170 170 0 0 1 1090 210" fill="none" stroke="#E5B95C" stroke-width="4" stroke-dasharray="10 8" stroke-opacity="0.65"/>` : ''}
+
+      <!-- 慢飘手绘云朵 -->
+      <g class="rpg-field-clouds" fill="#FCFBF6" stroke="#18221D" stroke-width="1.8" stroke-opacity="0.48" stroke-linejoin="round">
+        <path d="M126 142 C126 125 148 117 166 125 C177 106 212 108 220 128 C238 128 244 146 230 152 H134 C120 152 120 142 126 142 Z"/>
+        <path d="M510 112 C510 98 529 92 544 98 C554 82 586 84 594 102 C610 102 615 117 602 122 H516 C504 122 504 112 510 112 Z"/>
+        <path d="M792 178 C792 167 807 162 819 167 C827 155 852 156 858 170 C871 170 875 182 864 186 H797 C788 186 788 178 792 178 Z"/>
+      </g>
+
+      <!-- 远方祖母绿层叠山丘 -->
+      <path d="M-20 430 Q180 280 410 375 T860 345 T1220 390 V675 H-20 Z" fill="${hillFar}" fill-opacity="0.45" stroke="#18221D" stroke-width="1.8" stroke-opacity="0.32"/>
+      <path d="M-20 465 Q230 335 490 420 T980 395 T1220 445 V675 H-20 Z" fill="${hillMid}" fill-opacity="0.52" stroke="#18221D" stroke-width="2" stroke-opacity="0.38"/>
+
+      <!-- 远处小木屋剪影（左山坡） -->
+      <g transform="translate(152, 332)" stroke="#18221D" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+        <path d="M46 -4 Q50 -14 45 -22 M54 -8 Q58 -16 54 -24" fill="none" stroke-opacity="0.38"/>
+        <rect x="44" y="0" width="9" height="18" fill="#8C6747"/>
+        <polygon points="0,26 32,0 64,26" fill="#23533F"/>
+        <rect x="8" y="26" width="48" height="32" fill="#F5EEDB"/>
+        <rect x="25" y="39" width="12" height="19" rx="6" fill="#8C6747"/>
+        <circle cx="17" cy="37" r="4.5" fill="#F7D982"/>
+        <circle cx="47" cy="37" r="4.5" fill="#F7D982"/>
+      </g>
+
+      <!-- 远景小树点缀 -->
+      <g stroke="#18221D" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M112 400 V372 M112 346 C98 358 98 378 112 378 C126 378 126 358 112 346 Z" fill="#2D624B"/>
+        <path d="M242 406 V382 M242 360 C230 370 230 386 242 386 C254 386 254 370 242 360 Z" fill="#3B7A5E"/>
+        <path d="M1050 402 V372 M1050 344 C1034 358 1034 380 1050 380 C1066 380 1066 358 1050 344 Z" fill="#23533F"/>
+        <path d="M1092 414 V388 M1092 366 C1080 376 1080 392 1092 392 C1104 392 1104 376 1092 366 Z" fill="#3B7A5E"/>
+      </g>
+
+      <!-- 近景开阔草坪 -->
+      <path d="M-20 458 Q360 418 700 444 T1220 448 V675 H-20 Z" fill="url(#rpgMeadowGrad)" stroke="#18221D" stroke-width="2.2" stroke-opacity="0.58"/>
+
+      <!-- 蜿蜒手绘草地小路 -->
+      <path d="M170 434 Q285 456 365 496 Q490 554 650 538 Q845 516 1060 592 L1220 675 H760 Q630 595 450 582 Q245 568 120 456 Z" fill="#EFE6D0" fill-opacity="0.88" stroke="#18221D" stroke-width="1.8" stroke-opacity="0.42"/>
+      <path d="M360 526 Q520 562 720 556" fill="none" stroke="#B7A480" stroke-width="2" stroke-dasharray="10 10" stroke-linecap="round"/>
+
+      <!-- 路标木牌 -->
+      <g transform="translate(566, 376)" stroke="#18221D" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+        <line x1="22" y1="20" x2="22" y2="74" stroke="#6E4E34" stroke-width="4.5"/>
+        <line x1="22" y1="20" x2="22" y2="74" stroke="#18221D" stroke-width="1.8"/>
+        <path d="M4 22 H46 L56 32 L46 42 H4 Z" fill="#DFC493"/>
+        <text x="27" y="35.5" text-anchor="middle" font-size="9.5" fill="#18221D" font-weight="700" stroke="none">${isSat ? '休战日' : 'NAU 450'}</text>
+      </g>
+
+      <!-- 近景手绘草丛与小花 -->
+      <g stroke="#1E523D" stroke-width="2" stroke-linecap="round" fill="none">
+        <path d="M84 554 L78 538 M84 554 L86 534 M84 554 L93 540"/>
+        <path d="M448 486 L443 474 M448 486 L450 471 M448 486 L456 476"/>
+        <path d="M984 510 L978 494 M984 510 L987 492 M984 510 L994 497"/>
+        <path d="M1112 584 L1106 568 M1112 584 L1115 566 M1112 584 L1122 572"/>
+      </g>
+      <circle cx="96" cy="542" r="3.5" fill="#F6D169" stroke="#18221D" stroke-width="1.2"/>
+      <circle cx="1010" cy="498" r="3.2" fill="#E89B8B" stroke="#18221D" stroke-width="1.2"/>
+      <circle cx="462" cy="476" r="3" fill="#FAF6EC" stroke="#18221D" stroke-width="1.2"/>
+      <path d="M-20 622 Q240 582 560 618 T1220 606 V675 H-20 Z" fill="${hillNear}" fill-opacity="0.16"/>
+    </svg>`;
+  }
+
+  function renderHeroCombatSvg(stage, isFocusing = false) {
+    const base = renderHeroSvg(stage);
+    if (!isFocusing) return base;
+    // 专注战斗态：追加手绘挥笔破甲弧光与墨绿星芒
+    const slash = `
+      <g class="rpg-combat-slash">
+        <path d="M98 22 C116 36, 120 62, 104 82" stroke="#E5B95C" stroke-width="3.2" stroke-linecap="round" stroke-dasharray="10 5"/>
+        <path d="M106 32 C121 44, 123 64, 111 78" stroke="#1E523D" stroke-width="2" stroke-linecap="round"/>
+        <polygon points="116,18 118,23 123,23 119,26 120,31 116,28 112,31 113,26 109,23 114,23" fill="#F6D169" stroke="#18221D" stroke-width="1"/>
+      </g></svg>`;
+    return base.replace('</svg>', slash).replace('class="rpg-hero-svg"', 'class="rpg-hero-svg is-fighting"');
+  }
+
+  function renderTargetMonsterSvg(target) {
+    const id = String(target?.id || '');
+    // 1. 每日英语小怪：复用其精美手绘 SVG
+    if (id.startsWith('daily:')) {
+      const dm = DAILY_ENGLISH_MONSTERS.find(m => m.name === target.name) || DAILY_ENGLISH_MONSTERS[0];
+      return dm.svg.replace('<svg ', '<svg class="rpg-stage-monster-svg" ');
+    }
+
+    // 2. 专转本终极三核大魔王：手绘三核城堡墨绿巨龙
+    if (id === 'boss-transfer-2029') {
+      return `<svg class="rpg-stage-monster-svg is-boss" viewBox="0 0 180 164" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="江苏专转本终极魔王">
+        <ellipse cx="90" cy="150" rx="58" ry="10" fill="#18221D" fill-opacity="0.16"/>
+        <!-- 展开手绘双翼 -->
+        <path d="M46 84 C14 58 8 34 26 24 C36 40 48 48 58 60" fill="#23533F" stroke="#18221D" stroke-width="2.4" stroke-linejoin="round"/>
+        <path d="M134 84 C166 58 172 34 154 24 C144 40 132 48 122 60" fill="#23533F" stroke="#18221D" stroke-width="2.4" stroke-linejoin="round"/>
+        <!-- 魔王身躯与皇冠 -->
+        <path d="M52 142 L46 72 C46 50 64 38 90 38 C116 38 134 50 134 72 L128 142 Z" fill="#2D624B" stroke="#18221D" stroke-width="2.6" stroke-linejoin="round"/>
+        <polygon points="64,42 72,18 84,34 90,14 96,34 108,18 116,42" fill="#E5B95C" stroke="#18221D" stroke-width="2.2" stroke-linejoin="round"/>
+        <!-- 威风又可爱的眉眼 -->
+        <circle cx="74" cy="68" r="6" fill="#FAF6EC" stroke="#18221D" stroke-width="2"/>
+        <circle cx="106" cy="68" r="6" fill="#FAF6EC" stroke="#18221D" stroke-width="2"/>
+        <circle cx="74" cy="68" r="2.6" fill="#18221D"/><circle cx="106" cy="68" r="2.6" fill="#18221D"/>
+        <path d="M64 58 L81 63 M116 58 L99 63" stroke="#18221D" stroke-width="2.4" stroke-linecap="round"/>
+        <path d="M76 83 Q90 91 104 83" stroke="#18221D" stroke-width="2.2" stroke-linecap="round"/>
+        <!-- 胸前三核能量宝石：高数(蓝) / 财经(金) / 英语(翠) -->
+        <rect x="57" y="98" width="66" height="28" rx="9" fill="#FAF6EC" stroke="#18221D" stroke-width="2"/>
+        <circle cx="72" cy="112" r="7.5" fill="#385E82" stroke="#18221D" stroke-width="1.6"/>
+        <circle cx="90" cy="112" r="8.5" fill="#D9A84E" stroke="#18221D" stroke-width="1.6"/>
+        <circle cx="108" cy="112" r="7.5" fill="#235E46" stroke="#18221D" stroke-width="1.6"/>
+        <text x="72" y="115" text-anchor="middle" font-size="7.5" fill="#FFF" font-weight="700">数</text>
+        <text x="90" y="115" text-anchor="middle" font-size="8" fill="#18221D" font-weight="800">财</text>
+        <text x="108" y="115" text-anchor="middle" font-size="7.5" fill="#FFF" font-weight="700">英</text>
+      </svg>`;
+    }
+
+    // 3. CET-4 四连刷分塔
+    if (id === 'boss-cet4-tower') {
+      return `<svg class="rpg-stage-monster-svg" viewBox="0 0 160 156" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="CET-4 四连刷分塔">
+        <ellipse cx="80" cy="144" rx="46" ry="8" fill="#18221D" fill-opacity="0.14"/>
+        <polygon points="44,140 50,112 110,112 116,140" fill="#E8DFC8" stroke="#18221D" stroke-width="2.2"/>
+        <polygon points="50,112 56,84 104,84 110,112" fill="#DFECE4" stroke="#18221D" stroke-width="2.2"/>
+        <polygon points="56,84 62,56 98,56 104,84" fill="#F4E8C9" stroke="#18221D" stroke-width="2.2"/>
+        <polygon points="52,56 80,22 108,56" fill="#23533F" stroke="#18221D" stroke-width="2.4" stroke-linejoin="round"/>
+        <polygon points="80,8 83,15 90,15 84,19 86,26 80,22 74,26 76,19 70,15 77,15" fill="#F6D169" stroke="#18221D" stroke-width="1.4"/>
+        <text x="80" y="75" text-anchor="middle" font-size="11" fill="#18221D" font-weight="800">CET-4</text>
+        <text x="80" y="102" text-anchor="middle" font-size="10" fill="#1E523D" font-weight="700">×17%</text>
+        <circle cx="71" cy="126" r="2.6" fill="#18221D"/><circle cx="89" cy="126" r="2.6" fill="#18221D"/>
+        <path d="M76 132 Q80 136 84 132" stroke="#18221D" stroke-width="1.8" stroke-linecap="round"/>
+      </svg>`;
+    }
+
+    // 4. 驾照 C2 可爱复古小车怪
+    if (id === 'boss-driver-c2') {
+      return `<svg class="rpg-stage-monster-svg" viewBox="0 0 160 144" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="驾照 C2">
+        <ellipse cx="80" cy="126" rx="54" ry="8" fill="#18221D" fill-opacity="0.14"/>
+        <path d="M36 74 L48 44 H112 L124 74 Z" fill="#D5E5DB" stroke="#18221D" stroke-width="2.4" stroke-linejoin="round"/>
+        <rect x="22" y="72" width="116" height="36" rx="12" fill="#2D624B" stroke="#18221D" stroke-width="2.4"/>
+        <circle cx="48" cy="110" r="14" fill="#2A302D" stroke="#18221D" stroke-width="2.4"/><circle cx="48" cy="110" r="6" fill="#FAF6EC"/>
+        <circle cx="112" cy="110" r="14" fill="#2A302D" stroke="#18221D" stroke-width="2.4"/><circle cx="112" cy="110" r="6" fill="#FAF6EC"/>
+        <circle cx="34" cy="86" r="5" fill="#F8DE7E" stroke="#18221D" stroke-width="1.6"/>
+        <text x="80" y="93" text-anchor="middle" font-size="14" fill="#FAF6EC" font-weight="800">C2</text>
+      </svg>`;
+    }
+
+    // 5. 错题小怪：手绘草稿纸墨团精灵
+    if (id.startsWith('wrong-')) {
+      return `<svg class="rpg-stage-monster-svg" viewBox="0 0 150 144" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="错题小怪">
+        <ellipse cx="75" cy="130" rx="38" ry="7" fill="#18221D" fill-opacity="0.14"/>
+        <path d="M40 108 C32 76 42 42 75 38 C108 34 118 72 110 108 C102 122 52 124 40 108 Z" fill="#FAF6EC" stroke="#18221D" stroke-width="2.5"/>
+        <path d="M52 54 L66 64 M66 54 L52 64 M84 54 L98 64 M98 54 L84 64" stroke="#B64937" stroke-width="2.6" stroke-linecap="round"/>
+        <path d="M62 86 Q75 78 88 86" stroke="#18221D" stroke-width="2.2" stroke-linecap="round"/>
+        <text x="75" y="106" text-anchor="middle" font-size="11" fill="#385E82" font-weight="700">∫ dx = ?</text>
+      </svg>`;
+    }
+
+    // 6. 其他考证 Boss / 期末 6 科怪：手绘盾牌卷轴守卫
+    const isFinance = /会计|财|CPA|税务/.test(target?.name || '');
+    const isPe = /八段锦|体育/.test(target?.name || '');
+    const bodyFill = isFinance ? '#E5C47C' : isPe ? '#7AB58F' : '#8EB0C9';
+    const emblem = isFinance ? '¥' : isPe ? '☯' : '★';
+    return `<svg class="rpg-stage-monster-svg" viewBox="0 0 156 150" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="副本守卫">
+      <ellipse cx="78" cy="136" rx="44" ry="8" fill="#18221D" fill-opacity="0.14"/>
+      <path d="M38 42 C38 28 118 28 118 42 V92 C118 114 96 126 78 132 C60 126 38 114 38 92 Z" fill="${bodyFill}" stroke="#18221D" stroke-width="2.5" stroke-linejoin="round"/>
+      <rect x="46" y="46" width="64" height="32" rx="8" fill="#FAF6EC" stroke="#18221D" stroke-width="2"/>
+      <circle cx="64" cy="62" r="4" fill="#18221D"/><circle cx="92" cy="62" r="4" fill="#18221D"/>
+      <path d="M72 70 Q78 75 84 70" stroke="#18221D" stroke-width="2" stroke-linecap="round"/>
+      <circle cx="78" cy="102" r="14" fill="#FAF6EC" stroke="#18221D" stroke-width="2"/>
+      <text x="78" y="107" text-anchor="middle" font-size="15" fill="#18221D" font-weight="800">${emblem}</text>
+      <path d="M26 74 L38 68 M130 74 L118 68" stroke="#18221D" stroke-width="2.6" stroke-linecap="round"/>
+    </svg>`;
+  }
+
   global.SUIWIND_RPG_DATA = {
     LEVEL_TITLES,
     renderHeroSvg,
+    renderHeroCombatSvg,
+    renderFieldBgSvg,
+    renderTargetMonsterSvg,
     ARTIFACTS_DEFAULT,
     FITNESS_MODES,
     DAILY_ENGLISH_MONSTERS,

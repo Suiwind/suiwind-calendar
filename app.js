@@ -2117,6 +2117,22 @@ function initRpgBridge() {
       syncTimerLoop();
       renderTodayFocus();
     },
+    togglePauseRpgFocus() {
+      const a = LS.studyTimer.active;
+      if (!a) return;
+      const nowIso = isoNow();
+      const elapsed = Math.max(0, Math.floor((Date.now() - Date.parse(a.phaseStartedAt)) / 1000));
+      if (a.phase === 'focus') {
+        a.focusAccumSec = Number(a.focusAccumSec || 0) + elapsed;
+        a.phase = 'break';
+      } else {
+        a.breakAccumSec = Number(a.breakAccumSec || 0) + elapsed;
+        a.phase = 'focus';
+      }
+      a.phaseStartedAt = nowIso;
+      S.s('learningState', LS);
+      renderTodayFocus();
+    },
     finishRpgFocus(cancelOnly = false) {
       const a = LS.studyTimer.active;
       if (!a) return;

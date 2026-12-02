@@ -1,14 +1,14 @@
-const CACHE = 'suiwind-calendar-v421';
+const CACHE = 'suiwind-calendar-v422';
 const FONT_CACHE = 'suiwind-fonts-v414';
 const CORE = [
   './',
   './index.html',
   './styles.css?v=420',
-  './rpg.css?v=421',
+  './rpg.css?v=422',
   './app-data.js?v=414',
-  './rpg-data.js?v=421',
-  './rpg-engine.js?v=421',
-  './app.js?v=420',
+  './rpg-data.js?v=422',
+  './rpg-engine.js?v=422',
+  './app.js?v=422',
   './wealth-core.js?v=417',
   './wealth-book.js?v=417',
   './wealth-book.css?v=420',
