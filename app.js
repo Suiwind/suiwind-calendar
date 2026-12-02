@@ -389,13 +389,13 @@ const mathDur = x => (x?.lectures || []).reduce((s, l) => s + durSec(l.duration)
 
 function completionsOn(k) {
   const out = [];
-  for (let i = 1; i <= ENGLISH_LESSON_TOTAL; i++) {
-    if (entryDate(LS.english.round1[String(i)]) === k) out.push(`英语一轮 · ${enLabel(i)}`);
-    if (entryDate(LS.english.round2[String(i)]) === k) out.push(`英语二轮 · ${enLabel(i)}`);
-  }
-  ENGLISH_SKILLS.forEach(s => { if (entryDate(LS.english.skills[String(s.id)]) === k) out.push(`四级技巧 #${s.id}`); });
   FINANCE_EXEC_ORDER.forEach(d => { if (entryDate(LS.finance.completions[String(d)]) === k) out.push(`财经 · ${finItem(d)?.title || 'Day ' + d}`); });
   for (let d = 1; d <= 48; d++) if (entryDate(LS.math.completions[String(d)]) === k) out.push(`高数 · Day ${d}`);
+  if (window.SuiwindRPG) {
+    window.SuiwindRPG.completionsSummaryOn(k).forEach(lbl => {
+      if (!out.includes(lbl)) out.push(lbl);
+    });
+  }
   return out;
 }
 
@@ -403,6 +403,10 @@ function markLearning(map, id, checked) {
   if (checked) map[String(id)] = { date: todayKey(), at: isoNow() };
   else delete map[String(id)];
   S.s('learningState', LS);
+  if (window.SuiwindRPG) {
+    if (map === LS.finance.completions) window.SuiwindRPG.syncUnitCheck('finance', id, checked);
+    else if (map === LS.math.completions) window.SuiwindRPG.syncUnitCheck('math', id, checked);
+  }
   renderLearningSummary();
   renderTodayFocus();
   renderCal();
@@ -468,12 +472,15 @@ function finishStudy() {
   if (!a) return;
   const focus = Math.max(0, Math.round(activeFocusSec()));
   if (focus >= 30) {
-    LS.studyTimer.sessions.push({
+    const sess = {
       id: a.id || uuid(), subject: a.subject, energy: a.energy || 'normal',
+      rpgMode: a.rpgMode || 'normal', targetBossId: a.targetBossId || '',
       timeClass: a.timeClass || 'CORE-DEEP', note: a.note || '',
       startAt: a.sessionStartedAt || isoNow(), endAt: isoNow(),
       focusSeconds: focus, breakSeconds: 0, blocks: a.blocksCompleted || 0, recordedAt: isoNow()
-    });
+    };
+    LS.studyTimer.sessions.push(sess);
+    if (window.SuiwindRPG) window.SuiwindRPG.recordFocusSessionTx(sess);
     toast(`已保存 ${a.subject} · ${secHuman(focus)}`, true);
   } else {
     toast('不足 30 秒，未计入账本');
@@ -481,23 +488,30 @@ function finishStudy() {
   LS.studyTimer.active = null;
   S.s('learningState', LS);
   syncTimerLoop();
+  renderLearningSummary();
   renderLearningPanel();
   renderTodayFocus();
+  renderCal();
 }
 
 function timerTick() {
   const c = $('#liveTimerClock'), ph = $('#liveTimerPhase');
   const a = LS.studyTimer.active;
   if (!a) { syncTimerLoop(); return; }
-  const targetMin = a.energy === 'low' ? 25 : 50;
+  const targetMin = a.rpgMode === 'deep' ? 45 : (a.energy === 'low' || a.rpgMode === 'icebreak' ? 25 : 50);
   const elapsed = curPhaseSec();
   if (c) {
-    const left = targetMin * 60 - elapsed;
-    c.textContent = left >= 0 ? clockStr(left) : `+${clockStr(Math.abs(left))}`;
+    if (a.rpgMode === 'flow') {
+      c.textContent = clockStr(activeFocusSec());
+    } else {
+      const left = targetMin * 60 - elapsed;
+      c.textContent = left >= 0 ? clockStr(left) : `+${clockStr(Math.abs(left))}`;
+    }
   }
   if (ph) {
     ph.textContent = `${a.subject} · 已专注 ${secHuman(activeFocusSec())}${a.note ? ' · ' + a.note : ''}`;
   }
+  if (window.SuiwindRPG) window.SuiwindRPG.onTick();
 }
 
 /* ===== 日历、任务、期限、复盘 ===== */
@@ -615,30 +629,36 @@ function renderTodayFocus() {
   }
   const active = LS.studyTimer.active;
   const busy = !!LS.busyDates[k];
-  const r1 = nextEn1(), r2 = nextEn2(), fd = nextFinDay(), md = nextMathDay();
-  let title = '今日核心队列已清零', meta = '可以轻量复盘或安心休息。', tab = 'today';
-  if (active) { title = `正在专注：${active.subject}`; meta = `已累计 ${secHuman(activeFocusSec())}，点击进入计时器。`; tab = 'timer'; }
+  const fd = nextFinDay(), md = nextMathDay();
+  const rpg = window.SuiwindRPG;
+  const derived = rpg ? rpg.getDerived() : null;
+  const dm = rpg ? rpg.getTodayDailyMonster() : null;
+  const sat = rpg ? rpg.isSaturday() : (todayDate().getDay() === 6);
+
+  let title = '今日核心队列已清零', meta = '可以去绿老头小屋撸猫或轻量复盘。', tab = 'hall';
+  if (active) { title = `正在专注：${active.subject}`; meta = `已累计 ${secHuman(activeFocusSec())}，点击进入学园结算。`; tab = 'timer'; }
+  else if (sat) { title = '🌿 周六休整结界 · 安心放空'; meta = '法定全休日不刷日常怪，主动记录依然 100% 计奖。'; }
   else if (busy) { title = '今日已设为缓冲日'; meta = '不强推新进度，保持轻松节奏。'; }
-  else if (r1) { title = `英语一轮 · ${enLabel(r1)}`; meta = `随后可推进财经原 Day ${fd || '—'} / 高数 Day ${md || '—'}`; }
-  else if (r2) { title = `英语二轮 · ${enLabel(r2)}`; meta = `财经原 Day ${fd || '—'} · 高数 Day ${md || '—'}`; }
-  else if (fd) { title = `财经 · ${finItem(fd)?.title || 'Day ' + fd}`; meta = `高数下一项：Day ${md || '已完成'}`; }
+  else if (dm && !dm.slain) { title = `今日英语怪 · ${dm.name}`; meta = `击败涨语感敏捷 · 随后财经 Day ${fd || '—'} / 高数 Day ${md || '—'}`; }
+  else if (fd) { title = `财经 · ${finItem(fd)?.title || 'Day ' + fd}`; meta = `高数下一项：Day ${md || '已完成'} · 英语累计 ${derived ? derived.enMinutesTotal : 0} 分钟`; }
   else if (md) { title = `高数 · Day ${md}`; meta = '按序推进即可。'; }
 
+  const lvBadge = derived ? `Lv.${derived.lvInfo.level} ${derived.lvInfo.title}` : '今日学习焦点';
   box.innerHTML = `
     <div class="focus-card">
       <div class="focus-card-kicker">
-        <span>今日学习焦点</span>
-        <span>已专注 ${secHuman(todayStudySec())}</span>
+        <span>🗡️ ${esc(lvBadge)}</span>
+        <span>今日专注 ${secHuman(todayStudySec())}</span>
       </div>
       <div class="focus-card-title">${esc(title)}</div>
       <div class="focus-card-meta">${esc(meta)}</div>
       <div class="focus-card-actions">
-        <button class="btn sm primary" id="focusOpenLearn" type="button">${active ? '回到计时' : '进入学习中心'}</button>
-        <button class="btn sm soft" id="focusOpenTimer" type="button">开始计时</button>
+        <button class="btn sm primary" id="focusOpenLearn" type="button">${active ? '回到计时' : '进入冒险学园'}</button>
+        <button class="btn sm soft" id="focusOpenCottage" type="button">🏡 小屋 / 哈基米</button>
       </div>
     </div>`;
   $('#focusOpenLearn').onclick = () => openLearning(tab);
-  $('#focusOpenTimer').onclick = () => openLearning('timer');
+  $('#focusOpenCottage').onclick = () => openLearning('cottage');
 }
 
 function renderTasks() {
@@ -792,12 +812,12 @@ function setSideTab(tab) {
   $('#sidePaneReflect').classList.toggle('active', tab === 'reflect');
 }
 
-/* ===== 学习中心 4 标签渲染 ===== */
+/* ===== 学习中心极简列表模式 4 标签渲染（与 RPG 学园共享底层数据） ===== */
 function renderLearningSummary() {
-  const r1 = enDone(LS.english.round1), sk = doneCount(LS.english.skills);
-  $('#learnEnglishMetric').innerHTML = `${r1}<small>/40</small>`;
-  $('#learnEnglishBar').style.width = `${pct(r1 + sk, 78)}%`;
-  $('#learnEnglishNote').textContent = `技巧 ${sk}/38 · ` + (nextEn1() ? `下一节：${enLabel(nextEn1())}` : `二轮 ${enDone(LS.english.round2)}/40`);
+  const derived = window.SuiwindRPG ? window.SuiwindRPG.getDerived() : { enMinutesTotal: 0, enMinutesToday: 0, bestCet4Converted: 0 };
+  $('#learnEnglishMetric').innerHTML = `${derived.enMinutesTotal}<small>分钟</small>`;
+  $('#learnEnglishBar').style.width = `${pct(derived.enMinutesTotal, 2400)}%`;
+  $('#learnEnglishNote').textContent = `今日 ${derived.enMinutesToday} 分钟 · 四级最高折算 ${derived.bestCet4Converted || '—'} 分`;
 
   const f = doneCount(LS.finance.completions), m = doneCount(LS.math.completions);
   $('#learnFinanceMetric').innerHTML = `${f}<small>/80</small>`;
@@ -810,10 +830,11 @@ function renderLearningSummary() {
 }
 
 function openLearning(tab = 'today') {
-  activeLearningTab = tab;
+  if (['today', 'timer', 'subjects', 'exams'].includes(tab)) activeLearningTab = tab;
   $('#learningModal').classList.add('show');
   renderLearningSummary();
   renderLearningPanel();
+  if (window.SuiwindRPG) window.SuiwindRPG.openModal(tab);
 }
 
 function renderLearningPanel() {
@@ -826,29 +847,36 @@ function renderLearningPanel() {
 
 function renderLearnToday() {
   const k = todayKey(), busy = !!LS.busyDates[k];
-  const r1 = nextEn1(), r2 = nextEn2(), sb = curSkillBlock(), fd = nextFinDay(), md = nextMathDay();
+  const fd = nextFinDay(), md = nextMathDay();
   const doneList = completionsOn(k);
+  const rpg = window.SuiwindRPG;
+  const sat = rpg ? rpg.isSaturday() : (todayDate().getDay() === 6);
+  const dm = rpg ? rpg.getTodayDailyMonster() : null;
 
   const items = [];
-  if (r1) items.push({ title: `英语词汇一轮 · ${enLabel(r1)}`, meta: '每日 1 个 Lesson，扎实记忆不贪多', act: 'r1' });
-  else if (r2) items.push({ title: `英语词汇二轮 · ${enLabel(r2)}`, meta: '倍速过词 + 查漏补缺', act: 'r2' });
-  if (sb) items.push({ title: `四级技巧 · Day ${sb.day} (${sb.stage})`, meta: `待看：${sb.left.map(id => '#' + id).join('、')}`, act: 'skill' });
-  if (!busy && fd) items.push({ title: `财经综合 · 原 Day ${fd} · ${finItem(fd)?.title || ''}`, meta: `${finItem(fd)?.subject || ''} · ${finItem(fd)?.target || ''}`, act: 'fin' });
-  if (!busy && md) items.push({ title: `高等数学 · Day ${md}`, meta: `${mathItem(md)?.lectures?.length || 0} 节视频 · 约 ${secHuman(mathDur(mathItem(md)))}`, act: 'math' });
+  if (sat) {
+    items.push({ title: '🌿 周六休整结界 · 法定全休日', meta: '周六绝不刷日常英语小怪，安心放空休息（主动记录照常发奖）', act: 'en20', btn: '+记20分英语' });
+  } else if (dm && !dm.slain) {
+    items.push({ title: `每日英语小怪 · ${dm.name}`, meta: '背词/听力/阅读后一键斩杀领经验与喵币', act: 'daily_en', btn: '斩杀' });
+  } else {
+    items.push({ title: '英语自由时长累加', meta: '按分钟累计语感敏捷，不再使用固定 0/40 死板清单', act: 'en20', btn: '+20分钟' });
+  }
+  if (!busy && fd) items.push({ title: `财经综合 · 原 Day ${fd} · ${finItem(fd)?.title || ''}`, meta: `${finItem(fd)?.subject || ''} · ${finItem(fd)?.target || ''}`, act: 'fin', btn: '完成' });
+  if (!busy && md) items.push({ title: `高等数学 · Day ${md}`, meta: `${mathItem(md)?.lectures?.length || 0} 节视频 · 约 ${secHuman(mathDur(mathItem(md)))}`, act: 'math', btn: '完成' });
 
   $('#learningPanel').innerHTML = `
     <div class="card-box">
       <div class="row-spread">
         <div>
           <h4>今日推进队列 · ${k}</h4>
-          <div class="small">${busy ? '今日已开启缓冲模式，不强推财经与高数新进度。' : '按顺序打勾即可，提前完成自动前移，做不完不产生欠账。'}</div>
+          <div class="small">${busy ? '今日已开启缓冲模式，不强推财经与高数新进度。' : '与 RPG 冒险学园实时共享同一套进度与防重复发奖流水。'}</div>
         </div>
         <button class="btn sm ${busy ? 'soft' : 'danger'}" id="toggleBusyBtn" type="button">${busy ? '恢复正常' : '今天很忙（缓冲）'}</button>
       </div>
       ${items.length ? items.map(it => `
         <div class="queue-item">
           <div><b>${esc(it.title)}</b><small>${esc(it.meta)}</small></div>
-          <button class="btn sm primary" type="button" data-qact="${it.act}">${it.act === 'skill' ? '去勾选' : '完成'}</button>
+          <button class="btn sm primary" type="button" data-qact="${it.act}">${esc(it.btn || '完成')}</button>
         </div>`).join('') : '<div class="empty-box mt-10">今天的核心队列已全部推进完成。</div>'}
     </div>
     <div class="card-box">
@@ -856,7 +884,7 @@ function renderLearnToday() {
         <h4>今日已完成记录</h4>
         <span class="small">今日专注 ${secHuman(todayStudySec())}</span>
       </div>
-      ${doneList.length ? doneList.map(x => `<div class="small py-5">${ico('check', 'ico-sm')} ${esc(x)}</div>`).join('') : '<div class="small mt-6">今天尚未打勾正式学习项。</div>'}
+      ${doneList.length ? doneList.map(x => `<div class="small py-5">${ico('check', 'ico-sm')} ${esc(x)}</div>`).join('') : '<div class="small mt-6">今天尚未记录学习项。</div>'}
     </div>`;
 
   $('#toggleBusyBtn').onclick = () => {
@@ -867,10 +895,9 @@ function renderLearnToday() {
   document.querySelectorAll('[data-qact]').forEach(b => {
     b.onclick = () => {
       const a = b.dataset.qact;
-      if (a === 'r1' && r1) markLearning(LS.english.round1, r1, true);
-      else if (a === 'r2' && r2) markLearning(LS.english.round2, r2, true);
-      else if (a === 'skill') { activeLearningTab = 'subjects'; activeSubjectSub = 'english'; renderLearningPanel(); return; }
-      else if (a === 'fin' && fd) markLearning(LS.finance.completions, fd, true);
+      if (a === 'daily_en' && rpg) { rpg.slayDailyMonster(); renderLearningSummary(); renderLearnToday(); renderTodayFocus(); renderCal(); return; }
+      if (a === 'en20' && rpg) { rpg.logEnglishMinutes(20, '极简模式快捷累计'); renderLearnToday(); return; }
+      if (a === 'fin' && fd) markLearning(LS.finance.completions, fd, true);
       else if (a === 'math' && md) markLearning(LS.math.completions, md, true);
       toast('已标记完成', true);
     };
@@ -921,20 +948,23 @@ function renderLearnTimer() {
     const dk = $('#manDate').value;
     if (!dateOk(dk) || !min || min <= 0 || min > 600) { alert('请填写有效的日期与分钟数（1-600）。'); return; }
     const sub = $('#manSubject').value;
-    LS.studyTimer.sessions.push({
+    const sess = {
       id: 'manual-' + uuid(), manual: true, dateKey: dk, subject: sub, energy: 'normal',
       timeClass: ['英语', '财经', '高数'].includes(sub) ? 'CORE-DEEP' : 'OTHER-ACADEMIC',
       startAt: isoNow(), endAt: isoNow(), focusSeconds: min * 60, breakSeconds: 0, recordedAt: isoNow()
-    });
-    S.s('learningState', LS); toast(`已补记 ${sub} ${min} 分钟`, true); renderLearnTimer(); renderTodayFocus();
+    };
+    LS.studyTimer.sessions.push(sess);
+    if (window.SuiwindRPG) window.SuiwindRPG.recordFocusSessionTx(sess);
+    S.s('learningState', LS); toast(`已补记 ${sub} ${min} 分钟`, true); renderLearningSummary(); renderLearnTimer(); renderTodayFocus(); renderCal();
   };
   document.querySelectorAll('[data-del-sess]').forEach(b => {
     b.onclick = () => {
-      if (!confirm('删除这条专注记录？')) return;
+      if (!confirm('删除这条专注记录？（关联的 RPG 经验与货币将同步回滚）')) return;
       const id = b.dataset.delSess;
       LS.studyTimer.sessions = LS.studyTimer.sessions.filter(x => x.id !== id);
       LS.studyTimer.deletedSessionIds = [...new Set([...(LS.studyTimer.deletedSessionIds || []), id])];
-      S.s('learningState', LS); renderLearnTimer(); renderTodayFocus();
+      if (window.SuiwindRPG) window.SuiwindRPG.revokeFocusSessionTx(id);
+      S.s('learningState', LS); renderLearningSummary(); renderLearnTimer(); renderTodayFocus(); renderCal();
     };
   });
   timerTick();
@@ -998,22 +1028,44 @@ function renderBurndownSvg(total, map, startStr, targetStr) {
 function renderLearnSubjects() {
   let content = '';
   if (activeSubjectSub === 'english') {
-    const r1 = enDone(LS.english.round1), sk = doneCount(LS.english.skills);
-    const vocabRows = ENGLISH_VOCAB_LESSONS.map(x => {
-      const v = LS.english.round1[String(x.i)], d = !!v;
-      return `<label class="check-row ${d ? 'done' : ''}"><input type="checkbox" data-m="en1" data-id="${x.i}" ${d ? 'checked' : ''}><div><div class="check-title">Unit ${x.unit} · Lesson ${x.lesson}</div><div class="check-meta">${esc(x.range)}</div></div><span class="small">${d ? entryDate(v) : ''}</span></label>`;
-    }).join('');
-    const skillRows = ENGLISH_SKILL_PLAN_ORDER.map(id => {
-      const s = skillById(id), v = LS.english.skills[String(id)], d = !!v;
-      return `<label class="check-row ${d ? 'done' : ''}"><input type="checkbox" data-m="sk" data-id="${id}" ${d ? 'checked' : ''}><div><div class="check-title">${s.module} · #${id} ${esc(s.title)}</div><div class="check-meta">${esc(s.duration)}</div></div><span class="small">${d ? entryDate(v) : ''}</span></label>`;
-    }).join('');
+    const rpg = window.SuiwindRPG;
+    const derived = rpg ? rpg.getDerived() : { enMinutesTotal: 0, enMinutesToday: 0, bestCet4Raw: 0, bestCet4Converted: 0 };
+    const rpgSt = rpg ? rpg.getState() : { cet4Scores: {} };
+    const slots = [
+      { id: '2027-06', label: '首战 2027.06' },
+      { id: '2027-12', label: '二刷 2027.12' },
+      { id: '2028-06', label: '三刷 2028.06' },
+      { id: '2028-12', label: '收官 2028.12' }
+    ];
     content = `
       <div class="card-box">
-        <div class="row-spread"><h4>英语词汇一轮燃尽图（${r1}/40）</h4><span class="small">剩余 ${40 - r1} 节</span></div>
-        ${renderBurndownSvg(40, LS.english.round1, '2026-10-13', LS.burndown.targets.english1 || '2026-11-18')}
+        <div class="row-spread">
+          <h4>英语时长自由累计（共 ${derived.enMinutesTotal} 分钟 · 约 ${(derived.enMinutesTotal / 60).toFixed(1)} 小时）</h4>
+          <span class="small">今日已累计 ${derived.enMinutesToday} 分钟</span>
+        </div>
+        <div class="small mt-4">已移除旧版 0/40 固定死板清单，改为自由累计分钟数 + 每日英语怪 + CET-4 刷分折算。</div>
+        <div class="composer-row mt-10">
+          <input id="classicEnMinInput" type="number" min="1" max="600" placeholder="输入本次英语学习分钟数（如 25）">
+          <input id="classicEnNoteInput" type="text" placeholder="内容备注（如：四级仔细阅读 2 篇）">
+          <button class="btn sm primary" id="classicAddEnBtn" type="button">计入时长</button>
+        </div>
       </div>
-      <div class="card-box"><h4>词汇一轮清单（40 Lesson）</h4><div class="check-list">${vocabRows}</div></div>
-      <div class="card-box"><h4>四级技巧清单（${sk}/38 · 阅读→听力→翻译→写作）</h4><div class="check-list">${skillRows}</div></div>`;
+      <div class="card-box">
+        <div class="row-spread">
+          <h4>CET-4 四连刷分记录（原始分 × 17% = 专转本折算分）</h4>
+          <span class="small">历史最高：<b>${derived.bestCet4Raw || '—'}</b> 分 → 折算 <b>${derived.bestCet4Converted || '—'}</b> / 120 分</span>
+        </div>
+        <div class="grid-2 mt-10">
+          ${slots.map(s => {
+            const val = rpgSt.cet4Scores?.[s.id] ?? '';
+            const conv = val !== '' && Number(val) > 0 ? +(Math.min(710, Number(val)) * 0.17).toFixed(1) : '—';
+            return `<div class="card-box mb-0">
+              <label class="small"><b>${s.label}</b> · 折算 ${conv} 分</label>
+              <input class="mt-4" type="number" min="0" max="710" placeholder="输入四级原始分 (0-710)" value="${esc(val)}" data-classic-cet4="${s.id}">
+            </div>`;
+          }).join('')}
+        </div>
+      </div>`;
   } else if (activeSubjectSub === 'finance') {
     const f = doneCount(LS.finance.completions);
     const rows = FINANCE_EXEC_ORDER.map((d, idx) => {
@@ -1043,15 +1095,32 @@ function renderLearnSubjects() {
 
   $('#learningPanel').innerHTML = `
     <div class="sub-tabs">
-      <button class="btn sm ${activeSubjectSub === 'english' ? 'active' : ''}" data-sub="english" type="button">英语</button>
+      <button class="btn sm ${activeSubjectSub === 'english' ? 'active' : ''}" data-sub="english" type="button">英语（时长+CET4）</button>
       <button class="btn sm ${activeSubjectSub === 'finance' ? 'active' : ''}" data-sub="finance" type="button">财经综合</button>
       <button class="btn sm ${activeSubjectSub === 'math' ? 'active' : ''}" data-sub="math" type="button">高等数学</button>
     </div>${content}`;
 
   document.querySelectorAll('[data-sub]').forEach(b => { b.onclick = () => { activeSubjectSub = b.dataset.sub; renderLearnSubjects(); }; });
+  if ($('#classicAddEnBtn')) {
+    $('#classicAddEnBtn').onclick = () => {
+      const m = Math.round(Number($('#classicEnMinInput').value));
+      const note = $('#classicEnNoteInput').value.trim();
+      if (!m || m <= 0 || m > 600) { alert('请输入 1–600 之间的有效分钟数'); return; }
+      window.SuiwindRPG?.logEnglishMinutes(m, note || '极简列表录入');
+      renderLearningSummary();
+      renderLearnSubjects();
+    };
+  }
+  document.querySelectorAll('[data-classic-cet4]').forEach(inp => {
+    inp.onchange = () => {
+      window.SuiwindRPG?.setCet4Score(inp.dataset.classicCet4, inp.value.trim());
+      renderLearningSummary();
+      renderLearnSubjects();
+    };
+  });
   document.querySelectorAll('[data-m]').forEach(el => {
     el.onchange = ev => {
-      const map = el.dataset.m === 'en1' ? LS.english.round1 : el.dataset.m === 'sk' ? LS.english.skills : el.dataset.m === 'fin' ? LS.finance.completions : LS.math.completions;
+      const map = el.dataset.m === 'fin' ? LS.finance.completions : LS.math.completions;
       markLearning(map, el.dataset.id, ev.target.checked);
     };
   });
@@ -1229,9 +1298,10 @@ function renderReviewModal() {
 /* ===== 云同步与本地快照（100% 兼容 V2.0） ===== */
 function snapshotData() {
   return {
-    version: 30, savedAt: isoNow(), tasks: T, recurringTasks: RT, weekGoals: WG, monthGoals: MG,
+    version: 31, savedAt: isoNow(), tasks: T, recurringTasks: RT, weekGoals: WG, monthGoals: MG,
     deadlineGoals: DG, scheduleOverrides: SO, scheduleConfig: SC, reflections: R, anniversaries: A,
     reviewNotes: S.g('reviewNotes', {}), aiSummaries: S.g('aiSummaries', {}), learningState: LS,
+    rpgState: window.SuiwindRPG ? window.SuiwindRPG.getState() : rawGet('rpgState', null),
     ...(rawGet('wealthLedger', null) ? { wealthLedger: rawGet('wealthLedger', null) } : {})
   };
 }
@@ -1256,6 +1326,12 @@ function applySnapshot(data, fromCloud = false) {
     rawSet('deadlineGoals', DG); rawSet('scheduleOverrides', SO); rawSet('scheduleConfig', SC);
     rawSet('reflections', R); rawSet('anniversaries', A); rawSet('reviewNotes', data.reviewNotes || {});
     rawSet('learningState', LS);
+    if (window.SuiwindRPG) {
+      window.SuiwindRPG.loadSnapshotState(data.rpgState || null, LS);
+      rawSet('rpgState', window.SuiwindRPG.getState());
+    } else if (data.rpgState) {
+      rawSet('rpgState', data.rpgState);
+    }
     if (restoreWealth) rawSet('wealthLedger', data.wealthLedger);
   } finally { syncSuppressed = false; }
   syncTimerLoop(); renderCal(); renderSide(); renderStreak(); renderLearningSummary();
@@ -1980,12 +2056,130 @@ window.SUIWIND_BRIDGE = {
   }
 };
 
+/* ===== RPG 冒险学园桥接初始化 ===== */
+function initRpgBridge() {
+  if (!window.SuiwindRPG) return;
+  const hostBridge = {
+    todayKey,
+    todayDate,
+    clockStr,
+    secHuman,
+    activeFocusSec,
+    toast,
+    openAiModal,
+    getAiCfg,
+    callAI,
+    getLS: () => LS,
+    getMathPlan: () => MATH_PLAN,
+    getFinanceOrder: () => FINANCE_EXEC_ORDER,
+    finItem,
+    nextMathDay,
+    nextFinDay,
+    saveRpgState: nextRpg => S.s('rpgState', nextRpg),
+    setUnitRaw(kind, id, checked) {
+      const map = kind === 'finance' ? LS.finance.completions : LS.math.completions;
+      if (checked) map[String(id)] = { date: todayKey(), at: isoNow() };
+      else delete map[String(id)];
+      S.s('learningState', LS);
+    },
+    markUnitFromRpg(kind, id, checked) {
+      const map = kind === 'finance' ? LS.finance.completions : LS.math.completions;
+      markLearning(map, id, checked);
+    },
+    pushFocusSessionRaw(sess) {
+      LS.studyTimer.sessions.push(sess);
+      S.s('learningState', LS);
+    },
+    removeFocusSessionRaw(sessionId) {
+      LS.studyTimer.sessions = LS.studyTimer.sessions.filter(x => x.id !== sessionId);
+      LS.studyTimer.deletedSessionIds = [...new Set([...(LS.studyTimer.deletedSessionIds || []), sessionId])];
+      S.s('learningState', LS);
+    },
+    startRpgFocus(subject, rpgMode, targetBossId, note) {
+      if (LS.studyTimer.active) return;
+      const nowIso = isoNow();
+      LS.studyTimer.active = {
+        id: uuid(),
+        subject,
+        rpgMode,
+        targetBossId,
+        energy: rpgMode === 'icebreak' ? 'low' : 'normal',
+        note: String(note || '').trim(),
+        timeClass: ['英语', '财经', '高数'].includes(subject) ? 'CORE-DEEP' : 'OTHER-ACADEMIC',
+        sessionStartedAt: nowIso,
+        phase: 'focus',
+        phaseStartedAt: nowIso,
+        focusAccumSec: 0,
+        breakAccumSec: 0,
+        blocksCompleted: 0
+      };
+      S.s('learningState', LS);
+      syncTimerLoop();
+      renderTodayFocus();
+    },
+    finishRpgFocus(cancelOnly = false) {
+      const a = LS.studyTimer.active;
+      if (!a) return;
+      if (!cancelOnly) {
+        const focus = Math.max(0, Math.round(activeFocusSec()));
+        const minReq = a.rpgMode === 'flow' ? 15 * 60 : 60;
+        if (focus < minReq) {
+          toast(a.rpgMode === 'flow' ? '心流正计时需满 15 分钟方可结算领奖' : '专注满 1 分钟即可结算领奖');
+          return;
+        }
+        const sess = {
+          id: a.id || uuid(),
+          subject: a.subject,
+          energy: a.energy || 'normal',
+          rpgMode: a.rpgMode || 'icebreak',
+          targetBossId: a.targetBossId || '',
+          timeClass: a.timeClass || 'CORE-DEEP',
+          note: a.note || '',
+          startAt: a.sessionStartedAt || isoNow(),
+          endAt: isoNow(),
+          focusSeconds: focus,
+          breakSeconds: 0,
+          blocks: 1,
+          recordedAt: isoNow()
+        };
+        LS.studyTimer.sessions.push(sess);
+        window.SuiwindRPG.recordFocusSessionTx(sess);
+        toast(`⚔️ 专注结算成功：${a.subject} · ${secHuman(focus)}`, true);
+      }
+      LS.studyTimer.active = null;
+      S.s('learningState', LS);
+      syncTimerLoop();
+      renderLearningSummary();
+      renderTodayFocus();
+      renderCal();
+    },
+    appendToDailyReflection(text) {
+      const k = todayKey();
+      const prev = R[k] || {};
+      const stamp = `[哈基米随笔] ${String(text || '').trim()}`;
+      const nextQ2 = prev.q2 && prev.q2.trim() ? `${prev.q2.trim()}\n${stamp}` : stamp;
+      R[k] = { ...prev, q2: nextQ2, updatedAt: isoNow(), confirmRequired: prev.confirmRequired ?? false };
+      S.s('reflections', R);
+      renderStreak();
+      if (fmt(sel) === k) renderSide();
+    },
+    refreshHostViews() {
+      renderLearningSummary();
+      renderTodayFocus();
+      renderCal();
+      if ($('#learningModal').classList.contains('show')) renderLearningPanel();
+    }
+  };
+  window.SuiwindRPG.init(hostBridge, rawGet('rpgState', null), LS);
+}
+
 /* ===== 启动 ===== */
 applyStyle(getStyle());
 applyGrain(getGrain());
 applyTheme(localStorage.getItem('zx_theme') === 'dark' ? 'dark' : 'light');
 bindEvents();
 bindAiEvents();
+initRpgBridge();
 syncTimerLoop();
 renderNextTerm();
 renderStreak();

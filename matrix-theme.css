@@ -28,80 +28,63 @@ html[data-theme="dark"] {
   --mx-accent-wash: #1E2A23;
 }
 
-html[data-style^="emerald"][data-theme="dark"] {
-  --mx-canvas: #0D2018;
-  --mx-surface: #132B21;
-  --mx-inset: #19362A;
-  --mx-line: rgba(214, 184, 122, 0.20);
-  --mx-ink-1: #E8E3D0;
-  --mx-ink-2: #C6CCB9;
-  --mx-ink-3: #9EB0A3;
-  --mx-accent: #D6B87A;
-  --mx-accent-hover: #E5CC93;
-  --mx-accent-wash: rgba(31, 96, 70, 0.34);
-}
-
-html, body {
-  overflow-x: clip;
-}
-
 body.bg-stone-100 {
   background: var(--mx-canvas);
 }
 
-/* EXPORT_GUARD: 严格排除 .aspect-[3/4] 卡片预览/导出根节点及其所有后代，确保导出图原色零漂移 */
-#root .bg-white:not(.aspect-\[3\/4\]):not(.aspect-\[3\/4\] *) {
+/* EXPORT_GUARD: 排除 .aspect-[3/4] 卡片预览/导出根节点及其后代 */
+#root .bg-white:not(.aspect-\[3\/4\] *) {
   background-color: var(--mx-surface);
 }
-#root :is(.bg-stone-50, .bg-stone-50\/70, .bg-stone-50\/80, .bg-\[\#FAF7F0\]):not(.aspect-\[3\/4\]):not(.aspect-\[3\/4\] *) {
+#root :is(.bg-stone-50, .bg-stone-50\/70, .bg-stone-50\/80, .bg-\[\#FAF7F0\]):not(.aspect-\[3\/4\] *) {
   background-color: var(--mx-inset);
 }
-#root :is(.border-stone-100, .border-stone-200, .border-stone-200\/70, .border-stone-200\/80, .border-stone-200\/90, .border-stone-300):not(.aspect-\[3\/4\] *) {
+#root :is(.border-stone-100, .border-stone-200, .border-stone-200\/70, .border-stone-200\/80, .border-stone-200\/90, .border-stone-300) {
   border-color: var(--mx-line);
 }
-#root :is(.text-stone-900, .text-stone-800):not(.aspect-\[3\/4\] *) {
+#root :is(.text-stone-900, .text-stone-800) {
   color: var(--mx-ink-1);
 }
-#root :is(.text-stone-700, .text-stone-600):not(.aspect-\[3\/4\] *) {
+#root :is(.text-stone-700, .text-stone-600) {
   color: var(--mx-ink-2);
 }
-#root :is(.text-stone-500, .text-stone-400):not(.aspect-\[3\/4\] *) {
+#root :is(.text-stone-500, .text-stone-400) {
   color: var(--mx-ink-3);
 }
-#root :is(.bg-stone-900, .bg-emerald-700, .bg-\[\#1B615A\]):not(.aspect-\[3\/4\] *) {
+#root :is(.bg-stone-900, .bg-emerald-700, .bg-\[\#1B615A\]) {
   background-color: var(--mx-accent);
 }
-#root :is(.hover\:bg-stone-800, .hover\:bg-emerald-800):not(.aspect-\[3\/4\] *):hover {
+#root :is(.hover\:bg-stone-800, .hover\:bg-emerald-800):hover {
   background-color: var(--mx-accent-hover);
 }
-#root .text-\[\#1B615A\]:not(.aspect-\[3\/4\] *) {
+#root .text-\[\#1B615A\] {
   color: var(--mx-accent);
 }
-#root .bg-\[\#E4F2F0\]:not(.aspect-\[3\/4\] *) {
+#root .bg-\[\#E4F2F0\] {
   background-color: var(--mx-accent-wash);
 }
-#root .text-\[\#9C4D2D\]:not(.aspect-\[3\/4\] *) {
+#root .text-\[\#9C4D2D\] {
   color: var(--mx-seal);
 }
 #root :is(input, textarea, select):focus {
   --tw-ring-color: var(--mx-ring);
   border-color: var(--mx-accent);
 }
-#root .text-\[10px\]:not(.aspect-\[3\/4\] *) {
+#root .text-\[10px\] {
   font-size: 11px;
 }
-#root .shadow-sm:not(.aspect-\[3\/4\] *) {
+#root .shadow-sm {
   box-shadow: none;
 }
 #root .shadow-md {
   box-shadow: 0 1px 2px rgba(28, 33, 30, 0.05), 0 14px 32px -18px rgba(40, 30, 15, 0.28);
 }
 
-/* C. 排版减负与移动端适配 */
+/* C. 排版减负 */
 #root .max-w-\[1640px\] {
   max-width: 1440px;
 }
-#root .rounded-2xl .rounded-xl.border:not(.aspect-\[3\/4\]):not(.aspect-\[3\/4\] *) {
+#root .rounded-2xl .rounded-xl.border {
   border-color: transparent;
   background: var(--mx-inset);
 }
@@ -112,26 +95,15 @@ body.bg-stone-100 {
 #root textarea {
   line-height: 1.75;
 }
-@media (min-width: 1024px) {
-  #root .lg\:sticky {
-    max-height: calc(100dvh - 32px);
-    overflow: auto;
-  }
-}
-@media (max-width: 720px) {
-  #root :is(input, textarea, select) {
-    font-size: 16px;
-  }
+#root .lg\:sticky {
+  max-height: calc(100dvh - 32px);
+  overflow: auto;
 }
 #root .flex.flex-wrap:has(> button:nth-child(6)) {
   flex-wrap: nowrap;
   overflow-x: auto;
-  -webkit-overflow-scrolling: touch;
   scroll-snap-type: x proximity;
   scrollbar-width: none;
-}
-#root .flex.flex-wrap:has(> button:nth-child(6))::-webkit-scrollbar {
-  display: none;
 }
 #root .flex.flex-wrap:has(> button:nth-child(6)) > button {
   flex: none;
