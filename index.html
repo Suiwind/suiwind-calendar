@@ -15,7 +15,7 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/noto-serif-sc@5/700.css">
 <link rel="stylesheet" href="./styles.css?v=423">
 <link rel="stylesheet" href="./wealth-book.css?v=423">
-<link rel="stylesheet" href="./rpg.css?v=422">
+<link rel="stylesheet" href="./rpg.css?v=425">
 <script>
 (function(){
   try{
@@ -517,7 +517,7 @@
     </div>
     <nav class="actions" aria-label="主导航">
       <div class="nav-scroll">
-        <button class="btn primary" id="learningBtn" type="button">学习中心</button>
+        <button class="btn primary" id="learningBtn" type="button">此间纪元</button>
         <button class="btn" id="reviewBtn" type="button">周月复盘</button>
         <button class="btn" id="baziBtn" type="button">八字合盘</button>
         <button class="btn" id="xlrBtn" type="button">小六壬</button>
@@ -735,22 +735,22 @@
   </div>
 </div>
 
-<!-- 学习中心弹窗：默认全屏「此间纪元 · 绿老头 RPG 冒险学园」⇄ 一键切回「极简列表模式」 -->
+<!-- 此间纪元弹窗：默认全屏「此间纪元」舞台（原野 ⇄ 小屋）⇄ 一键切回「极简列表模式」 -->
 <div class="modal" id="learningModal">
   <div class="modalbox wide rpg-host-box is-rpg-stage" id="learningModalBox">
-    <!-- 仅在极简列表模式下显示传统头部；RPG 模式下由舞台悬浮单行 HUD 接管，实现一屏沉浸 -->
+    <!-- 仅在极简列表模式下显示传统头部；此间纪元舞台模式下由悬浮单行 HUD 接管，实现一屏沉浸 -->
     <div class="modal-head learn-head-bar" id="learningClassicHead" hidden>
       <div>
-        <h2 id="learningModalTitle">专转本学习中心 · 极简列表模式</h2>
-        <div class="modal-sub" id="learningModalSub">与 RPG 冒险学园实时共享同一套底层进度与防刷账本。</div>
+        <h2 id="learningModalTitle">此间纪元 · 极简列表模式</h2>
+        <div class="modal-sub" id="learningModalSub">与此间纪元实时共享同一套底层进度与防刷账本。</div>
       </div>
       <div class="learn-head-controls">
-        <button class="btn sm primary" id="rpgToggleViewModeBtn" type="button">🗡️ 返回 RPG 学园</button>
+        <button class="btn sm primary" id="rpgToggleViewModeBtn" type="button">🗡️ 返回此间纪元</button>
         <button class="x" id="closeLearning" type="button" aria-label="关闭"><svg class="ico" aria-hidden="true"><use href="#i-x"/></svg></button>
       </div>
     </div>
 
-    <!-- 默认主界面：全屏手绘游戏舞台（冒险原野 ⇄ 绿老头小屋 + 点击弹窗抽屉） -->
+    <!-- 默认主界面：全屏游戏舞台（此间纪元 ⇄ 小屋 + 点击弹窗抽屉） -->
     <div id="rpgWorldRoot"></div>
 
     <!-- 原版极简列表模式（移除旧英语 0/40 固定清单，与 RPG 实时共享同一套底层数据） -->
@@ -1034,16 +1034,16 @@
 
 <script src="./supabase-local.js?v=414"></script>
 <script src="./app-data.js?v=414"></script>
-<script defer src="./rpg-data.js?v=422"></script>
-<script defer src="./rpg-engine.js?v=422"></script>
+<script defer src="./rpg-data.js?v=425"></script>
+<script defer src="./rpg-engine.js?v=425"></script>
 <script defer src="./wealth-core.js?v=423"></script>
-<script defer src="./app.js?v=423"></script>
+<script defer src="./app.js?v=424"></script>
 <script defer src="./bazi-hepan.js?v=414"></script>
 <script defer src="./xiaoliuren.js?v=414"></script>
 <script defer src="./matrix-page.js?v=414"></script>
 <script defer src="./wealth-book.js?v=423"></script>
 <section id="wealthPage" hidden aria-label="锦账 · 私人清册" aria-hidden="true">
-  <header class="sz-head"><div class="sz-head-inner"><div><h1>锦账</h1><p class="sz-muted">记得少一点，过得明白一点。</p></div><div class="sz-head-right"><button class="btn sm style-pill-btn" id="szStyleBtn" type="button" aria-haspopup="menu" aria-expanded="false" title="切换视觉风格（Alt+Shift+G 秒切墨本/祖母绿）"><i class="style-dot" aria-hidden="true"></i><span id="szStyleLabel">祖母绿</span><span class="style-caret" aria-hidden="true">▾</span></button><button class="btn sm ghost" id="szSettings" type="button">设置</button><button class="btn primary" id="szClose" type="button">返回日历</button></div></div>
+  <header class="sz-head"><div class="sz-head-inner"><div><h1>锦账</h1></div><div class="sz-head-right"><button class="btn sm style-pill-btn" id="szStyleBtn" type="button" aria-haspopup="menu" aria-expanded="false" title="切换视觉风格（Alt+Shift+G 秒切墨本/祖母绿）"><i class="style-dot" aria-hidden="true"></i><span id="szStyleLabel">祖母绿</span><span class="style-caret" aria-hidden="true">▾</span></button><button class="btn sm ghost" id="szSettings" type="button">设置</button><button class="btn primary" id="szClose" type="button">返回日历</button></div></div>
   <nav class="sz-tabs" role="tablist" aria-label="锦账导航"><button class="sz-tab" role="tab" aria-selected="true" data-sz-tab="record">记账</button><button class="sz-tab" role="tab" aria-selected="false" data-sz-tab="assets">盘子</button><button class="sz-tab" role="tab" aria-selected="false" data-sz-tab="review">复盘</button></nav></header>
   <div class="sz-scroll"><main id="szContent" class="sz-content"></main></div><dialog class="sz-dialog" id="szDialog" aria-label="锦账操作"></dialog><input type="file" id="szImport" hidden accept=".json,application/json">
 </section>

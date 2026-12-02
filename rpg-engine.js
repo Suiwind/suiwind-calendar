@@ -1,9 +1,12 @@
-/* 苏伊温德日历 · 此间纪元：绿老头简笔画 RPG 冒险学园核心引擎 V3
- * 严格保持 Phase 1–2 底层数据结构 (rpgState)、唯一 txId 防刷撤销流水账本 (txLedger)、
- * 旧高数(48)/财经(80)/JSON导入导出/Supabase云同步、46款手绘家具、Web Audio 白噪音与 AI 评经验逻辑 100% 不变；
- * V3 纯 UI/UX 重构：
- *   - 全屏单视口手绘游戏舞台（冒险原野 ⇄ 绿老头小屋），零滚动、留白充足
- *   - 单行透明悬浮 HUD + 底部悬浮游戏功能栏 + 装修矮托盘 + 点击弹窗/抽屉系统
+/* 苏伊温德日历 · 此间纪元 RPG 核心引擎 V4
+ * 严格保持既有底层数据结构 (rpgState)、唯一 txId 防刷撤销流水账本 (txLedger)、
+ * 旧高数(48)/财经(80)/JSON导入导出/Supabase云同步、全套手绘家具、Web Audio 白噪音与 AI 评经验接口 100% 不变；
+ * V4 质感升级：
+ *   - 全面去土味文案净化：统一命名「此间纪元」与「小屋」，移除免罪休息券
+ *   - 3 槽实物法器（绿檀南红手串 / 小米 15 / 百乐 S20 红木笔）
+ *   - 12 阶高端称号 & 二次元 Q 版分层建模 + 称号图鉴实时建模预览台
+ *   - 纯浏览器 Web Audio 轻柔清脆 RPG 交互音效引擎 & 直观「🔊 音效开 / 🔇 静音」开关
+ *   - 精简小酒馆：6 个可改名贴图账号（防重复/可撤销）+ 秩序工坊
  */
 (function (global) {
   'use strict';
@@ -21,17 +24,33 @@
     ? crypto.randomUUID()
     : (Date.now().toString(36) + Math.random().toString(36).slice(2, 9)));
   const clamp = (v, min, max) => Math.max(min, Math.min(max, Number(v) || 0));
+  const safePct = (val, max, minVisible = 4) => {
+    const v = Number(val) || 0;
+    const m = Math.max(1, Number(max) || 1);
+    if (v <= 0) return 0;
+    const raw = (v / m) * 100;
+    return Math.min(100, Math.max(minVisible, +raw.toFixed(1)));
+  };
 
-  /* ===== 纯离线 Web Audio 柔和白噪音合成引擎（粉红/布朗滤波 + 平滑淡入淡出） ===== */
+  /* ===== 纯离线 Web Audio 多轨声学白噪音引擎（真实雨声 + 壁炉炭火爆裂 + 林间微风） ===== */
   const WhiteNoise = (() => {
     let ctx = null;
     let masterGain = null;
     let playing = false;
     let nodes = {};
+    let rainDropTimer = null;
     let crackleTimer = null;
     let suspendTimer = null;
     let vols = { rain: 45, fire: 35, wind: 25 };
-    let mutedByEyeCare = false;
+    let mutedBySetting = false;
+
+    function createWhiteBuffer(audioCtx) {
+      const len = audioCtx.sampleRate * 4;
+      const buf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+      const out = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) out[i] = Math.random() * 2 - 1;
+      return buf;
+    }
 
     function createPinkBuffer(audioCtx) {
       const len = audioCtx.sampleRate * 4;
@@ -46,7 +65,7 @@
         b3 = 0.86650 * b3 + w * 0.3104856;
         b4 = 0.55000 * b4 + w * 0.5329522;
         b5 = -0.7616 * b5 - w * 0.0168980;
-        out[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + w * 0.5362) * 0.045;
+        out[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + w * 0.5362) * 0.052;
         b6 = w * 0.115926;
       }
       return buf;
@@ -59,8 +78,8 @@
       let last = 0;
       for (let i = 0; i < len; i++) {
         const w = Math.random() * 2 - 1;
-        last = (last + 0.025 * w) / 1.025;
-        out[i] = last * 2.4;
+        last = (last + 0.022 * w) / 1.022;
+        out[i] = Math.max(-1, Math.min(1, last * 2.8));
       }
       return buf;
     }
@@ -74,80 +93,98 @@
       masterGain.gain.setValueAtTime(0.0001, ctx.currentTime);
       masterGain.connect(ctx.destination);
 
+      const whiteBuf = createWhiteBuffer(ctx);
       const pinkBuf = createPinkBuffer(ctx);
       const brownBuf = createBrownBuffer(ctx);
 
-      const rainSrc = ctx.createBufferSource();
-      rainSrc.buffer = pinkBuf;
-      rainSrc.loop = true;
-      const rainHp = ctx.createBiquadFilter();
-      rainHp.type = 'highpass';
-      rainHp.frequency.value = 150;
-      const rainLp = ctx.createBiquadFilter();
-      rainLp.type = 'lowpass';
-      rainLp.frequency.value = 780;
-      rainLp.Q.value = 0.55;
-      const rainGain = ctx.createGain();
-      rainGain.gain.value = 0;
-      rainSrc.connect(rainHp);
-      rainHp.connect(rainLp);
-      rainLp.connect(rainGain);
-      rainGain.connect(masterGain);
+      /* --- 1. 真实雨声轨：室外雨幕(800-1600Hz粉噪) + 檐下雨丝(3200-5200Hz白噪+慢LFO) --- */
+      const rainMidSrc = ctx.createBufferSource();
+      rainMidSrc.buffer = pinkBuf;
+      rainMidSrc.loop = true;
+      const rainMidBp = ctx.createBiquadFilter();
+      rainMidBp.type = 'bandpass';
+      rainMidBp.frequency.value = 1150;
+      rainMidBp.Q.value = 0.85;
+      const rainMidGain = ctx.createGain();
+      rainMidGain.gain.value = 0;
+      rainMidSrc.connect(rainMidBp);
+      rainMidBp.connect(rainMidGain);
+      rainMidGain.connect(masterGain);
 
-      const rainSparkSrc = ctx.createBufferSource();
-      rainSparkSrc.buffer = pinkBuf;
-      rainSparkSrc.loop = true;
-      const rainSparkBp = ctx.createBiquadFilter();
-      rainSparkBp.type = 'bandpass';
-      rainSparkBp.frequency.value = 1850;
-      rainSparkBp.Q.value = 1.6;
-      const rainSparkGain = ctx.createGain();
-      rainSparkGain.gain.value = 0;
-      rainSparkSrc.connect(rainSparkBp);
-      rainSparkBp.connect(rainSparkGain);
-      rainSparkGain.connect(masterGain);
-      rainSrc.start();
-      rainSparkSrc.start();
+      const rainEaveSrc = ctx.createBufferSource();
+      rainEaveSrc.buffer = whiteBuf;
+      rainEaveSrc.loop = true;
+      const rainEaveBp = ctx.createBiquadFilter();
+      rainEaveBp.type = 'bandpass';
+      rainEaveBp.frequency.value = 4100;
+      rainEaveBp.Q.value = 1.15;
+      const rainEaveLfo = ctx.createOscillator();
+      rainEaveLfo.type = 'sine';
+      rainEaveLfo.frequency.value = 0.14;
+      const rainEaveLfoGain = ctx.createGain();
+      rainEaveLfoGain.gain.value = 0.16;
+      const rainEaveMod = ctx.createGain();
+      rainEaveMod.gain.value = 0.84;
+      rainEaveLfo.connect(rainEaveLfoGain);
+      rainEaveLfoGain.connect(rainEaveMod.gain);
+      const rainEaveGain = ctx.createGain();
+      rainEaveGain.gain.value = 0;
+      rainEaveSrc.connect(rainEaveBp);
+      rainEaveBp.connect(rainEaveMod);
+      rainEaveMod.connect(rainEaveGain);
+      rainEaveGain.connect(masterGain);
 
+      rainMidSrc.start();
+      rainEaveSrc.start();
+      rainEaveLfo.start();
+
+      /* --- 2. 真实壁炉炭火轨：温暖低频炉火底噪(85-150Hz低通+柔和起伏) --- */
       const fireSrc = ctx.createBufferSource();
       fireSrc.buffer = brownBuf;
       fireSrc.loop = true;
-      const fireBp = ctx.createBiquadFilter();
-      fireBp.type = 'bandpass';
-      fireBp.frequency.value = 165;
-      fireBp.Q.value = 0.85;
+      const fireLp = ctx.createBiquadFilter();
+      fireLp.type = 'lowpass';
+      fireLp.frequency.value = 122;
+      fireLp.Q.value = 0.7;
+      const fireLfo = ctx.createOscillator();
+      fireLfo.type = 'sine';
+      fireLfo.frequency.value = 0.23;
+      const fireLfoGain = ctx.createGain();
+      fireLfoGain.gain.value = 26;
+      fireLfo.connect(fireLfoGain);
+      fireLfoGain.connect(fireLp.frequency);
       const fireGain = ctx.createGain();
       fireGain.gain.value = 0;
-      fireSrc.connect(fireBp);
-      fireBp.connect(fireGain);
+      fireSrc.connect(fireLp);
+      fireLp.connect(fireGain);
       fireGain.connect(masterGain);
       fireSrc.start();
+      fireLfo.start();
 
+      /* --- 3. 林间微风轨：独立低中频缓扫风声(220-650Hz) --- */
       const windSrc = ctx.createBufferSource();
       windSrc.buffer = pinkBuf;
       windSrc.loop = true;
       const windBp = ctx.createBiquadFilter();
       windBp.type = 'bandpass';
-      windBp.frequency.value = 340;
-      windBp.Q.value = 2.3;
+      windBp.frequency.value = 390;
+      windBp.Q.value = 2.6;
       const lfoFreq = ctx.createOscillator();
       lfoFreq.type = 'sine';
-      lfoFreq.frequency.value = 0.085;
+      lfoFreq.frequency.value = 0.08;
       const lfoFreqGain = ctx.createGain();
-      lfoFreqGain.gain.value = 125;
+      lfoFreqGain.gain.value = 175;
       lfoFreq.connect(lfoFreqGain);
       lfoFreqGain.connect(windBp.frequency);
-
       const windModGain = ctx.createGain();
-      windModGain.gain.value = 0.8;
+      windModGain.gain.value = 0.78;
       const lfoAmp = ctx.createOscillator();
       lfoAmp.type = 'sine';
-      lfoAmp.frequency.value = 0.055;
+      lfoAmp.frequency.value = 0.052;
       const lfoAmpGain = ctx.createGain();
-      lfoAmpGain.gain.value = 0.22;
+      lfoAmpGain.gain.value = 0.24;
       lfoAmp.connect(lfoAmpGain);
       lfoAmpGain.connect(windModGain.gain);
-
       const windGain = ctx.createGain();
       windGain.gain.value = 0;
       windSrc.connect(windBp);
@@ -158,88 +195,158 @@
       lfoFreq.start();
       lfoAmp.start();
 
-      nodes = { rainGain, rainSparkGain, fireGain, windGain };
+      nodes = { rainMidGain, rainEaveGain, fireGain, windGain };
       return true;
+    }
+
+    function scheduleRainDrops() {
+      clearTimeout(rainDropTimer);
+      if (!playing || mutedBySetting || !ctx) return;
+      const delay = 60 + Math.random() * 120;
+      rainDropTimer = setTimeout(() => {
+        if (playing && !mutedBySetting && ctx && ctx.state === 'running' && vols.rain > 2) {
+          try {
+            const count = Math.random() < 0.35 ? 2 : 1;
+            for (let k = 0; k < count; k++) {
+              const dur = 0.005 + Math.random() * 0.009;
+              const len = Math.max(24, Math.floor(ctx.sampleRate * dur));
+              const b = ctx.createBuffer(1, len, ctx.sampleRate);
+              const d = b.getChannelData(0);
+              for (let i = 0; i < len; i++) {
+                const env = Math.exp(-i / (len * 0.22));
+                d[i] = (Math.random() * 2 - 1) * env;
+              }
+              const src = ctx.createBufferSource();
+              src.buffer = b;
+              const bp = ctx.createBiquadFilter();
+              bp.type = 'bandpass';
+              bp.frequency.value = 2200 + Math.random() * 4300;
+              bp.Q.value = 4.2 + Math.random() * 3.0;
+              const g = ctx.createGain();
+              g.gain.value = (vols.rain / 100) * (0.045 + Math.random() * 0.075);
+              src.connect(bp);
+              bp.connect(g);
+              g.connect(masterGain);
+              src.start(ctx.currentTime + k * (0.018 + Math.random() * 0.025));
+            }
+          } catch {}
+        }
+        scheduleRainDrops();
+      }, delay);
+    }
+
+    function triggerOneCrackle(offsetSec = 0) {
+      if (!ctx || !masterGain) return;
+      const dur = 0.002 + Math.random() * 0.005;
+      const len = Math.max(16, Math.floor(ctx.sampleRate * dur));
+      const b = ctx.createBuffer(1, len, ctx.sampleRate);
+      const d = b.getChannelData(0);
+      for (let i = 0; i < len; i++) {
+        const env = Math.exp(-i / (len * 0.16));
+        d[i] = (Math.random() * 2 - 1) * env;
+      }
+      const startAt = ctx.currentTime + offsetSec;
+      const volScale = (vols.fire / 100) * (0.14 + Math.random() * 0.16);
+
+      const src1 = ctx.createBufferSource();
+      src1.buffer = b;
+      const bp1 = ctx.createBiquadFilter();
+      bp1.type = 'bandpass';
+      bp1.frequency.value = 1750 + Math.random() * 220;
+      bp1.Q.value = 3.2;
+      const g1 = ctx.createGain();
+      g1.gain.value = volScale;
+      src1.connect(bp1);
+      bp1.connect(g1);
+      g1.connect(masterGain);
+      src1.start(startAt);
+
+      const src2 = ctx.createBufferSource();
+      src2.buffer = b;
+      const bp2 = ctx.createBiquadFilter();
+      bp2.type = 'bandpass';
+      bp2.frequency.value = 4100 + Math.random() * 450;
+      bp2.Q.value = 4.0;
+      const g2 = ctx.createGain();
+      g2.gain.value = volScale * 0.72;
+      src2.connect(bp2);
+      bp2.connect(g2);
+      g2.connect(masterGain);
+      src2.start(startAt);
     }
 
     function scheduleCrackle() {
       clearTimeout(crackleTimer);
-      if (!playing || mutedByEyeCare || !ctx) return;
+      if (!playing || mutedBySetting || !ctx) return;
+      const delay = 120 + Math.random() * 530;
       crackleTimer = setTimeout(() => {
-        if (playing && !mutedByEyeCare && ctx && ctx.state === 'running' && vols.fire > 3) {
+        if (playing && !mutedBySetting && ctx && ctx.state === 'running' && vols.fire > 2) {
           try {
-            const len = Math.floor(ctx.sampleRate * (0.016 + Math.random() * 0.018));
-            const b = ctx.createBuffer(1, len, ctx.sampleRate);
-            const d = b.getChannelData(0);
-            for (let i = 0; i < len; i++) {
-              const env = Math.exp(-i / (len * 0.24));
-              d[i] = (Math.random() * 2 - 1) * env;
+            const burst = Math.random() < 0.28 ? (Math.random() < 0.45 ? 3 : 2) : 1;
+            for (let b = 0; b < burst; b++) {
+              triggerOneCrackle(b * (0.025 + Math.random() * 0.045));
             }
-            const src = ctx.createBufferSource();
-            src.buffer = b;
-            const bp = ctx.createBiquadFilter();
-            bp.type = 'bandpass';
-            bp.frequency.value = 1050 + Math.random() * 680;
-            bp.Q.value = 1.9;
-            const g = ctx.createGain();
-            g.gain.value = (vols.fire / 100) * (0.06 + Math.random() * 0.07);
-            src.connect(bp);
-            bp.connect(g);
-            g.connect(masterGain);
-            src.start();
           } catch {}
         }
         scheduleCrackle();
-      }, 280 + Math.random() * 780);
+      }, delay);
     }
 
     function syncChannelGains() {
-      if (!ctx || !nodes.rainGain) return;
-      const active = playing && !mutedByEyeCare;
+      if (!ctx || !nodes.rainMidGain) return;
+      const active = playing && !mutedBySetting;
       const t = ctx.currentTime;
       const r = active ? vols.rain / 100 : 0;
       const f = active ? vols.fire / 100 : 0;
       const w = active ? vols.wind / 100 : 0;
-      nodes.rainGain.gain.setTargetAtTime(r * 0.56, t, 0.14);
-      nodes.rainSparkGain.gain.setTargetAtTime(r * 0.09, t, 0.14);
-      nodes.fireGain.gain.setTargetAtTime(f * 0.52, t, 0.14);
-      nodes.windGain.gain.setTargetAtTime(w * 0.42, t, 0.16);
+      nodes.rainMidGain.gain.setTargetAtTime(r * 0.62, t, 0.08);
+      nodes.rainEaveGain.gain.setTargetAtTime(r * 0.048, t, 0.08);
+      nodes.fireGain.gain.setTargetAtTime(f * 0.68, t, 0.08);
+      nodes.windGain.gain.setTargetAtTime(w * 0.44, t, 0.10);
     }
 
     function smoothStop() {
       playing = false;
+      clearTimeout(rainDropTimer);
       clearTimeout(crackleTimer);
       clearTimeout(suspendTimer);
       if (!ctx || !masterGain) return;
       const t = ctx.currentTime;
       try {
         masterGain.gain.cancelScheduledValues(t);
-        masterGain.gain.setTargetAtTime(0.0001, t, 0.12);
+        masterGain.gain.setTargetAtTime(0.0001, t, 0.10);
         syncChannelGains();
         suspendTimer = setTimeout(() => {
           if (!playing && ctx && ctx.state === 'running') {
             ctx.suspend().catch(() => {});
           }
-        }, 460);
+        }, 420);
       } catch {}
     }
 
     return {
-      isPlaying: () => playing && !mutedByEyeCare,
+      isPlaying: () => playing && !mutedBySetting,
       setVolumes(nextVols) {
         vols = {
           rain: clamp(nextVols?.rain ?? vols.rain, 0, 100),
           fire: clamp(nextVols?.fire ?? vols.fire, 0, 100),
           wind: clamp(nextVols?.wind ?? vols.wind, 0, 100)
         };
+        if (ctx && ctx.state === 'suspended' && playing && !mutedBySetting) {
+          ctx.resume().catch(() => {});
+        }
         syncChannelGains();
       },
       setEyeCareMute(mute) {
-        mutedByEyeCare = !!mute;
-        if (mutedByEyeCare) smoothStop();
+        mutedBySetting = !!mute;
+        if (mutedBySetting) smoothStop();
+      },
+      setMuted(mute) {
+        mutedBySetting = !!mute;
+        if (mutedBySetting) smoothStop();
       },
       start(nextVols) {
-        if (mutedByEyeCare) return false;
+        if (mutedBySetting) return false;
         if (nextVols) this.setVolumes(nextVols);
         if (!ensureGraph()) return false;
         clearTimeout(suspendTimer);
@@ -247,8 +354,9 @@
         playing = true;
         const t = ctx.currentTime;
         masterGain.gain.cancelScheduledValues(t);
-        masterGain.gain.setTargetAtTime(0.76, t, 0.22);
+        masterGain.gain.setTargetAtTime(0.84, t, 0.16);
         syncChannelGains();
+        scheduleRainDrops();
         scheduleCrackle();
         return true;
       },
@@ -263,7 +371,300 @@
     };
   })();
 
-  /* ===== 默认状态与向后兼容标准化（100% 保持既有 rpgState 结构零变动） ===== */
+  /* ===== 极其猫 4 态立绘加载 + 边缘泛洪抠白底引擎 + 伪 Live2D 动效 ===== */
+  const JiqimaoSprites = (() => {
+    const MOODS = ['idle', 'focus', 'happy', 'cheer'];
+    const EXT_ORDER = ['.png', '.webp', '.jpg', '.jpeg'];
+    const processedCache = {};
+    const probePending = {};
+    let blinkTimer = null;
+    let blinkRevertTimer = null;
+
+    function floodRemoveWhiteBg(imgEl) {
+      try {
+        const w = imgEl.naturalWidth || imgEl.width;
+        const h = imgEl.naturalHeight || imgEl.height;
+        if (!w || !h || typeof document === 'undefined') return '';
+        const maxSide = 640;
+        const scale = Math.min(1, maxSide / Math.max(w, h));
+        const cw = Math.max(1, Math.round(w * scale));
+        const ch = Math.max(1, Math.round(h * scale));
+        const canvas = document.createElement('canvas');
+        canvas.width = cw;
+        canvas.height = ch;
+        const c2d = canvas.getContext('2d', { willReadFrequently: true });
+        if (!c2d) return '';
+        c2d.drawImage(imgEl, 0, 0, cw, ch);
+        const imgData = c2d.getImageData(0, 0, cw, ch);
+        const d = imgData.data;
+        const total = cw * ch;
+        const bgMask = new Uint8Array(total);
+        const visited = new Uint8Array(total);
+
+        const isNearWhite = idx => {
+          const p = idx * 4;
+          const a = d[p + 3];
+          if (a < 28) return true;
+          const r = d[p], g = d[p + 1], b = d[p + 2];
+          const maxC = Math.max(r, g, b);
+          const minC = Math.min(r, g, b);
+          return minC >= 230 && (maxC - minC) <= 26;
+        };
+
+        const queue = new Int32Array(total);
+        let head = 0, tail = 0;
+        const tryPush = idx => {
+          if (idx < 0 || idx >= total || visited[idx]) return;
+          visited[idx] = 1;
+          if (isNearWhite(idx)) {
+            bgMask[idx] = 1;
+            queue[tail++] = idx;
+          }
+        };
+
+        for (let x = 0; x < cw; x++) {
+          tryPush(x);
+          tryPush((ch - 1) * cw + x);
+        }
+        for (let y = 1; y < ch - 1; y++) {
+          tryPush(y * cw);
+          tryPush(y * cw + (cw - 1));
+        }
+
+        while (head < tail) {
+          const cur = queue[head++];
+          const cx = cur % cw;
+          const cy = (cur - cx) / cw;
+          if (cx > 0) tryPush(cur - 1);
+          if (cx + 1 < cw) tryPush(cur + 1);
+          if (cy > 0) tryPush(cur - cw);
+          if (cy + 1 < ch) tryPush(cur + cw);
+        }
+
+        for (let i = 0; i < total; i++) {
+          if (bgMask[i]) {
+            d[i * 4 + 3] = 0;
+            continue;
+          }
+          const cx = i % cw;
+          const cy = (i - cx) / cw;
+          const touchesBg =
+            (cx > 0 && bgMask[i - 1]) ||
+            (cx + 1 < cw && bgMask[i + 1]) ||
+            (cy > 0 && bgMask[i - cw]) ||
+            (cy + 1 < ch && bgMask[i + cw]);
+          if (touchesBg) {
+            const p = i * 4;
+            const lum = (d[p] + d[p + 1] + d[p + 2]) / 3;
+            const chroma = Math.max(d[p], d[p + 1], d[p + 2]) - Math.min(d[p], d[p + 1], d[p + 2]);
+            if (lum >= 210 && chroma <= 32) {
+              d[p + 3] = Math.round(d[p + 3] * 0.32);
+            } else if (lum >= 175 && chroma <= 40) {
+              d[p + 3] = Math.round(d[p + 3] * 0.72);
+            }
+          }
+        }
+
+        c2d.putImageData(imgData, 0, 0);
+        return canvas.toDataURL('image/png');
+      } catch {
+        return '';
+      }
+    }
+
+    function processSource(mood, srcKey, srcUrl, onDone) {
+      if (typeof Image === 'undefined') return;
+      const img = new Image();
+      if (/^https?:\/\//i.test(srcUrl)) img.crossOrigin = 'anonymous';
+      img.onload = () => {
+        const cleanUrl = floodRemoveWhiteBg(img) || srcUrl;
+        processedCache[mood] = { sourceKey: srcKey, dataUrl: cleanUrl, ready: true };
+        if (onDone) onDone();
+      };
+      img.onerror = () => {
+        if (onDone) onDone(false);
+      };
+      img.src = srcUrl;
+    }
+
+    function ensureLoaded(customSprites, onReady) {
+      if (typeof Image === 'undefined') return;
+      MOODS.forEach(mood => {
+        const customUrl = customSprites?.[mood] || '';
+        const desiredKey = customUrl ? `custom:${customUrl.slice(0, 48)}` : `asset:${mood}`;
+        const cached = processedCache[mood];
+        if (cached && cached.sourceKey === desiredKey && cached.ready) return;
+        if (probePending[mood] === desiredKey) return;
+        probePending[mood] = desiredKey;
+
+        if (customUrl) {
+          processSource(mood, desiredKey, customUrl, ok => {
+            if (ok !== false && onReady) onReady();
+          });
+          return;
+        }
+
+        const base = DATA.JIQIMAO_ASSET_BASES?.[mood] || `assets/jiqimao-${mood}`;
+        let idx = 0;
+        const tryNextExt = () => {
+          if (idx >= EXT_ORDER.length) return;
+          const url = `${base}${EXT_ORDER[idx++]}`;
+          const img = new Image();
+          img.onload = () => {
+            const cleanUrl = floodRemoveWhiteBg(img) || url;
+            processedCache[mood] = { sourceKey: desiredKey, dataUrl: cleanUrl, ready: true };
+            if (onReady) onReady();
+          };
+          img.onerror = tryNextExt;
+          img.src = url;
+        };
+        tryNextExt();
+      });
+    }
+
+    function getSrc(mood) {
+      const m = MOODS.includes(mood) ? mood : 'idle';
+      return processedCache[m]?.dataUrl || processedCache.idle?.dataUrl || '';
+    }
+
+    function compressUploadFile(file, cb) {
+      if (!file || typeof FileReader === 'undefined') return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        const rawUrl = ev.target?.result;
+        if (!rawUrl) return;
+        const img = new Image();
+        img.onload = () => {
+          const clean = floodRemoveWhiteBg(img) || String(rawUrl);
+          cb(clean);
+        };
+        img.onerror = () => cb(String(rawUrl));
+        img.src = String(rawUrl);
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function stopBlinkLoop() {
+      clearTimeout(blinkTimer);
+      clearTimeout(blinkRevertTimer);
+      blinkTimer = null;
+      blinkRevertTimer = null;
+    }
+
+    function scheduleBlinkLoop(getContext) {
+      stopBlinkLoop();
+      const ctxInfo = getContext();
+      if (!ctxInfo || !ctxInfo.active) return;
+      const delay = 3500 + Math.random() * 3000;
+      blinkTimer = setTimeout(() => {
+        const nowInfo = getContext();
+        if (!nowInfo || !nowInfo.active) return;
+        const idleSrc = getSrc('idle');
+        const focusSrc = getSrc('focus');
+        const imgEl = typeof document !== 'undefined' ? document.querySelector('#rpgWorldRoot .rpg-jiqimao-img') : null;
+        if (nowInfo.mood === 'idle' && idleSrc && focusSrc && imgEl) {
+          imgEl.src = focusSrc;
+          blinkRevertTimer = setTimeout(() => {
+            const curEl = typeof document !== 'undefined' ? document.querySelector('#rpgWorldRoot .rpg-jiqimao-img') : null;
+            if (curEl) curEl.src = idleSrc;
+            scheduleBlinkLoop(getContext);
+          }, 130);
+        } else {
+          scheduleBlinkLoop(getContext);
+        }
+      }, delay);
+    }
+
+    return {
+      ensureLoaded,
+      getSrc,
+      compressUploadFile,
+      scheduleBlinkLoop,
+      stopBlinkLoop,
+      invalidate(mood) {
+        delete processedCache[mood];
+        delete probePending[mood];
+      }
+    };
+  })();
+
+  /* ===== 纯浏览器 Web Audio 轻柔清脆 RPG 交互音效引擎 ===== */
+  const Sfx = (() => {
+    let ctx = null;
+    let enabled = true;
+
+    function getCtx() {
+      if (!enabled) return null;
+      const AC = global.AudioContext || global.webkitAudioContext;
+      if (!AC) return null;
+      if (!ctx) ctx = new AC();
+      if (ctx.state === 'suspended') {
+        try { ctx.resume().catch(() => {}); } catch {}
+      }
+      return ctx;
+    }
+
+    function playTone({ type = 'sine', freq = 880, endFreq = null, startOffset = 0, duration = 0.08, gain = 0.06, attack = 0.006, filterFreq = 3200 }) {
+      const ac = getCtx();
+      if (!ac) return;
+      try {
+        const now = ac.currentTime + startOffset;
+        const osc = ac.createOscillator();
+        const flt = ac.createBiquadFilter();
+        const amp = ac.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        if (endFreq && endFreq !== freq) {
+          osc.frequency.exponentialRampToValueAtTime(Math.max(40, endFreq), now + duration);
+        }
+        flt.type = 'lowpass';
+        flt.frequency.setValueAtTime(filterFreq, now);
+        amp.gain.setValueAtTime(0.0001, now);
+        amp.gain.linearRampToValueAtTime(gain, now + attack);
+        amp.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+        osc.connect(flt);
+        flt.connect(amp);
+        amp.connect(ac.destination);
+        osc.start(now);
+        osc.stop(now + duration + 0.02);
+      } catch {}
+    }
+
+    return {
+      setEnabled(flag) {
+        enabled = !!flag;
+        if (!enabled && ctx && ctx.state === 'running') {
+          try { ctx.suspend().catch(() => {}); } catch {}
+        }
+      },
+      isEnabled: () => enabled,
+      playClick() {
+        playTone({ type: 'sine', freq: 760, endFreq: 1020, duration: 0.048, gain: 0.055, attack: 0.004, filterFreq: 2600 });
+        playTone({ type: 'triangle', freq: 1520, endFreq: 1780, duration: 0.032, gain: 0.018, attack: 0.003, filterFreq: 2800 });
+      },
+      playSoftBack() {
+        playTone({ type: 'sine', freq: 540, endFreq: 390, duration: 0.075, gain: 0.045, attack: 0.005, filterFreq: 2000 });
+      },
+      playCoin(delay = 0) {
+        playTone({ type: 'sine', freq: 987.77, startOffset: delay, duration: 0.11, gain: 0.068, attack: 0.005, filterFreq: 3600 });
+        playTone({ type: 'triangle', freq: 1318.51, startOffset: delay + 0.068, duration: 0.21, gain: 0.062, attack: 0.005, filterFreq: 3800 });
+        playTone({ type: 'sine', freq: 2637.02, startOffset: delay + 0.072, duration: 0.14, gain: 0.018, attack: 0.004, filterFreq: 4200 });
+      },
+      playSettle() {
+        playTone({ type: 'sine', freq: 1046.5, startOffset: 0, duration: 0.26, gain: 0.075, attack: 0.006, filterFreq: 3600 });
+        playTone({ type: 'triangle', freq: 1567.98, startOffset: 0.055, duration: 0.30, gain: 0.052, attack: 0.006, filterFreq: 3800 });
+        playTone({ type: 'sine', freq: 2093.0, startOffset: 0.11, duration: 0.28, gain: 0.032, attack: 0.006, filterFreq: 4200 });
+      },
+      playLevelUp() {
+        const notes = [523.25, 659.25, 783.99, 987.77, 1174.66];
+        notes.forEach((f, idx) => {
+          playTone({ type: idx % 2 === 0 ? 'sine' : 'triangle', freq: f, startOffset: idx * 0.075, duration: 0.36 + idx * 0.04, gain: 0.062, attack: 0.008, filterFreq: 3600 });
+        });
+      }
+    };
+  })();
+
+  /* ===== 默认状态与向后兼容标准化（100% 保持既有 rpgState 结构兼容） ===== */
   function createDefaultRpgState() {
     const starterOwned = {};
     DATA.SHOP_CATALOG.forEach(item => {
@@ -274,6 +675,7 @@
       settings: {
         viewMode: 'rpg',
         activeScene: 'hall',
+        soundEnabled: true,
         eyeCareMode: false,
         chapter2Unlocked: false,
         localAiOnly: false,
@@ -286,12 +688,11 @@
       selectedFocusMode: 'icebreak',
       selectedFocusSubject: '高数',
       artifactNames: {
-        wrist: '绿檀紫光檀南红手串（酒红线）',
-        cup: '墨绿铜章玻璃杯',
+        wrist: '绿檀南红手串',
         phone: '小米 15',
-        weapon: '顺手主力战笔'
+        weapon: '百乐 S20 红木笔'
       },
-      activeArtifactSlot: 'cup',
+      activeArtifactSlot: 'weapon',
       dailyMonsters: {},
       wrongMonsters: [],
       customBosses: [],
@@ -299,6 +700,7 @@
       cet4Scores: { '2027-06': '', '2027-12': '', '2028-06': '', '2028-12': '' },
       transferTargets: { math: 140, finance: 212, english: 98, englishRaw: 577 },
       transferMockOverrides: { math: '', finance: '' },
+      tavernAccounts: (DATA.TAVERN_ACCOUNTS_DEFAULT || []).map(a => ({ ...a })),
       customSideQuests: [],
       house: {
         tier: 1,
@@ -309,15 +711,14 @@
         ownedCounts: starterOwned,
         placed: [
           { uid: 'p-init-desk', itemId: 'furn-desk-oak', x: 1, y: 1, flipX: false },
-          { uid: 'p-init-cup',  itemId: 'furn-cup-emerald', x: 3, y: 1, flipX: false },
           { uid: 'p-init-cab',  itemId: 'furn-curio-cabinet', x: 1, y: 3, flipX: false }
         ],
         keepsakes: [
           {
             id: 'ks-bracelet',
-            title: '绿檀紫光檀南红手串（酒红线）',
+            title: '绿檀南红手串',
             date: '2026-10-26',
-            story: '木火通明，稳心抗内耗。每当高数或分录卡壳时摩挲两圈，心神便重新落回笔尖。'
+            story: '木火通明，稳心抗内耗。每当高数或分录卡壳时轻轻盘捻，心神便重新落回笔尖。'
           }
         ]
       },
@@ -327,20 +728,13 @@
       },
       hajimi: {
         baseIntimacy: 10,
-        lastLine: '喵呜～欢迎来到绿老头冒险学园！今天也极其稳健喵！',
+        lastLine: '喵呜～欢迎回到此间纪元！今天也稳步前行喵！',
+        customSprites: {},
         chatLogs: []
       },
       blindBox: {
         usedDraws: 0,
-        drawHistory: [],
-        restCoupons: [
-          {
-            id: 'coupon-init',
-            text: '心安理得放空半日 · 零消费免罪休息券',
-            used: false,
-            createdAt: '2026-10-26'
-          }
-        ]
+        drawHistory: []
       },
       txLedger: {},
       txOrder: []
@@ -352,8 +746,14 @@
     if (!raw || typeof raw !== 'object') return def;
     const s = { ...def, ...raw };
     s.settings = { ...def.settings, ...(raw.settings || {}) };
+    if (typeof raw.settings?.soundEnabled !== 'boolean') {
+      s.settings.soundEnabled = true;
+    }
     s.settings.noiseVolumes = { ...def.settings.noiseVolumes, ...(raw.settings?.noiseVolumes || {}) };
     s.artifactNames = { ...def.artifactNames, ...(raw.artifactNames || {}) };
+    if (s.artifactNames.wrist === '绿檀紫光檀南红手串（酒红线）') s.artifactNames.wrist = '绿檀南红手串';
+    if (s.artifactNames.weapon === '顺手主力战笔') s.artifactNames.weapon = '百乐 S20 红木笔';
+    if (!['wrist', 'phone', 'weapon'].includes(s.activeArtifactSlot)) s.activeArtifactSlot = 'weapon';
     s.dailyMonsters = (raw.dailyMonsters && typeof raw.dailyMonsters === 'object') ? { ...raw.dailyMonsters } : {};
     s.wrongMonsters = Array.isArray(raw.wrongMonsters) ? raw.wrongMonsters : [];
     s.customBosses = Array.isArray(raw.customBosses) ? raw.customBosses : [];
@@ -361,6 +761,15 @@
     s.cet4Scores = { ...def.cet4Scores, ...(raw.cet4Scores || {}) };
     s.transferTargets = { ...def.transferTargets, ...(raw.transferTargets || {}) };
     s.transferMockOverrides = { ...def.transferMockOverrides, ...(raw.transferMockOverrides || {}) };
+    const defaultAccs = (DATA.TAVERN_ACCOUNTS_DEFAULT || []).map(a => ({ ...a }));
+    if (Array.isArray(raw.tavernAccounts) && raw.tavernAccounts.length) {
+      s.tavernAccounts = defaultAccs.map((da, idx) => {
+        const found = raw.tavernAccounts.find(x => x && x.id === da.id) || raw.tavernAccounts[idx];
+        return { id: da.id, name: String(found?.name || da.name).trim() || da.name };
+      });
+    } else {
+      s.tavernAccounts = defaultAccs;
+    }
     s.customSideQuests = Array.isArray(raw.customSideQuests) ? raw.customSideQuests : [];
     s.house = {
       ...def.house,
@@ -369,22 +778,24 @@
       unlockedFloors: Array.isArray(raw.house?.unlockedFloors) ? [...new Set(['floor-oak', ...raw.house.unlockedFloors])] : ['floor-oak'],
       ownedCounts: { ...def.house.ownedCounts, ...(raw.house?.ownedCounts || {}) },
       placed: Array.isArray(raw.house?.placed) ? raw.house.placed : def.house.placed,
-      keepsakes: Array.isArray(raw.house?.keepsakes) ? raw.house.keepsakes : def.house.keepsakes
+      keepsakes: Array.isArray(raw.house?.keepsakes) ? raw.house.keepsakes.map(ks => (ks && ks.id === 'ks-bracelet' && ks.title === '绿檀紫光檀南红手串（酒红线）' ? { ...ks, title: '绿檀南红手串' } : ks)) : def.house.keepsakes
     };
     s.weather = {
       current: raw.weather?.current || 'sunny',
       unlocked: Array.isArray(raw.weather?.unlocked) ? [...new Set(['sunny', 'drizzle', 'storm', 'snow', ...raw.weather.unlocked])] : def.weather.unlocked
     };
+    const rawLastLine = String(raw.hajimi?.lastLine || '');
     s.hajimi = {
       ...def.hajimi,
       ...(raw.hajimi || {}),
+      lastLine: (!rawLastLine || /绿老头|冒险学园|哈基米/.test(rawLastLine)) ? def.hajimi.lastLine : rawLastLine,
+      customSprites: (raw.hajimi?.customSprites && typeof raw.hajimi.customSprites === 'object') ? { ...raw.hajimi.customSprites } : {},
       chatLogs: Array.isArray(raw.hajimi?.chatLogs) ? raw.hajimi.chatLogs : []
     };
     s.blindBox = {
       ...def.blindBox,
       ...(raw.blindBox || {}),
-      drawHistory: Array.isArray(raw.blindBox?.drawHistory) ? raw.blindBox.drawHistory : [],
-      restCoupons: Array.isArray(raw.blindBox?.restCoupons) ? raw.blindBox.restCoupons : def.blindBox.restCoupons
+      drawHistory: Array.isArray(raw.blindBox?.drawHistory) ? raw.blindBox.drawHistory : []
     };
     s.txLedger = (raw.txLedger && typeof raw.txLedger === 'object') ? { ...raw.txLedger } : {};
     s.txOrder = Array.isArray(raw.txOrder) ? [...raw.txOrder] : Object.keys(s.txLedger);
@@ -409,9 +820,12 @@
       curExp: exp,
       nextNeed,
       pct: Math.min(100, Math.round((exp / Math.max(1, nextNeed)) * 100)),
+      tier: titleObj.tier || 1,
+      titleId: titleObj.id,
       title: titleObj.title,
       stage: titleObj.stage,
       weaponName: titleObj.weaponName,
+      outfitNote: titleObj.outfitNote || titleObj.desc,
       titleDesc: titleObj.desc
     };
   }
@@ -423,6 +837,10 @@
   const ui = {
     activeModal: '',     // '' | 'focus' | 'train' | 'dungeon' | 'bag' | 'tavern' | 'hajimi' | 'weather' | 'keepsake' | 'shop' | 'house'
     modalSubTab: '',     // 各弹窗内部子页签
+    previewTier: 0,      // 称号图鉴当前预览阶数（0 = 自动跟随当前等级阶）
+    heroPoseIdx: 0,      // 小屋主角当前姿态索引：0 窗边看雨 / 1 桌前研读 / 2 炉边小憩
+    heroPoseBubbleTimer: null,
+    showHeroPoseBubble: false,
     unitDrawer: '',      // '' | 'math' | 'finance'
     decorating: false,
     selectedShopCat: 'all',
@@ -430,12 +848,25 @@
     selectedPlacedUid: '',
     movingPlacedUid: '',
     hajimiMoodOverride: '',
+    hajimiMoodTimer: null,
+    hajimiParticleKind: '', // '' | 'hearts' | 'stars'
     pendingAiEval: null,
     aiEvalBusy: false,
     customBossFormOpen: false,
     pendingFxText: '',
     pendingFxLevelUp: false
   };
+
+  function triggerTransientMood(mood, durationMs, particleKind = '') {
+    clearTimeout(ui.hajimiMoodTimer);
+    ui.hajimiMoodOverride = mood;
+    ui.hajimiParticleKind = particleKind;
+    ui.hajimiMoodTimer = setTimeout(() => {
+      ui.hajimiMoodOverride = '';
+      ui.hajimiParticleKind = '';
+      render();
+    }, durationMs);
+  }
 
   function openSubModal(name, subTab = '') {
     ui.activeModal = name;
@@ -445,6 +876,7 @@
       const defaults = { train: 'subjects', dungeon: 'daily', bag: 'artifacts', hajimi: 'eval', keepsake: 'trophies' };
       ui.modalSubTab = defaults[name] || '';
     }
+    if (name === 'bag') ui.previewTier = 0;
     if (name) ui.decorating = false;
     render();
   }
@@ -480,11 +912,23 @@
   }
 
   function resolveHajimiMood() {
+    if (ui.hajimiMoodOverride && ['idle', 'focus', 'happy', 'cheer'].includes(ui.hajimiMoodOverride)) {
+      return ui.hajimiMoodOverride;
+    }
     const activeTimer = host?.getLS()?.studyTimer?.active;
-    if (activeTimer) return 'focus';
-    if (ui.hajimiMoodOverride) return ui.hajimiMoodOverride;
-    if (isSaturday()) return 'saturday';
+    const w = state.weather?.current;
+    if (activeTimer || w === 'drizzle' || w === 'storm') return 'focus';
     return 'idle';
+  }
+
+  function renderJiqimaoVisual(mood = 'idle', extraCls = '') {
+    const src = JiqimaoSprites.getSrc(mood);
+    const label = DATA.HAJIMI_MOOD_META?.[mood]?.label || '极其猫';
+    if (src) {
+      return `<div class="rpg-jiqimao-wrap ${extraCls}" data-mood="${esc(mood)}"><div class="rpg-jiqimao-shadow"></div><img class="rpg-jiqimao-img" src="${src}" alt="极其猫 · ${esc(label)}" draggable="false"></div>`;
+    }
+    const fallbackMood = mood === 'cheer' ? 'victory' : mood === 'happy' ? 'saturday' : mood;
+    return `<div class="rpg-jiqimao-wrap is-svg-fallback ${extraCls}" data-mood="${esc(mood)}">${DATA.renderHajimiSvg(fallbackMood)}</div>`;
   }
 
   /* ===== 0.8s 轻量多巴胺金光扫卡 + 飘字（受极简护眼全局开关严格控制） ===== */
@@ -569,16 +1013,24 @@
     if (!silentSave) {
       const nextLvInfo = getDerived().lvInfo;
       if (prevLv > 0 && nextLvInfo.level > prevLv) {
-        ui.hajimiMoodOverride = 'victory';
-        state.hajimi.lastLine = `哇塞晋升 Lv.${nextLvInfo.level}「${nextLvInfo.title}」啦！今天也极其稳健喵🎉！`;
+        triggerTransientMood('cheer', 3200, 'stars');
+        state.hajimi.lastLine = `晋升 Lv.${nextLvInfo.level}「${nextLvInfo.title}」啦！今天也稳步前行喵🎉！`;
         queueDopamineFx(`✨ 晋升 Lv.${nextLvInfo.level} · ${nextLvInfo.title}！`, true);
-      } else if (tx.deltas.exp > 0 || tx.deltas.coins > 0) {
+        Sfx.playLevelUp();
+      } else if (tx.deltas.exp > 0 || tx.deltas.coins > 0 || tx.deltas.fish > 0) {
         const parts = [];
         if (tx.deltas.exp > 0) parts.push(`+${tx.deltas.exp} EXP`);
         if (tx.deltas.coins > 0) parts.push(`+${tx.deltas.coins} 喵币`);
         if (tx.deltas.fish > 0) parts.push(`+${tx.deltas.fish} 🐟`);
-        if (parts.length && ['focus', 'daily_monster', 'wrong_monster', 'term_slay', 'boss_clear', 'ai_eval', 'fitness'].includes(tx.type)) {
-          queueDopamineFx(`✨ ${parts.join('  ')}`, false);
+        if (['focus', 'daily_monster', 'wrong_monster', 'term_slay', 'boss_clear', 'ai_eval', 'fitness'].includes(tx.type)) {
+          if (parts.length) queueDopamineFx(`✨ ${parts.join('  ')}`, false);
+          triggerTransientMood('cheer', 3200, 'stars');
+          Sfx.playSettle();
+          if (tx.deltas.coins > 0 || tx.deltas.fish > 0) Sfx.playCoin(0.14);
+        } else if (tx.deltas.coins > 0 || tx.deltas.fish > 0) {
+          Sfx.playCoin();
+        } else {
+          Sfx.playClick();
         }
       }
       saveState();
@@ -914,13 +1366,6 @@
     render();
   }
 
-  function recordWaterCup() {
-    recordTx({ txId: `water:${uid()}`, type: 'water', label: `${state.artifactNames.cup || '墨绿铜章玻璃杯'} · 喝水续蓝 +1 杯`, subject: '综合', deltas: { exp: 4, coins: 2, water: 1 } });
-    queueDopamineFx('💧 墨绿玻璃杯续蓝 +1 杯 · +4 EXP');
-    if (host) host.toast('💧 墨绿铜章玻璃杯续蓝 +1 杯！（+4 EXP +2 喵币）', true);
-    render();
-  }
-
   function localEvaluateReport(text, minutesHint) {
     const raw = String(text || '').trim();
     let subject = '综合';
@@ -943,12 +1388,12 @@
     const fish = estMin >= 45 ? 2 : 1;
     const damage = clamp(Math.round(estMin * 1.1 + 10), 15, 100);
     const comments = {
-      '高数': '草稿纸沙沙响，高数难题也被你盘出毛茸茸的突破口啦喵🐾！',
-      '财经': '借贷平平稳稳，你的审计护盾又厚实了一大截喵✨！',
-      '英语': '语感敏捷蹭蹭涨，四级高分塔正在向你眨眼睛喵🐟！',
-      '健身': '身体倍儿棒，绿老头和哈基米一起给你举小鱼干欢呼喵💪！',
-      '期末': '期末小怪瑟瑟发抖，稳扎稳打全科拿下喵🌟！',
-      '综合': '今天也极其稳健喵！哈基米给你盖上小红花🐾！'
+      '高数': '草稿纸沙沙响，高数难题也被你拆出清晰思路啦喵🐾！',
+      '财经': '借贷平平稳稳，你的审计护盾又厚实了一截喵✨！',
+      '英语': '语感节律稳步提升，四级高分塔正在向你招手喵🐟！',
+      '健身': '体魄更加扎实，小猫举起小鱼干为你喝彩喵💪！',
+      '期末': '期末科目稳扎稳打，全线推进极其从容喵🌟！',
+      '综合': '今天也稳步前行喵！小猫为你盖上小红花🐾！'
     };
     return { id: uid(), mode: 'local', rawReport: raw, estMinutes: estMin, subject, exp, coins, fish, damage, comment: comments[subject] || comments['综合'] };
   }
@@ -965,7 +1410,7 @@
     ui.aiEvalBusy = true;
     render();
     try {
-      const sys = '你是陪伴专转本备考的小猫哈基米。根据用户学习汇报评定奖励，只输出紧凑单行JSON，禁Markdown代码块：{"subject":"高数|财经|英语|健身|期末|综合","exp":15到120整数,"coins":8到60整数,"fish":0到3整数,"damage":15到100整数,"comment":"30字内活泼可爱猫猫点评"}';
+      const sys = '你是陪伴专转本备考的小屋小猫。根据用户学习汇报评定奖励，只输出紧凑单行JSON，禁Markdown代码块：{"subject":"高数|财经|英语|健身|期末|综合","exp":15到120整数,"coins":8到60整数,"fish":0到3整数,"damage":15到100整数,"comment":"30字内温暖雅致小猫点评"}';
       const usr = minutesHint ? `${clean}（约${minutesHint}分钟）` : clean;
       const reply = await host.callAI(sys, usr, { temperature: 0.3 });
       const jsonMatch = String(reply).match(/\{[\s\S]*\}/);
@@ -977,7 +1422,7 @@
         subject: validSubjects.includes(parsed.subject) ? parsed.subject : '综合',
         exp: clamp(Math.round(parsed.exp), 10, 120), coins: clamp(Math.round(parsed.coins), 5, 60),
         fish: clamp(Math.round(parsed.fish), 0, 3), damage: clamp(Math.round(parsed.damage), 10, 100),
-        comment: String(parsed.comment || '哈基米认真听完啦，今天超棒喵🐾！').slice(0, 42)
+        comment: String(parsed.comment || '小猫认真听完啦，今天非常稳健喵🐾！').slice(0, 42)
       };
     } catch {
       const fallback = localEvaluateReport(clean, minutesHint);
@@ -995,7 +1440,7 @@
     if (!ev) return;
     const subj = ev.subject;
     const res = recordTx({
-      txId: `ai-eval:${ev.id}`, type: 'ai_eval', label: `哈基米评经验（${subj}）· ${ev.rawReport.slice(0, 22)}`, subject: subj,
+      txId: `ai-eval:${ev.id}`, type: 'ai_eval', label: `小猫评经验（${subj}）· ${ev.rawReport.slice(0, 22)}`, subject: subj,
       deltas: {
         exp: ev.exp, coins: ev.coins, fish: ev.fish, enMinutes: subj === '英语' ? ev.estMinutes : 0,
         atk: subj === '高数' ? 1 : 0, def: subj === '财经' ? 1 : 0, spd: subj === '英语' ? 1 : 0, maxHp: subj === '健身' ? 1 : 0,
@@ -1010,33 +1455,49 @@
       state.hajimi.chatLogs = state.hajimi.chatLogs.slice(0, 50);
       ui.pendingAiEval = null;
       saveState();
-      if (host) { host.refreshHostViews(); host.toast(`🐾 已开心收下哈基米评定的 +${ev.exp} EXP！`, true); }
+      if (host) { host.refreshHostViews(); host.toast(`🐾 已收下小猫评定的 +${ev.exp} EXP！`, true); }
       render();
     }
   }
 
   function drawBlindBox() {
     const derived = getDerived();
-    if (derived.availableBlindDraws <= 0) { host?.toast('暂无盲盒次数：完成 45 分钟深潜专注或连续 3 天打卡即可获赠！'); return; }
+    if (derived.availableBlindDraws <= 0) {
+      Sfx.playSoftBack();
+      host?.toast('暂无盲盒次数：完成 45 分钟深潜专注或连续 3 天打卡即可获赠！');
+      return;
+    }
     const candidates = DATA.BLIND_BOX_POOL.filter(entry => {
       if (entry.kind === 'weather') return !state.weather.unlocked.includes(entry.targetId);
       if (entry.kind === 'furniture') return !(state.house.ownedCounts[entry.targetId] > 0);
-      return true;
+      return entry.kind === 'currency';
     });
-    const prize = candidates[Math.floor(Math.random() * candidates.length)] || DATA.BLIND_BOX_POOL[DATA.BLIND_BOX_POOL.length - 1];
+    const fallbackPool = DATA.BLIND_BOX_POOL.filter(entry => entry.kind === 'currency');
+    const pool = candidates.length ? candidates : fallbackPool;
+    const prize = pool[Math.floor(Math.random() * pool.length)] || fallbackPool[0];
     state.blindBox.usedDraws = Number(state.blindBox.usedDraws || 0) + 1;
+
     if (prize.kind === 'weather') {
       if (!state.weather.unlocked.includes(prize.targetId)) state.weather.unlocked.push(prize.targetId);
       state.weather.current = prize.targetId;
     } else if (prize.kind === 'furniture') {
       state.house.ownedCounts[prize.targetId] = (state.house.ownedCounts[prize.targetId] || 0) + 1;
-    } else {
-      state.blindBox.restCoupons.unshift({ id: 'coupon-' + uid(), text: '心安理得休息券（点击可改写你想做的零消费小事）', used: false, createdAt: todayKey() });
+    } else if (prize.kind === 'currency') {
+      recordTx({
+        txId: `blindbox:reward:${uid()}`,
+        type: 'blindbox_reward',
+        label: `灵感盲盒 · ${prize.title}`,
+        subject: '盲盒',
+        deltas: { coins: Number(prize.coins) || 0, fish: Number(prize.fish) || 0 }
+      }, true);
     }
+
     state.blindBox.drawHistory.unshift({ id: uid(), title: prize.title, at: new Date().toISOString() });
+    state.blindBox.drawHistory = state.blindBox.drawHistory.slice(0, 30);
     ui.hajimiMoodOverride = 'victory';
-    state.hajimi.lastLine = `欧气爆棚喵！盲盒开出「${prize.title}」，赢麻了喵🎁！`;
+    state.hajimi.lastLine = `欧气满满喵！盲盒开出「${prize.title}」🎁！`;
     queueDopamineFx(`🎁 盲盒开出：${prize.title}！`, true);
+    Sfx.playLevelUp();
     saveState();
     host?.toast(`🎉 盲盒开出：${prize.title}！`, true);
     render();
@@ -1077,6 +1538,7 @@
     if (!root) return;
 
     ensureTodayDailyMonster(true);
+    JiqimaoSprites.ensureLoaded(state.hajimi?.customSprites, () => render());
     root.setAttribute('data-rpg-eyecare', state.settings.eyeCareMode ? 'on' : 'off');
     if (typeof document !== 'undefined' && document.body?.classList) {
       document.body.classList.toggle('rpg-eyecare-active', !!state.settings.eyeCareMode);
@@ -1089,27 +1551,39 @@
     const activeTimer = host?.getLS()?.studyTimer?.active || null;
     const isCottage = state.settings.activeScene === 'cottage';
 
-    // 1. 顶部极简透明单行 HUD
+    // 1. 顶部极简透明单行 HUD（高对比度 HP/EXP 双轨进度条 + 数值显示）
     const tier = getHouseTierObj();
+    const soundOn = state.settings.soundEnabled !== false;
+    const hpPct = safePct(derived.hp, derived.maxHp, 4);
+    const expPct = safePct(derived.lvInfo.curExp, derived.lvInfo.nextNeed, 4);
+    const hasShield = derived.shieldToday > 0;
     const topHudHtml = `
-      <header class="rpg-top-hud" aria-label="游戏状态栏">
-        <div class="rpg-hud-hero-pill" data-rpg-act="open-modal" data-modal="bag" data-subtab="artifacts" title="查看主角属性、法器与 12 阶称号">
-          <div class="rpg-hud-mini-ava">${DATA.renderHeroSvg(derived.lvInfo.stage)}</div>
+      <header class="rpg-top-hud" aria-label="此间纪元状态栏">
+        <div class="rpg-hud-hero-pill" data-rpg-act="open-modal" data-modal="bag" data-subtab="titles" title="查看 12 阶称号图鉴与建模预览台">
+          <div class="rpg-hud-mini-ava">${DATA.renderHeroSvg(derived.lvInfo.tier, { avatarOnly: true })}</div>
           <div class="rpg-hud-hero-meta">
-            <div class="rpg-hud-lv-line">${isCottage ? `🏡 ${esc(tier.name.replace(/^Lv\d\s*/, ''))}` : `Lv.${derived.lvInfo.level} ${esc(derived.lvInfo.title)}`}</div>
+            <div class="rpg-hud-lv-line">${isCottage ? `🏡 小屋 · ${esc(tier.name.replace(/^Lv\d\s*/, ''))}` : `Lv.${derived.lvInfo.level} ${esc(derived.lvInfo.title)}`}</div>
             <div class="rpg-hud-micro-bars">
-              <span class="rpg-micro-bar hp" title="正向生命 ${derived.hp}/${derived.maxHp}"><i style="width:100%"></i></span>
-              <span class="rpg-micro-bar exp" title="成长经验 ${derived.lvInfo.pct}%"><i style="width:${derived.lvInfo.pct}%"></i></span>
+              <div class="rpg-hud-bar-item" title="正向生命 ${derived.hp}/${derived.maxHp}${hasShield ? `（含护盾 +${derived.shieldToday}）` : ''}">
+                <span class="rpg-micro-bar hp ${hasShield ? 'has-shield' : ''}"><i style="width:${hpPct}%"></i></span>
+                <span class="rpg-hud-bar-num">HP ${derived.hp}/${derived.maxHp}</span>
+              </div>
+              <div class="rpg-hud-bar-item" title="成长经验 ${derived.lvInfo.curExp}/${derived.lvInfo.nextNeed} (${derived.lvInfo.pct}%)">
+                <span class="rpg-micro-bar exp"><i style="width:${expPct}%"></i></span>
+                <span class="rpg-hud-bar-num">EXP ${derived.lvInfo.curExp}/${derived.lvInfo.nextNeed}</span>
+              </div>
             </div>
           </div>
         </div>
+        ${!activeTimer ? `<div class="rpg-hud-scene-title" aria-hidden="true">${isCottage ? '小屋' : '此间纪元'}</div>` : ''}
         <div class="rpg-hud-right-group">
-          <span class="rpg-hud-res" title="买房装修喵币">🪙 ${derived.coins}</span>
-          <span class="rpg-hud-res" title="哈基米小鱼干">🐟 ${derived.fish}</span>
+          <span class="rpg-hud-res" title="小屋装潢喵币">🪙 ${derived.coins}</span>
+          <span class="rpg-hud-res" title="小猫小鱼干">🐟 ${derived.fish}</span>
           ${derived.availableBlindDraws > 0 ? `<button type="button" class="rpg-hud-btn" data-rpg-act="open-modal" data-modal="bag" data-subtab="blindbox" title="有可开启的灵感盲盒">🎁 ${derived.availableBlindDraws}</button>` : ''}
-          <button type="button" class="rpg-hud-btn ${state.settings.eyeCareMode ? 'is-on' : ''}" data-rpg-act="toggle-eyecare" title="护眼静音：关闭所有动画与白噪音">${state.settings.eyeCareMode ? '🔇' : '🌿'}<span class="hide-xs">${state.settings.eyeCareMode ? '护眼已开' : '护眼静音'}</span></button>
-          <button type="button" class="rpg-hud-btn" data-rpg-act="switch-classic" title="切回原版极简列表模式">📋<span class="hide-xs">极简列表</span></button>
-          <button type="button" class="rpg-hud-btn close-x" data-rpg-act="close-modal" aria-label="关闭学习中心">✕</button>
+          <button type="button" class="rpg-hud-btn ${soundOn ? 'is-sound-on' : 'is-muted'}" data-rpg-act="toggle-sound" title="${soundOn ? '点击静音（关闭交互音效与小屋白噪音）' : '点击开启交互音效与小屋白噪音'}">${soundOn ? '🔊' : '🔇'}<span class="hide-xs">${soundOn ? '音效开' : '静音'}</span></button>
+          <button type="button" class="rpg-hud-btn icon-mini ${state.settings.eyeCareMode ? 'is-on' : ''}" data-rpg-act="toggle-motion" title="${state.settings.eyeCareMode ? '静态模式已开：点击恢复界面微动效' : '关闭界面微动效'}">${state.settings.eyeCareMode ? '⏸' : '✨'}</button>
+          <button type="button" class="rpg-hud-btn" data-rpg-act="switch-classic" title="切回极简列表模式">📋<span class="hide-xs">极简列表</span></button>
+          <button type="button" class="rpg-hud-btn close-x" data-rpg-act="close-modal" aria-label="关闭此间纪元">✕</button>
         </div>
       </header>`;
 
@@ -1124,7 +1598,7 @@
         <button class="btn sm ghost" type="button" data-rpg-act="cancel-focus" title="放弃本轮（零惩罚）">✕</button>
       </div>` : '';
 
-    // 3. 主舞台：冒险原野 OR 绿老头小屋
+    // 3. 主舞台：此间纪元原野 OR 小屋
     const stageHtml = isCottage
       ? renderCottageStage(derived)
       : renderFieldStage(derived, curTarget, activeTimer);
@@ -1135,9 +1609,17 @@
     root.innerHTML = `<div class="rpg-game-viewport">${topHudHtml}${liveFocusFloatHtml}${stageHtml}${modalHtml}</div>`;
     updateLiveFocusClockDom();
     flushDopamineFx();
+    if (isCottage && !ui.decorating && !state.settings.eyeCareMode) {
+      JiqimaoSprites.scheduleBlinkLoop(() => ({
+        active: state.settings.activeScene === 'cottage' && !ui.decorating && !state.settings.eyeCareMode,
+        mood: resolveHajimiMood()
+      }));
+    } else {
+      JiqimaoSprites.stopBlinkLoop();
+    }
   }
 
-  /* ===== 场景一：冒险原野全屏手绘舞台 ===== */
+  /* ===== 场景一：此间纪元全屏游戏舞台 ===== */
   function renderFieldStage(derived, curTarget, activeTimer) {
     const sat = isSaturday();
     const isTrinity = curTarget.id === 'boss-transfer-2029';
@@ -1152,9 +1634,9 @@
         <div class="rpg-trinity-track-wrap compact">
           <div class="rpg-gold-line" title="450 南审录取金线"><span class="rpg-gold-line-tag">✨ 450金线</span></div>
           <div class="rpg-trinity-track slim">
-            <div class="rpg-seg-math" style="width:${(tri.curMath / 500 * 100).toFixed(1)}%"></div>
-            <div class="rpg-seg-fin" style="width:${(tri.curFin / 500 * 100).toFixed(1)}%"></div>
-            <div class="rpg-seg-en" style="width:${(tri.curEn / 500 * 100).toFixed(1)}%"></div>
+            <div class="rpg-seg-math" style="width:${safePct(tri.curMath, 500, 1.5)}%"></div>
+            <div class="rpg-seg-fin" style="width:${safePct(tri.curFin, 500, 1.5)}%"></div>
+            <div class="rpg-seg-en" style="width:${safePct(tri.curEn, 500, 1.5)}%"></div>
           </div>
         </div>
       </div>` : `
@@ -1163,26 +1645,24 @@
           <span class="rpg-monster-plate-name">${esc(curTarget.name)}</span>
           <span>${curTarget.cleared ? '已通关 ✓' : `HP ${curTarget.remHp}/${curTarget.maxHp}`}</span>
         </div>
-        <div class="rpg-bar coral mt-4"><i style="width:${curTarget.cleared ? 0 : Math.round((curTarget.remHp / Math.max(1, curTarget.maxHp)) * 100)}%"></i></div>
+        <div class="rpg-bar coral mt-4"><i style="width:${curTarget.cleared ? 0 : safePct(curTarget.remHp, curTarget.maxHp, 4)}%"></i></div>
       </div>`;
 
     return `
-      <main class="rpg-field-stage" aria-label="冒险原野游戏舞台">
+      <main class="rpg-field-stage" aria-label="此间纪元主舞台">
         ${DATA.renderFieldBgSvg(sat)}
         ${sat && !activeTimer ? `<div class="rpg-sat-sky-badge">🌿 周六休整结界 · 休战放空（不刷日常怪）</div>` : ''}
 
         <div class="rpg-arena-actors">
-          <!-- 舞台左侧：简笔画绿老头主角 + 4 法器微缩光环 -->
+          <!-- 舞台左侧：二次元 Q 版主角 + 3 槽随身法器快捷环 -->
           <div class="rpg-hero-actor">
-            <button type="button" class="rpg-hero-figure-btn" data-rpg-act="open-modal" data-modal="bag" data-subtab="artifacts" title="点击查看绿老头法器与称号">
-              ${DATA.renderHeroCombatSvg(derived.lvInfo.stage, !!(activeTimer && activeTimer.phase === 'focus'))}
+            <button type="button" class="rpg-hero-figure-btn" data-rpg-act="open-modal" data-modal="bag" data-subtab="titles" title="点击打开 12 阶称号图鉴 · 建模预览台">
+              ${DATA.renderHeroCombatSvg(derived.lvInfo.tier, !!(activeTimer && activeTimer.phase === 'focus'))}
             </button>
-            <div class="rpg-artifact-orbit" aria-label="4件随身法器快捷环">
+            <div class="rpg-artifact-orbit" aria-label="3件随身法器快捷环">
               ${DATA.ARTIFACTS_DEFAULT.map(a => {
                 const nm = state.artifactNames[a.slot] || a.defaultName;
-                return a.interactive === 'water'
-                  ? `<button type="button" class="rpg-orbit-orb" data-rpg-act="drink-water" title="${esc(nm)}：点击顺手记喝水 +1 杯（今日已饮 ${derived.waterToday} 杯）">${a.svg}</button>`
-                  : `<button type="button" class="rpg-orbit-orb" data-rpg-act="orbit-artifact" data-slot="${a.slot}" title="${esc(nm)} · ${esc(a.passiveTitle)}">${a.svg}</button>`;
+                return `<button type="button" class="rpg-orbit-orb" data-rpg-act="orbit-artifact" data-slot="${a.slot}" title="${esc(nm)} · ${esc(a.passiveTitle)}">${a.svg}</button>`;
               }).join('')}
             </div>
           </div>
@@ -1198,20 +1678,20 @@
         </div>
 
         <!-- 画面边缘小巧「🍵 酒馆」气泡图标 -->
-        <button type="button" class="rpg-tavern-bubble" data-rpg-act="open-modal" data-modal="tavern" title="课余小酒馆 · 灵感支线（不影响500分主线）">🍵 酒馆</button>
+        <button type="button" class="rpg-tavern-bubble" data-rpg-act="open-modal" data-modal="tavern" title="小酒馆 · 贴图账号与秩序工坊">🍵 酒馆</button>
 
         <!-- 底部悬浮游戏功能栏 -->
-        <nav class="rpg-bottom-dock" aria-label="冒险主操作栏">
+        <nav class="rpg-bottom-dock" aria-label="此间纪元主操作栏">
           <button type="button" class="rpg-dock-btn primary" data-rpg-act="open-modal" data-modal="focus"><span class="dock-ico">⚔️</span><span>专注出击</span></button>
           <button type="button" class="rpg-dock-btn" data-rpg-act="open-modal" data-modal="train" data-subtab="subjects"><span class="dock-ico">📖</span><span>修炼打卡</span></button>
           <button type="button" class="rpg-dock-btn" data-rpg-act="open-modal" data-modal="dungeon" data-subtab="daily"><span class="dock-ico">🗺️</span><span>副本换怪</span></button>
-          <button type="button" class="rpg-dock-btn" data-rpg-act="open-modal" data-modal="bag" data-subtab="artifacts"><span class="dock-ico">🎒</span><span>背包法器</span></button>
-          <button type="button" class="rpg-dock-btn" data-rpg-act="go-scene" data-scene="cottage"><span class="dock-ico">🏠</span><span>回家</span></button>
+          <button type="button" class="rpg-dock-btn" data-rpg-act="open-modal" data-modal="bag" data-subtab="artifacts"><span class="dock-ico">🎒</span><span>法器图鉴</span></button>
+          <button type="button" class="rpg-dock-btn" data-rpg-act="go-scene" data-scene="cottage"><span class="dock-ico">🏠</span><span>小屋</span></button>
         </nav>
       </main>`;
   }
 
-  /* ===== 场景二：绿老头小屋全屏沉浸室内舞台 ===== */
+  /* ===== 场景二：小屋全屏沉浸室内舞台 ===== */
   function renderCottageStage(derived) {
     const tier = getHouseTierObj();
     const wall = DATA.WALLPAPER_STYLES.find(w => w.id === state.house.wallpaperId) || DATA.WALLPAPER_STYLES[0];
@@ -1278,7 +1758,7 @@
         </div>
       </div>` : `
       <nav class="rpg-bottom-dock" aria-label="小屋操作栏">
-        <button type="button" class="rpg-dock-btn primary" data-rpg-act="go-scene" data-scene="hall"><span class="dock-ico">⚔️</span><span>出门冒险</span></button>
+        <button type="button" class="rpg-dock-btn primary" data-rpg-act="go-scene" data-scene="hall"><span class="dock-ico">⚔️</span><span>此间纪元</span></button>
         <button type="button" class="rpg-dock-btn" data-rpg-act="toggle-decorate"><span class="dock-ico">🛋️</span><span>装修布置</span></button>
         <button type="button" class="rpg-dock-btn" data-rpg-act="open-modal" data-modal="shop"><span class="dock-ico">🛒</span><span>家具小铺</span></button>
         <button type="button" class="rpg-dock-btn" data-rpg-act="open-modal" data-modal="house"><span class="dock-ico">🏡</span><span>买房扩建</span></button>
@@ -1286,18 +1766,19 @@
       </nav>`;
 
     const hearthMiniSvg = `<svg viewBox="0 0 72 72" fill="none"><rect x="8" y="14" width="56" height="52" rx="3" fill="#C97D64" stroke="#18221D" stroke-width="2"/><rect x="4" y="9" width="64" height="7" rx="2" fill="#8C6747" stroke="#18221D" stroke-width="1.8"/><path d="M20 66 V38 C20 27 28 22 36 22 C44 22 52 27 52 38 V66 Z" fill="#231D1A" stroke="#18221D" stroke-width="1.8"/><path d="M36 33 C42 41 44 49 40 57 C37 61 32 61 30 56 C27 49 31 40 36 33 Z" fill="#E88435"/><path d="M36 42 C39 46 40 51 37 56 C35 58 33 57 32 54 C32 50 34 46 36 42 Z" fill="#F8D466"/></svg>`;
+    const isRainWeather = weather.id === 'drizzle' || weather.id === 'storm';
+    const poses = DATA.HERO_INDOOR_POSES || [{ id: 'window', label: '窗边看雨', bubble: '听着雨声，心绪也跟着澄明起来。' }];
+    const curPose = poses[ui.heroPoseIdx % poses.length] || poses[0];
+    const particleHtml = ui.hajimiParticleKind === 'hearts'
+      ? `<div class="rpg-jiqimao-particles is-hearts" aria-hidden="true"><span>💖</span><span>🩷</span><span>💗</span></div>`
+      : ui.hajimiParticleKind === 'stars'
+        ? `<div class="rpg-jiqimao-particles is-stars" aria-hidden="true"><span>✨</span><span>⭐</span><span>🌟</span></div>`
+        : '';
 
     return `
-      <main class="rpg-cottage-viewport arch-${tier.archStyle || 'loft'}" aria-label="绿老头小屋室内大场景">
-        <!-- 上半部：应用当前壁纸 + 拱形窗 + 荣誉墙 + 暖炉角 -->
+      <main class="rpg-cottage-viewport arch-${tier.archStyle || 'loft'} ${isRainWeather ? 'is-rain-ambience' : ''}" aria-label="小屋室内大场景">
+        <!-- 上半部：应用当前壁纸 + 左侧荣誉墙 + 中央巨型全景观雨落地窗 + 右侧壁炉暖角 -->
         <section class="rpg-cottage-wall-full ${wall.patternClass || 'wp-draft'}" style="background-color:${wall.bg}">
-          <div class="rpg-cottage-window-area rpg-scene-hotspot" data-rpg-act="open-modal" data-modal="weather" title="点击切换天气与离线白噪音">
-            <div class="rpg-window-frame ${tier.windowType || 'arch-single'}" style="background:${weather.skyBg}">
-              ${DATA.renderWeatherWindowSvg(weather.id, tier.tier)}
-            </div>
-            <span class="rpg-hotspot-label">${weather.icon} ${esc(weather.name.replace('（盲盒限定）', ''))}</span>
-          </div>
-
           <div class="rpg-wall-trophy-rack rpg-scene-hotspot" data-rpg-act="open-modal" data-modal="keepsake" data-subtab="trophies" title="点击查看荣誉徽章与手串纪念展示柜">
             <div class="rpg-wall-trophy-ledge">
               ${DATA.TROPHY_REGISTRY.map(tr => {
@@ -1309,25 +1790,46 @@
             <span class="rpg-hotspot-label">🛡️ 荣誉墙 & 纪念柜</span>
           </div>
 
+          <!-- 巨型全景落地观雨窗 + 暖木宽飘窗台 -->
+          <div class="rpg-cottage-window-area is-panoramic-hero rpg-scene-hotspot" data-rpg-act="open-modal" data-modal="weather" title="点击切换天气与离线白噪音">
+            <div class="rpg-window-frame is-giant ${tier.windowType || 'arch-single'}" style="background:${weather.skyBg}">
+              ${DATA.renderWeatherWindowSvg(weather.id, tier.tier)}
+            </div>
+            <div class="rpg-bay-sill" aria-hidden="true"></div>
+            <span class="rpg-hotspot-label">${weather.icon} ${esc(weather.name.replace('（盲盒限定）', ''))} · 点窗换天</span>
+          </div>
+
           <div class="rpg-wall-hearth-spot rpg-scene-hotspot" data-rpg-act="open-modal" data-modal="weather" title="点击打开壁炉白噪音混音器">
             ${hearthMiniSvg}
             <span class="rpg-hotspot-label">${WhiteNoise.isPlaying() ? '🔊 白噪音中' : '🔥 炉火音效'}</span>
           </div>
+          ${isRainWeather ? '<div class="rpg-window-rain-glow" aria-hidden="true"></div>' : ''}
+          <div class="rpg-hearth-warm-glow" aria-hidden="true"></div>
         </section>
 
-        <!-- 下半部：应用当前地板 + 自由家具层 + 活生生生活在房间里的哈基米 -->
+        <!-- 下半部：应用当前地板 + 避让大窗的家具网格 + 冷暖光影投射 -->
         <section class="rpg-cottage-floor-full ${floor.patternClass || 'fl-oak'} ${ui.decorating ? 'is-decorating-pad' : ''}" style="background-color:${floor.bg}">
+          ${isRainWeather ? '<div class="rpg-floor-rain-light" aria-hidden="true"></div>' : ''}
+          <div class="rpg-floor-hearth-light" aria-hidden="true"></div>
           <div class="rpg-room-grid ${ui.decorating ? 'is-decorating' : ''}" style="--house-cols:${tier.cols};--house-rows:${tier.rows}">
             ${cells.join('')}
             ${placedHtml}
           </div>
         </section>
 
-        <!-- 直接生活在房间里的简笔画哈基米（点击弹出 RPG NPC 对话弹窗） -->
+        <!-- 入住小屋的当前等级二次元 Q 版主角（默认在观雨窗旁，点击切换 3 种姿态与位置） -->
         ${!ui.decorating ? `
-          <div class="rpg-room-hajimi" data-rpg-act="open-modal" data-modal="hajimi" data-subtab="eval" title="点击与哈基米对话、喂小鱼干或请它评经验">
+          <div class="rpg-cottage-hero pose-${esc(curPose.id)}" data-rpg-act="cycle-hero-pose" title="点击切换姿态（窗边看雨 / 桌前研读 / 炉边小憩）">
+            ${ui.showHeroPoseBubble ? `<div class="rpg-hero-pose-bubble">${esc(curPose.label)} · ${esc(curPose.bubble)}</div>` : ''}
+            <div class="rpg-cottage-hero-shadow"></div>
+            ${DATA.renderHeroSvg(derived.lvInfo.tier)}
+            <span class="rpg-cottage-pose-tag">${esc(curPose.label)}</span>
+          </div>
+          <!-- 极其猫 4 态透明立绘 + 伪 Live2D 呼吸/眨眼/粒子 -->
+          <div class="rpg-room-hajimi" data-rpg-act="open-modal" data-modal="hajimi" data-subtab="eval" title="点击与极其猫互动、投喂小鱼干或自定义立绘">
+            ${particleHtml}
             <div class="rpg-hajimi-float-bubble">${esc(state.hajimi.lastLine)}</div>
-            ${DATA.renderHajimiSvg(hajimiMood)}
+            ${renderJiqimaoVisual(hajimiMood, 'is-stage')}
           </div>` : ''}
 
         ${bottomControlsHtml}
@@ -1504,7 +2006,7 @@
         const tk = todayKey(), sat = isSaturday();
         let dmHtml = '';
         if (sat) {
-          dmHtml = `<div class="rpg-card" style="background:var(--rpg-emerald-wash);border-color:var(--rpg-emerald)"><b>🌿 周六休整结界 · 安心放空</b><div class="small mt-4">法定全休日绝不刷新日常英语怪，放心去晒太阳或陪伴哈基米吧！</div></div>`;
+          dmHtml = `<div class="rpg-card" style="background:var(--rpg-emerald-wash);border-color:var(--rpg-emerald)"><b>🌿 周六休整结界 · 安心放空</b><div class="small mt-4">法定全休日绝不刷新日常英语怪，放心去晒太阳或到小屋歇息吧！</div></div>`;
         } else {
           const dm = state.dailyMonsters[tk];
           const preset = DATA.DAILY_ENGLISH_MONSTERS.find(x => x.id === dm?.presetId) || DATA.DAILY_ENGLISH_MONSTERS[0];
@@ -1563,10 +2065,12 @@
           </div>`;
       }
     } else if (m === 'bag') {
-      title = '🎒 背包法器 · 称号 / 盲盒 / 防刷流水';
+      title = '🎒 法器图鉴 · 12阶建模 / 盲盒 / 流水';
+      sizeCls = 'lg';
       const st = ui.modalSubTab || 'artifacts';
       tabsHtml = [
-        ['artifacts', '📿 法器 & 12阶称号'],
+        ['artifacts', '📿 随身法器 (3)'],
+        ['titles',    '🏅 称号图鉴 · 建模预览'],
         ['blindbox',  `🎁 灵感盲盒 (${derived.availableBlindDraws})`],
         ['ledger',    '↩ 撤销与流水账本']
       ].map(([k, lb]) => `<button type="button" class="btn sm ${st === k ? 'primary' : 'ghost'}" data-rpg-act="modal-subtab" data-subtab="${k}">${lb}</button>`).join('');
@@ -1575,41 +2079,145 @@
         const activeArt = DATA.ARTIFACTS_DEFAULT.find(a => a.slot === state.activeArtifactSlot) || DATA.ARTIFACTS_DEFAULT[0];
         const customNm = state.artifactNames[activeArt.slot] || activeArt.defaultName;
         bodyHtml = `
-          <div class="rpg-artifact-grid">
+          <div class="rpg-artifact-grid is-three">
             ${DATA.ARTIFACTS_DEFAULT.map(a => `<button type="button" class="rpg-artifact-slot ${state.activeArtifactSlot === a.slot ? 'active' : ''}" data-rpg-act="select-artifact" data-slot="${a.slot}"><span class="rpg-artifact-ico">${a.svg}</span><span class="rpg-artifact-info"><small>${esc(a.slotLabel)}</small><b>${esc(state.artifactNames[a.slot] || a.defaultName)}</b></span></button>`).join('')}
           </div>
           <div class="rpg-card mt-10">
             <div class="row-spread"><b>${esc(customNm)}</b><button class="btn sm ghost" type="button" data-rpg-act="rename-artifact" data-slot="${activeArt.slot}">自定义改名</button></div>
             <div class="small mt-4" style="color:var(--rpg-emerald);font-weight:600">被动：${esc(activeArt.passiveTitle)}</div>
             <div class="rpg-sub mt-4">${esc(activeArt.passiveDesc)}</div>
-            ${activeArt.interactive === 'water' ? `<div class="row-spread mt-8"><span class="small">今日已饮温水：<b>${derived.waterToday}</b> 杯</span><button class="btn sm primary" type="button" data-rpg-act="drink-water">💧 喝水续蓝 +1 杯</button></div>` : ''}
           </div>
-          <div class="rpg-card">
-            <div class="rpg-sec-head"><h4>🏅 12 阶传奇称号图鉴（当前 Lv.${derived.lvInfo.level} · ${esc(derived.lvInfo.title)}）</h4></div>
-            ${DATA.LEVEL_TITLES.map(t => `<div class="small py-4" style="opacity:${derived.lvInfo.level >= t.minLv ? '1' : '0.48'}">${derived.lvInfo.level >= t.minLv ? '✓' : '🔒'} <b>Lv.${t.minLv} ${esc(t.title)}</b> · ${esc(t.weaponName)}</div>`).join('')}
+          <div class="rpg-card mt-10">
+            <div class="row-spread" style="flex-wrap:wrap;gap:8px">
+              <b>📊 当前角色状态 · Lv.${derived.lvInfo.level} ${esc(derived.lvInfo.title)}</b>
+              <span class="rpg-sub">HP ${derived.hp}/${derived.maxHp}${derived.shieldToday ? ` (+${derived.shieldToday}护盾)` : ''} · EXP ${derived.lvInfo.curExp}/${derived.lvInfo.nextNeed}</span>
+            </div>
+            <div class="rpg-detail-bars mt-8">
+              <div class="rpg-detail-bar-row">
+                <span>HP 生命</span>
+                <div class="rpg-bar hp ${derived.shieldToday > 0 ? 'has-shield' : ''}"><i style="width:${safePct(derived.hp, derived.maxHp, 4)}%"></i></div>
+                <b>${derived.hp}/${derived.maxHp}</b>
+              </div>
+              <div class="rpg-detail-bar-row">
+                <span>EXP 经验</span>
+                <div class="rpg-bar gold"><i style="width:${safePct(derived.lvInfo.curExp, derived.lvInfo.nextNeed, 4)}%"></i></div>
+                <b>${derived.lvInfo.curExp}/${derived.lvInfo.nextNeed}</b>
+              </div>
+            </div>
+          </div>
+          <div class="rpg-card mt-10">
+            <div class="row-spread" style="flex-wrap:wrap;gap:8px">
+              <div>
+                <b>🏅 当前称号：Lv.${derived.lvInfo.level} · ${esc(derived.lvInfo.title)}</b>
+                <div class="rpg-sub mt-4">${esc(derived.lvInfo.outfitNote)}</div>
+              </div>
+              <button class="btn sm primary" type="button" data-rpg-act="modal-subtab" data-subtab="titles">✨ 打开 12 阶建模预览台</button>
+            </div>
+          </div>`;
+      } else if (st === 'titles') {
+        const previewTier = ui.previewTier || derived.lvInfo.tier;
+        const previewObj = DATA.LEVEL_TITLES.find(t => t.tier === previewTier) || DATA.LEVEL_TITLES[0];
+        const isEquipped = previewObj.tier === derived.lvInfo.tier;
+        const isUnlocked = derived.lvInfo.level >= previewObj.minLv;
+        const statusText = isEquipped ? '当前已装备' : (isUnlocked ? '已解锁 · 预览中' : `预览中 · Lv.${previewObj.minLv} 解锁`);
+        const stageThemeCls = previewObj.tier >= 12 ? 'is-divine-stage' : previewObj.tier >= 8 ? 'is-high-stage' : previewObj.tier >= 4 ? 'is-mid-stage' : '';
+        bodyHtml = `
+          <div class="rpg-title-gallery">
+            <div class="rpg-title-list" role="listbox" aria-label="12阶称号列表">
+              ${DATA.LEVEL_TITLES.map(t => {
+                const cur = t.tier === derived.lvInfo.tier;
+                const unl = derived.lvInfo.level >= t.minLv;
+                const sel = t.tier === previewObj.tier;
+                return `
+                  <button type="button" class="rpg-title-item ${sel ? 'is-selected' : ''} ${cur ? 'is-current' : ''} ${unl ? 'is-unlocked' : 'is-locked'} ${t.tier === 12 ? 'is-apex' : ''}" data-rpg-act="preview-title-tier" data-tier="${t.tier}" role="option" aria-selected="${sel ? 'true' : 'false'}">
+                    <span class="rpg-title-lv">Lv.${t.minLv}${t.tier === 12 ? '+' : ''}</span>
+                    <span class="rpg-title-name">${esc(t.title)}</span>
+                    <span class="rpg-title-state">${cur ? '已装备' : (unl ? '✓' : '🔒')}</span>
+                  </button>`;
+              }).join('')}
+            </div>
+            <div class="rpg-model-showcase ${stageThemeCls}">
+              <div class="rpg-showcase-head">
+                <span class="rpg-chip ${previewObj.tier === 12 ? 'gold' : 'emerald'}">第 ${previewObj.tier} 阶 · Lv.${previewObj.minLv}${previewObj.tier === 12 ? '+' : ''}</span>
+                <span class="rpg-showcase-badge ${isEquipped ? 'is-equipped' : 'is-preview'}">${esc(statusText)}</span>
+              </div>
+              <div class="rpg-showcase-stage">
+                ${DATA.renderHeroSvg(previewObj.tier)}
+              </div>
+              <div class="rpg-showcase-info">
+                <h4 class="rpg-showcase-title">${esc(previewObj.title)}</h4>
+                <div class="rpg-showcase-weapon">${esc(previewObj.weaponName)}</div>
+                <p class="rpg-showcase-note">${esc(previewObj.outfitNote)}</p>
+                <p class="rpg-showcase-quote">「${esc(previewObj.desc)}」</p>
+              </div>
+            </div>
           </div>`;
       } else if (st === 'blindbox') {
         bodyHtml = `
           <div class="rpg-card">
             <div class="row-spread"><b>🎁 灵感盲盒池</b><span class="rpg-chip gold">可抽 ${derived.availableBlindDraws} 次</span></div>
-            <div class="rpg-sub mt-4">每完成 1 次 45 分钟深潜专注，或连续 3 天有学习/健身记录，自动获赠 1 次抽奖！可抽星河夜、萤火虫夏夜、稀有摆件与免罪休息券。</div>
+            <div class="rpg-sub mt-4">每完成 1 次 45 分钟深潜专注，或连续 3 天有学习/健身记录，自动获赠 1 次开启机会！奖池涵盖限定窗外天气、稀有小屋家具、大量喵币与精选小鱼干。</div>
             <button class="btn sm primary mt-10" type="button" data-rpg-act="draw-blindbox">🎁 开启灵感盲盒 (-1次)</button>
           </div>
           <div class="rpg-card">
-            <div class="rpg-sec-head"><h4>🎫 零消费免罪休息券（支持自定义改写文案）</h4></div>
-            ${state.blindBox.restCoupons.map(cp => `<div class="rpg-tx-row"><span style="${cp.used ? 'text-decoration:line-through;opacity:0.55' : ''}">🎫 ${esc(cp.text)}</span><div class="flex-gap-sm"><button class="btn sm ghost" type="button" data-rpg-act="edit-coupon" data-cp-id="${esc(cp.id)}">改文案</button><button class="btn sm soft" type="button" data-rpg-act="toggle-coupon" data-cp-id="${esc(cp.id)}">${cp.used ? '恢复' : '使用'}</button></div></div>`).join('')}
-          </div>`;
+            <div class="rpg-sec-head"><h4>✨ 盲盒奖池一览</h4></div>
+            <div class="rpg-pool-grid">
+              ${DATA.BLIND_BOX_POOL.map(p => {
+                const owned = p.kind === 'weather'
+                  ? state.weather.unlocked.includes(p.targetId)
+                  : p.kind === 'furniture'
+                    ? (state.house.ownedCounts[p.targetId] > 0)
+                    : false;
+                return `<div class="rpg-pool-item ${owned ? 'is-owned' : ''}"><b>${esc(p.title)}</b><span class="rpg-sub">${owned ? '已收录 ✓' : (p.kind === 'currency' ? '常驻丰厚奖励' : '稀有掉落')}</span></div>`;
+              }).join('')}
+            </div>
+          </div>
+          ${state.blindBox.drawHistory.length ? `
+            <div class="rpg-card">
+              <div class="rpg-sec-head"><h4>📜 近期开启记录</h4></div>
+              ${state.blindBox.drawHistory.slice(0, 8).map(h => `<div class="rpg-tx-row"><b>🎁 ${esc(h.title)}</b><span class="rpg-sub">${esc(String(h.at || '').slice(0, 10))}</span></div>`).join('')}
+            </div>` : ''}`;
       } else {
         const recentTxs = state.txOrder.map(id => state.txLedger[id]).filter(tx => tx && !tx.revoked).slice(0, 15);
         bodyHtml = `<div class="rpg-card"><div class="rpg-sec-head"><h4>📜 最近结算流水（防重复发奖 · 精准回滚）</h4></div>${recentTxs.length ? recentTxs.map(tx => `<div class="rpg-tx-row"><div><b>${esc(tx.label)}</b><span class="rpg-sub"> · ${tx.deltas.exp ? (tx.deltas.exp > 0 ? '+' : '') + tx.deltas.exp + ' EXP ' : ''}${tx.deltas.coins ? (tx.deltas.coins > 0 ? '+' : '') + tx.deltas.coins + ' 喵币 ' : ''}${tx.deltas.fish ? (tx.deltas.fish > 0 ? '+' : '') + tx.deltas.fish + ' 鱼干' : ''}</span></div><button class="btn sm danger" type="button" data-rpg-act="undo-tx" data-tx-id="${esc(tx.txId)}">↩ 撤销</button></div>`).join('') : '<div class="rpg-sub">暂无流水记录。</div>'}</div>`;
       }
     } else if (m === 'tavern') {
-      title = '🍵 课余小酒馆 · 灵感支线';
+      title = '🍵 小酒馆';
       sizeCls = 'sm';
-      const allTavern = [...DATA.TAVERN_SIDE_QUESTS_DEFAULT, ...state.customSideQuests.map(q => ({ id: q.id, title: q.title, desc: '自定义灵感支线', custom: true, actions: [{ id: 'do', label: '打卡领喵币', coins: q.coins || 20, fish: q.fish || 0, grit: q.grit || 0 }] }))];
-      bodyHtml = `<div class="rpg-sub mb-8">零红点、零断签惩罚；仅产出买房喵币 / 小鱼干 / 愈挫愈勇碎片，绝不计入专转本 500 分主线血条。</div>${allTavern.map(q => `<div class="rpg-card"><div class="row-spread"><b>${esc(q.title)}</b>${q.custom ? `<button class="x" type="button" data-rpg-act="del-side-quest" data-sq-id="${esc(q.id)}">×</button>` : ''}</div><div class="rpg-sub mt-4">${esc(q.desc)}</div><div class="flex-gap-sm mt-8" style="flex-wrap:wrap">${q.actions.map(act => `<button class="btn sm soft" type="button" data-rpg-act="do-side-quest" data-sq-title="${esc(q.title + ' · ' + act.label)}" data-coins="${act.coins}" data-fish="${act.fish}" data-grit="${act.grit}">${esc(act.label)} (${act.coins ? `+${act.coins}喵币` : ''}${act.fish ? ` +${act.fish}鱼干` : ''}${act.grit ? ' +愈挫愈勇' : ''})</button>`).join('')}</div></div>`).join('')}<div class="composer-row mt-10"><input id="rpgCustomSqTitle" type="text" placeholder="自定义新增支线…"><button class="btn sm ghost" type="button" data-rpg-act="add-side-quest">+ 新增</button></div>`;
+      const tk = todayKey();
+      const postedCount = (state.tavernAccounts || []).filter(acc => {
+        const tx = state.txLedger[`tavern:post:${acc.id}:${tk}`];
+        return !!(tx && !tx.revoked);
+      }).length;
+      const accountsCardHtml = `
+        <div class="rpg-card">
+          <div class="row-spread">
+            <b>🖼️ 6 个贴图账号</b>
+            <span class="rpg-chip emerald">今日已发 ${postedCount}/6</span>
+          </div>
+          <div class="rpg-account-grid mt-10">
+            ${(state.tavernAccounts || []).map(acc => {
+              const postTxId = `tavern:post:${acc.id}:${tk}`;
+              const tx = state.txLedger[postTxId];
+              const done = !!(tx && !tx.revoked);
+              return `
+                <div class="rpg-account-slot ${done ? 'is-done' : ''}">
+                  <button type="button" class="rpg-account-name-btn" data-rpg-act="rename-tavern-account" data-acc-id="${esc(acc.id)}" title="点击修改账号昵称">
+                    <span>${esc(acc.name)}</span><small>✎</small>
+                  </button>
+                  <div class="rpg-account-act">
+                    ${done
+                      ? `<span class="rpg-chip emerald">已发 ✓</span><button class="btn sm ghost" type="button" data-rpg-act="undo-tx" data-tx-id="${esc(postTxId)}">↩ 撤销</button>`
+                      : `<button class="btn sm primary" type="button" data-rpg-act="post-tavern-account" data-acc-id="${esc(acc.id)}">发图文</button>`}
+                  </div>
+                </div>`;
+            }).join('')}
+          </div>
+        </div>`;
+      const allTavern = [...DATA.TAVERN_SIDE_QUESTS_DEFAULT, ...state.customSideQuests.map(q => ({ id: q.id, title: q.title, desc: '自定义支线', custom: true, actions: [{ id: 'do', label: '打卡领喵币', coins: q.coins || 20, fish: q.fish || 0, grit: q.grit || 0 }] }))];
+      bodyHtml = `${accountsCardHtml}${allTavern.map(q => `<div class="rpg-card"><div class="row-spread"><b>${esc(q.title)}</b>${q.custom ? `<button class="x" type="button" data-rpg-act="del-side-quest" data-sq-id="${esc(q.id)}">×</button>` : ''}</div><div class="rpg-sub mt-4">${esc(q.desc)}</div><div class="flex-gap-sm mt-8" style="flex-wrap:wrap">${q.actions.map(act => `<button class="btn sm soft" type="button" data-rpg-act="do-side-quest" data-sq-title="${esc(q.title + ' · ' + act.label)}" data-coins="${act.coins}" data-fish="${act.fish}" data-grit="${act.grit}">${esc(act.label)} (${act.coins ? `+${act.coins}喵币` : ''}${act.fish ? ` +${act.fish}鱼干` : ''}${act.grit ? ' +愈挫愈勇' : ''})</button>`).join('')}</div></div>`).join('')}<div class="composer-row mt-10"><input id="rpgCustomSqTitle" type="text" placeholder="自定义新增支线…"><button class="btn sm ghost" type="button" data-rpg-act="add-side-quest">+ 新增</button></div>`;
     } else if (m === 'hajimi') {
-      title = '🐱 哈基米 · 小屋陪伴 NPC';
+      title = '🐱 极其猫 · 小屋陪伴伙伴';
       const st = ui.modalSubTab || 'eval';
       const hajimiMood = resolveHajimiMood();
       tabsHtml = [
@@ -1619,22 +2227,33 @@
 
       const npcTop = `
         <div class="rpg-npc-hero mb-10">
-          <div style="flex-shrink:0">${DATA.renderHajimiSvg(hajimiMood)}</div>
+          <div class="rpg-npc-ava-box">${renderJiqimaoVisual(hajimiMood, 'is-modal')}</div>
           <div style="min-width:0;flex:1">
-            <div class="row-spread"><b>哈基米</b><span class="rpg-chip emerald">♥ 亲密度 ${derived.intimacy}</span></div>
+            <div class="row-spread"><b>极其猫</b><span class="rpg-chip emerald">♥ 亲密度 ${derived.intimacy}</span></div>
             <div class="small mt-4">「${esc(state.hajimi.lastLine)}」</div>
             <div class="flex-gap-sm mt-8" style="flex-wrap:wrap">
               <button class="btn sm soft" type="button" data-rpg-act="pat-hajimi">🐾 摸摸头</button>
               <button class="btn sm primary" type="button" data-rpg-act="feed-hajimi">🐟 喂小鱼干 (-1 · 剩${derived.fish})</button>
             </div>
-            <div class="rpg-mood-pills">${[['idle', '摇尾'], ['focus', '呼噜'], ['fitness', '平板'], ['victory', '绿旗'], ['saturday', '打滚']].map(([md, lb]) => `<button type="button" class="rpg-mood-btn ${hajimiMood === md ? 'active' : ''}" data-rpg-act="preview-mood" data-mood="${md}">${lb}</button>`).join('')}</div>
+            <div class="rpg-mood-pills">${[['idle', '日常待机'], ['focus', '专注听雨'], ['happy', '开心贴贴'], ['cheer', '欢呼庆祝']].map(([md, lb]) => `<button type="button" class="rpg-mood-btn ${hajimiMood === md ? 'active' : ''}" data-rpg-act="preview-mood" data-mood="${md}">${lb}</button>`).join('')}</div>
+            <div class="rpg-sprite-custom-row mt-8">
+              <span class="rpg-sub">立绘替换：</span>
+              ${[['idle', '待机'], ['focus', '专注'], ['happy', '开心'], ['cheer', '欢呼']].map(([md, lb]) => {
+                const hasCustom = !!(state.hajimi?.customSprites?.[md]);
+                return `<span class="rpg-sprite-chip">
+                  <button type="button" class="btn sm ghost" data-rpg-act="upload-sprite" data-mood="${md}">🖼️ ${lb}</button>
+                  ${hasCustom ? `<button type="button" class="btn sm ghost" data-rpg-act="reset-sprite" data-mood="${md}" title="恢复默认 ${lb} 立绘">↺</button>` : ''}
+                </span>`;
+              }).join('')}
+              <input type="file" id="rpgSpriteUploadInput" accept="image/png,image/jpeg,image/webp" hidden>
+            </div>
           </div>
         </div>`;
 
       if (st === 'eval') {
-        bodyHtml = `${npcTop}<div class="rpg-card"><div class="row-spread mb-4"><b class="small">📝 汇报今日所学 → 请哈基米评经验</b><label class="small inline-check-label"><input type="checkbox" id="rpgLocalAiChk" ${state.settings.localAiOnly ? 'checked' : ''}> 本地省钱模式</label></div><textarea id="rpgAiReportInput" class="textarea-compact" placeholder="例如：今天啃完了高数洛必达两道例题，还背了25分钟四级词汇…"></textarea><div class="composer-row mt-6"><input id="rpgAiMinInput" type="number" min="1" max="300" placeholder="约几分钟(可选)" style="width:124px;flex:0 1 124px"><button class="btn sm primary" type="button" ${ui.aiEvalBusy ? 'disabled' : ''} data-rpg-act="run-ai-eval">${ui.aiEvalBusy ? '哈基米拨算盘中…' : '✨ 请哈基米评经验'}</button><button class="btn sm ghost" type="button" data-rpg-act="open-ai-cfg">AI设置</button></div>${ui.pendingAiEval ? `<div class="rpg-eval-confirm"><b>🐾 哈基米评估单（${ui.pendingAiEval.mode === 'api' ? 'AI省流' : '本地零耗'} · ${esc(ui.pendingAiEval.subject)}）</b><div class="small mt-4">「${esc(ui.pendingAiEval.comment)}」</div><div class="flex-gap-sm mt-6" style="flex-wrap:wrap"><span class="rpg-chip emerald">+${ui.pendingAiEval.exp} EXP</span><span class="rpg-chip gold">+${ui.pendingAiEval.coins} 喵币</span>${ui.pendingAiEval.fish ? `<span class="rpg-chip">+${ui.pendingAiEval.fish} 🐟</span>` : ''}<span class="rpg-chip">⚔️ 伤害 ${ui.pendingAiEval.damage}</span></div><div class="flex-gap-sm mt-8"><button class="btn sm primary" type="button" data-rpg-act="confirm-ai-eval">🐾 开心收下</button><button class="btn sm ghost" type="button" data-rpg-act="cancel-ai-eval">取消</button></div></div>` : ''}</div>`;
+        bodyHtml = `${npcTop}<div class="rpg-card"><div class="row-spread mb-4"><b class="small">📝 汇报今日所学 → 请小猫评经验</b><label class="small inline-check-label"><input type="checkbox" id="rpgLocalAiChk" ${state.settings.localAiOnly ? 'checked' : ''}> 本地省钱模式</label></div><textarea id="rpgAiReportInput" class="textarea-compact" placeholder="例如：今天啃完了高数洛必达两道例题，还背了25分钟四级词汇…"></textarea><div class="composer-row mt-6"><input id="rpgAiMinInput" type="number" min="1" max="300" placeholder="约几分钟(可选)" style="width:124px;flex:0 1 124px"><button class="btn sm primary" type="button" ${ui.aiEvalBusy ? 'disabled' : ''} data-rpg-act="run-ai-eval">${ui.aiEvalBusy ? '小猫拨算盘中…' : '✨ 请小猫评经验'}</button><button class="btn sm ghost" type="button" data-rpg-act="open-ai-cfg">AI设置</button></div>${ui.pendingAiEval ? `<div class="rpg-eval-confirm"><b>🐾 小猫评估单（${ui.pendingAiEval.mode === 'api' ? 'AI省流' : '本地零耗'} · ${esc(ui.pendingAiEval.subject)}）</b><div class="small mt-4">「${esc(ui.pendingAiEval.comment)}」</div><div class="flex-gap-sm mt-6" style="flex-wrap:wrap"><span class="rpg-chip emerald">+${ui.pendingAiEval.exp} EXP</span><span class="rpg-chip gold">+${ui.pendingAiEval.coins} 喵币</span>${ui.pendingAiEval.fish ? `<span class="rpg-chip">+${ui.pendingAiEval.fish} 🐟</span>` : ''}<span class="rpg-chip">⚔️ 伤害 ${ui.pendingAiEval.damage}</span></div><div class="flex-gap-sm mt-8"><button class="btn sm primary" type="button" data-rpg-act="confirm-ai-eval">🐾 开心收下</button><button class="btn sm ghost" type="button" data-rpg-act="cancel-ai-eval">取消</button></div></div>` : ''}</div>`;
       } else {
-        bodyHtml = `${npcTop}<div class="rpg-card"><div class="composer-row mb-8"><input id="rpgQuickChatInput" type="text" placeholder="跟哈基米分享此刻的小确幸或随笔…"><button class="btn sm primary" type="button" data-rpg-act="send-hajimi-chat">发送</button></div>${state.hajimi.chatLogs.length ? state.hajimi.chatLogs.map(log => `<div class="rpg-tx-row" style="flex-direction:column;align-items:flex-start"><div><b>我：</b>${esc(log.userText)}</div><div class="rpg-sub"><b>哈基米：</b>${esc(log.catReply)}</div><button class="btn sm ghost mt-4" type="button" data-rpg-act="append-reflect" data-log-id="${esc(log.id)}">${log.appendedToReflect ? '✓ 已追加到每日三问' : '📌 一键追加到今日「每日三问/随笔」'}</button></div>`).join('') : '<div class="rpg-sub">还没有聊天记录喵～</div>'}</div>`;
+        bodyHtml = `${npcTop}<div class="rpg-card"><div class="composer-row mb-8"><input id="rpgQuickChatInput" type="text" placeholder="跟小猫分享此刻的小确幸或随笔…"><button class="btn sm primary" type="button" data-rpg-act="send-hajimi-chat">发送</button></div>${state.hajimi.chatLogs.length ? state.hajimi.chatLogs.map(log => `<div class="rpg-tx-row" style="flex-direction:column;align-items:flex-start"><div><b>我：</b>${esc(log.userText)}</div><div class="rpg-sub"><b>小猫：</b>${esc(log.catReply)}</div><button class="btn sm ghost mt-4" type="button" data-rpg-act="append-reflect" data-log-id="${esc(log.id)}">${log.appendedToReflect ? '✓ 已追加到每日三问' : '📌 一键追加到今日「每日三问/随笔」'}</button></div>`).join('') : '<div class="rpg-sub">还没有聊天记录喵～</div>'}</div>`;
       }
     } else if (m === 'weather') {
       title = '🌧️ 天气切换 & 离线白噪音混音';
@@ -1675,7 +2294,7 @@
         bodyHtml = `${state.house.keepsakes.map(ks => `<div class="rpg-card"><div class="row-spread"><b>${esc(ks.title)}</b><div class="flex-gap-sm"><span class="rpg-sub">${esc(ks.date)}</span><button class="x" type="button" data-rpg-act="del-keepsake" data-ks-id="${esc(ks.id)}">×</button></div></div><div class="small mt-4">${esc(ks.story)}</div></div>`).join('')}<div class="rpg-card"><div class="grid-2"><input id="rpgKsTitle" type="text" placeholder="纪念物名称"><input id="rpgKsDate" type="date" value="${todayKey()}"><textarea id="rpgKsStory" class="full textarea-compact" placeholder="写下这件物品的故事存档…"></textarea></div><div class="sync-actions sync-actions-end mt-8"><button class="btn sm primary" type="button" data-rpg-act="add-keepsake">存入展示柜</button></div></div>`;
       }
     } else if (m === 'shop') {
-      title = `🛒 绿老头家具小铺（🪙 ${derived.coins} 喵币 · 🐟 ${derived.fish} 鱼干）`;
+      title = `🛒 小屋家具小铺（🪙 ${derived.coins} 喵币 · 🐟 ${derived.fish} 鱼干）`;
       const shopGroups = DATA.SHOP_GROUPS || [{ id: 'all', label: '全部' }];
       const shopItems = DATA.SHOP_CATALOG.filter(it => !it.blindBoxOnly && (ui.selectedShopCat === 'all' || it.shopGroup === ui.selectedShopCat));
       tabsHtml = shopGroups.map(g => `<button type="button" class="btn sm ${ui.selectedShopCat === g.id ? 'primary' : 'ghost'}" data-rpg-act="shop-cat" data-cat="${g.id}">${esc(g.label)}</button>`).join('');
@@ -1837,10 +2456,9 @@
           ui.placingItemId = ''; ui.movingPlacedUid = ''; render();
         } else {
           const item = DATA.SHOP_CATALOG.find(x => x.id === p.itemId);
-          if (item?.interactiveType === 'keepsake') openSubModal('keepsake', 'cabinet');
-          else if (item?.interactiveType === 'water') recordWaterCup();
-          else if (['fireplace', 'audio', 'wind'].includes(item?.interactiveType)) openSubModal('weather');
-          else if (item?.interactiveType === 'hajimi') openSubModal('hajimi', 'eval');
+          if (item?.interactiveType === 'keepsake') { Sfx.playClick(); openSubModal('keepsake', 'cabinet'); }
+          else if (['fireplace', 'audio', 'wind'].includes(item?.interactiveType)) { Sfx.playClick(); openSubModal('weather'); }
+          else if (item?.interactiveType === 'hajimi') { Sfx.playClick(); openSubModal('hajimi', 'eval'); }
         }
         return;
       }
@@ -1851,30 +2469,49 @@
 
       switch (act) {
         case 'open-modal':
+          Sfx.playClick();
           openSubModal(actEl.dataset.modal, actEl.dataset.subtab || '');
           break;
         case 'close-submodal':
+          Sfx.playSoftBack();
           closeSubModal();
           break;
         case 'modal-subtab':
+          Sfx.playClick();
           ui.modalSubTab = actEl.dataset.subtab || '';
           render();
           break;
+        case 'preview-title-tier':
+          Sfx.playClick();
+          ui.previewTier = clamp(Number(actEl.dataset.tier) || 1, 1, 12);
+          render();
+          break;
         case 'go-scene':
+          Sfx.playClick();
           state.settings.activeScene = actEl.dataset.scene === 'cottage' ? 'cottage' : 'hall';
           ui.activeModal = '';
           ui.decorating = false;
           saveState();
           render();
           break;
-        case 'toggle-eyecare':
-          state.settings.eyeCareMode = !state.settings.eyeCareMode;
-          WhiteNoise.setEyeCareMute(state.settings.eyeCareMode);
+        case 'toggle-sound':
+          state.settings.soundEnabled = !(state.settings.soundEnabled !== false);
+          Sfx.setEnabled(state.settings.soundEnabled);
+          WhiteNoise.setMuted(!state.settings.soundEnabled);
+          if (state.settings.soundEnabled) Sfx.playClick();
           saveState();
           render();
-          host?.toast(state.settings.eyeCareMode ? '🌿 已开启护眼静音：动画关闭、白噪音静音' : '已恢复手绘微动效与柔和白噪音', true);
+          host?.toast(state.settings.soundEnabled ? '🔊 音效已开启（交互音效与小屋白噪音可用）' : '🔇 已静音：交互音效与小屋白噪音已关闭', true);
+          break;
+        case 'toggle-motion':
+          Sfx.playClick();
+          state.settings.eyeCareMode = !state.settings.eyeCareMode;
+          saveState();
+          render();
+          host?.toast(state.settings.eyeCareMode ? '⏸ 已开启简洁静态模式（关闭界面微动效）' : '✨ 已恢复流畅视觉微动效', true);
           break;
         case 'switch-classic':
+          Sfx.playClick();
           state.settings.viewMode = 'classic';
           ui.activeModal = '';
           if (WhiteNoise.isPlaying() && !host?.getLS()?.studyTimer?.active) WhiteNoise.stop();
@@ -1883,31 +2520,33 @@
           host?.refreshHostViews();
           break;
         case 'close-modal':
+          Sfx.playSoftBack();
           ui.activeModal = '';
           if (WhiteNoise.isPlaying() && !host?.getLS()?.studyTimer?.active) WhiteNoise.stop();
           document.getElementById('learningModal')?.classList.remove('show');
           break;
         case 'orbit-artifact':
+          Sfx.playClick();
           state.activeArtifactSlot = actEl.dataset.slot;
           saveState();
           openSubModal('bag', 'artifacts');
           break;
         case 'undo-tx':
+          Sfx.playSoftBack();
           if (revokeTx(actEl.dataset.txId)) host?.toast('↩ 已精准回滚对应的经验、货币与伤害', true);
           break;
         case 'select-artifact':
+          Sfx.playClick();
           state.activeArtifactSlot = actEl.dataset.slot;
           saveState(); render();
           break;
         case 'rename-artifact': {
+          Sfx.playClick();
           const slot = actEl.dataset.slot;
           const next = prompt('为这件随身法器自定义名称：', state.artifactNames[slot] || '');
           if (next && next.trim()) { state.artifactNames[slot] = next.trim(); saveState(); render(); }
           break;
         }
-        case 'drink-water':
-          recordWaterCup();
-          break;
         case 'add-grit': {
           const inp = document.getElementById('rpgGritInput');
           recordGrit(inp?.value || '');
@@ -1918,6 +2557,7 @@
           const subj = document.getElementById('rpgWrongSubj')?.value || '高数';
           const title = document.getElementById('rpgWrongTitle')?.value?.trim();
           if (!title) { host?.toast('请填写卡壳的错题知识点'); return; }
+          Sfx.playClick();
           state.wrongMonsters.unshift({ id: 'wrong-' + uid(), subject: subj, title, maxHp: 50, createdAt: new Date().toISOString() });
           saveState(); render();
           host?.toast('👾 已收入错题小怪笼！', true);
@@ -1935,6 +2575,7 @@
           break;
         }
         case 'pick-fmode':
+          Sfx.playClick();
           state.selectedFocusMode = actEl.dataset.fmode;
           saveState(); render();
           break;
@@ -1945,14 +2586,16 @@
           state.selectedFocusSubject = subj;
           state.lockedTargetId = targetId;
           ui.hajimiMoodOverride = '';
-          ui.activeModal = ''; // 开始专注即自动收回弹窗，直奔绿老头挥笔战斗舞台！
+          ui.activeModal = ''; // 开始专注即自动收回弹窗，直奔舞台
           saveState();
+          Sfx.playClick();
           host?.startRpgFocus(subj, state.selectedFocusMode, targetId, note);
-          if (state.settings.autoNoiseOnFocus && !state.settings.eyeCareMode) WhiteNoise.start(state.settings.noiseVolumes);
+          if (state.settings.autoNoiseOnFocus && state.settings.soundEnabled !== false) WhiteNoise.start(state.settings.noiseVolumes);
           render();
           break;
         }
         case 'toggle-pause-focus': {
+          Sfx.playClick();
           if (host?.togglePauseRpgFocus) {
             host.togglePauseRpgFocus();
           } else {
@@ -1965,7 +2608,7 @@
             }
           }
           const aNow = host?.getLS?.()?.studyTimer?.active;
-          if (aNow) host?.toast(aNow.phase === 'focus' ? '▶ 继续挥笔专注！' : '⏸ 已暂停计时，喝口水歇会儿', true);
+          if (aNow) host?.toast(aNow.phase === 'focus' ? '▶ 继续挥笔专注！' : '⏸ 已暂停计时，稍事休整', true);
           render();
           break;
         }
@@ -1977,6 +2620,7 @@
           break;
         case 'cancel-focus':
           if (confirm('放弃本轮未结算计时？（零惩罚，不扣任何分数）')) {
+            Sfx.playSoftBack();
             host?.finishRpgFocus(true);
             if (WhiteNoise.isPlaying() && state.settings.autoNoiseOnFocus) WhiteNoise.stop();
             ui.activeModal = '';
@@ -1987,10 +2631,12 @@
           host?.markUnitFromRpg(actEl.dataset.kind, actEl.dataset.id, true);
           break;
         case 'open-unit-drawer':
+          Sfx.playClick();
           ui.unitDrawer = ui.unitDrawer === actEl.dataset.kind ? '' : actEl.dataset.kind;
           render();
           break;
         case 'close-unit-drawer':
+          Sfx.playSoftBack();
           ui.unitDrawer = '';
           render();
           break;
@@ -1998,6 +2644,7 @@
           logEnglishMinutes(Number(actEl.dataset.min) || 15, '快捷累计');
           break;
         case 'custom-en': {
+          Sfx.playClick();
           const v = prompt('输入本次英语学习时长（分钟，1-600）：', '25');
           if (!v) return;
           const n = Math.round(Number(v));
@@ -2010,6 +2657,7 @@
           break;
         case 'lock-target':
           if (actEl.dataset.targetId) {
+            Sfx.playClick();
             state.lockedTargetId = actEl.dataset.targetId;
             saveState();
             ui.activeModal = ''; // 选好目标后丝滑切回舞台直面新怪物！
@@ -2036,13 +2684,14 @@
           if (!b) return;
           recordTx({ txId: `boss:clear:${b.id}`, type: 'boss_clear', label: `通关里程碑 Boss · ${b.name}`, subject: b.subject || '综合', deltas: { exp: b.reward?.exp || 100, coins: b.reward?.coins || 50, fish: b.reward?.fish || 2, damages: [{ targetId: b.id, amount: b.maxHp }] } });
           ui.hajimiMoodOverride = 'victory';
-          state.hajimi.lastLine = `重磅喜报！成功通关「${b.name}」，哈基米举绿旗欢呼喵🚩！`;
+          state.hajimi.lastLine = `重磅喜报！成功通关「${b.name}」，小猫举绿旗为你喝彩喵🚩！`;
           saveState();
           host?.toast(`🏆 荣耀通关「${b.name}」！`, true);
           render();
           break;
         }
         case 'toggle-boss-form':
+          Sfx.playClick();
           ui.customBossFormOpen = !ui.customBossFormOpen;
           render();
           break;
@@ -2051,6 +2700,7 @@
           const dateLabel = document.getElementById('rpgNewBossDate')?.value?.trim() || '自定义节点';
           const chap = Number(document.getElementById('rpgNewBossChap')?.value) === 2 ? 2 : 1;
           if (!name) { host?.toast('请填写 Boss 名称'); return; }
+          Sfx.playClick();
           state.customBosses.push({ id: 'cboss-' + uid(), custom: true, chapter: chap, name, dateLabel, subject: '综合', maxHp: 360, reward: { exp: 100, coins: 50, fish: 2 }, desc: '自定义进阶目标' });
           ui.customBossFormOpen = false;
           saveState(); render();
@@ -2058,20 +2708,57 @@
           break;
         }
         case 'del-custom-boss':
+          Sfx.playSoftBack();
           state.customBosses = state.customBosses.filter(x => x.id !== actEl.dataset.bossId);
           saveState(); render();
           break;
         case 'toggle-chap2':
+          Sfx.playClick();
           state.settings.chapter2Unlocked = !state.settings.chapter2Unlocked;
           saveState(); render();
           break;
         case 'touch-stele':
+          Sfx.playClick();
           host?.toast(DATA.FOCUS_STELE_NOTE, true);
           break;
+        case 'rename-tavern-account': {
+          Sfx.playClick();
+          const acc = (state.tavernAccounts || []).find(x => x.id === actEl.dataset.accId);
+          if (!acc) return;
+          const nextNm = prompt('修改贴图账号昵称：', acc.name);
+          if (nextNm && nextNm.trim()) {
+            acc.name = nextNm.trim().slice(0, 20);
+            saveState();
+            render();
+          }
+          break;
+        }
+        case 'post-tavern-account': {
+          const acc = (state.tavernAccounts || []).find(x => x.id === actEl.dataset.accId);
+          if (!acc) return;
+          const tk = todayKey();
+          const postTxId = `tavern:post:${acc.id}:${tk}`;
+          const res = recordTx({
+            txId: postTxId,
+            type: 'side_quest',
+            label: `贴图账号 · ${acc.name} 发图文`,
+            subject: '支线',
+            deltas: { exp: 0, coins: 40, fish: 1, grit: 0 },
+            meta: { accountId: acc.id, accountName: acc.name }
+          });
+          if (res.applied) {
+            queueDopamineFx(`🖼️ ${acc.name} 发图文 · +40 喵币 +1 🐟`);
+            host?.toast(`🖼️ 「${acc.name}」发图文打卡成功！+40 喵币 +1 鱼干`, true);
+          } else {
+            host?.toast(`「${acc.name}」今日已打卡发图文`);
+          }
+          render();
+          break;
+        }
         case 'do-side-quest': {
-          const title = actEl.dataset.sqTitle || '课余支线';
+          const title = actEl.dataset.sqTitle || '小酒馆支线';
           const coins = Number(actEl.dataset.coins) || 0, fish = Number(actEl.dataset.fish) || 0, grit = Number(actEl.dataset.grit) || 0;
-          recordTx({ txId: `tavern:${uid()}`, type: 'side_quest', label: `小酒馆支线 · ${title}`, subject: '支线', deltas: { exp: 0, coins, fish, grit } });
+          recordTx({ txId: `tavern:${uid()}`, type: 'side_quest', label: `小酒馆 · ${title}`, subject: '支线', deltas: { exp: 0, coins, fish, grit } });
           queueDopamineFx(`🍵 ${coins ? `+${coins} 喵币 ` : ''}${fish ? `+${fish} 🐟` : ''}`);
           host?.toast(`🍵 ${title} 打卡成功！`, true);
           render();
@@ -2080,15 +2767,18 @@
         case 'add-side-quest': {
           const t = document.getElementById('rpgCustomSqTitle')?.value?.trim();
           if (!t) return;
+          Sfx.playClick();
           state.customSideQuests.push({ id: 'sq-' + uid(), title: t, coins: 20, fish: 1, grit: 0 });
           saveState(); render();
           break;
         }
         case 'del-side-quest':
+          Sfx.playSoftBack();
           state.customSideQuests = state.customSideQuests.filter(x => x.id !== actEl.dataset.sqId);
           saveState(); render();
           break;
         case 'toggle-decorate':
+          Sfx.playClick();
           ui.decorating = !ui.decorating;
           ui.activeModal = '';
           ui.placingItemId = ''; ui.selectedPlacedUid = ''; ui.movingPlacedUid = '';
@@ -2099,12 +2789,13 @@
           const nextT = DATA.HOUSE_TIERS.find(t => t.tier === curTier.tier + 1);
           if (!nextT) return;
           const d = getDerived();
-          if (d.coins < nextT.priceCoins) { host?.toast(`喵币不足：扩建需 ${nextT.priceCoins} 喵币（当前 ${d.coins}）`); return; }
-          recordTx({ txId: `house:upgrade:t${nextT.tier}:${uid()}`, type: 'house_upgrade', label: `买房扩建 · ${nextT.name}`, subject: '小屋', deltas: { coins: -nextT.priceCoins }, meta: { prevTier: curTier.tier, nextTier: nextT.tier } });
+          if (d.coins < nextT.priceCoins) { Sfx.playSoftBack(); host?.toast(`喵币不足：扩建需 ${nextT.priceCoins} 喵币（当前 ${d.coins}）`); return; }
+          recordTx({ txId: `house:upgrade:t${nextT.tier}:${uid()}`, type: 'house_upgrade', label: `买房扩建 · ${nextT.name}`, subject: '小屋', deltas: { coins: -nextT.priceCoins }, meta: { prevTier: curTier.tier, nextTier: nextT.tier } }, true);
           state.house.tier = nextT.tier;
           ui.hajimiMoodOverride = 'victory';
           state.hajimi.lastLine = pickHajimiQuote('buyFurniture');
           queueDopamineFx(`🏠 乔迁之喜：${nextT.name}！`, true);
+          Sfx.playLevelUp();
           ui.activeModal = '';
           saveState();
           host?.toast(`🏠 乔迁之喜！已扩建至「${nextT.name}」，家具 100% 保留！`, true);
@@ -2112,29 +2803,35 @@
           break;
         }
         case 'pick-place-item':
+          Sfx.playClick();
           ui.placingItemId = ui.placingItemId === actEl.dataset.itemId ? '' : actEl.dataset.itemId;
           ui.selectedPlacedUid = ''; ui.movingPlacedUid = '';
           render();
           break;
         case 'start-move-placed':
+          Sfx.playClick();
           ui.movingPlacedUid = ui.selectedPlacedUid;
           render();
           break;
         case 'flip-placed': {
+          Sfx.playClick();
           const p = state.house.placed.find(x => x.uid === ui.selectedPlacedUid);
           if (p) { p.flipX = !p.flipX; saveState(); render(); }
           break;
         }
         case 'store-placed':
+          Sfx.playSoftBack();
           state.house.placed = state.house.placed.filter(x => x.uid !== ui.selectedPlacedUid);
           ui.selectedPlacedUid = ''; ui.movingPlacedUid = '';
           saveState(); render();
           break;
         case 'shop-cat':
+          Sfx.playClick();
           ui.selectedShopCat = actEl.dataset.cat;
           render();
           break;
         case 'apply-hard-style': {
+          Sfx.playClick();
           const item = DATA.SHOP_CATALOG.find(x => x.id === actEl.dataset.itemId);
           if (!item) return;
           if (item.category === 'wallpaper') state.house.wallpaperId = item.styleTargetId;
@@ -2147,8 +2844,8 @@
           const item = DATA.SHOP_CATALOG.find(x => x.id === actEl.dataset.itemId);
           if (!item) return;
           const d = getDerived();
-          if (d.coins < (item.priceCoins || 0) || d.fish < (item.priceFish || 0)) { host?.toast('喵币或小鱼干不足，再去冒险赚一点吧～'); return; }
-          recordTx({ txId: `shop:buy:${item.id}:${uid()}`, type: 'shop_buy', label: `小屋置办 · ${item.name}`, subject: '小屋', deltas: { coins: -(item.priceCoins || 0), fish: -(item.priceFish || 0) }, meta: { itemId: item.id } });
+          if (d.coins < (item.priceCoins || 0) || d.fish < (item.priceFish || 0)) { Sfx.playSoftBack(); host?.toast('喵币或小鱼干不足，再去攒一点吧～'); return; }
+          recordTx({ txId: `shop:buy:${item.id}:${uid()}`, type: 'shop_buy', label: `小屋置办 · ${item.name}`, subject: '小屋', deltas: { coins: -(item.priceCoins || 0), fish: -(item.priceFish || 0) }, meta: { itemId: item.id } }, true);
           if (item.category === 'wallpaper') {
             if (!state.house.unlockedWallpapers.includes(item.styleTargetId)) state.house.unlockedWallpapers.push(item.styleTargetId);
             state.house.wallpaperId = item.styleTargetId;
@@ -2161,6 +2858,7 @@
           ui.hajimiMoodOverride = 'victory';
           state.hajimi.lastLine = pickHajimiQuote('buyFurniture');
           queueDopamineFx(`🛋️ 入手：${item.name}`);
+          Sfx.playCoin();
           saveState();
           host?.toast(`🛒 已购入「${item.name}」！`, true);
           render();
@@ -2171,31 +2869,69 @@
           const date = document.getElementById('rpgKsDate')?.value || todayKey();
           const story = document.getElementById('rpgKsStory')?.value?.trim();
           if (!title || !story) { host?.toast('请填写纪念物名称与存档文字'); return; }
+          Sfx.playClick();
           state.house.keepsakes.unshift({ id: 'ks-' + uid(), title, date, story });
           saveState(); render();
           host?.toast('📿 已珍藏进展示柜存档簿', true);
           break;
         }
         case 'del-keepsake':
+          Sfx.playSoftBack();
           state.house.keepsakes = state.house.keepsakes.filter(x => x.id !== actEl.dataset.ksId);
           saveState(); render();
           break;
+        case 'cycle-hero-pose': {
+          Sfx.playClick();
+          const poses = DATA.HERO_INDOOR_POSES || [];
+          ui.heroPoseIdx = (ui.heroPoseIdx + 1) % Math.max(1, poses.length);
+          ui.showHeroPoseBubble = true;
+          clearTimeout(ui.heroPoseBubbleTimer);
+          ui.heroPoseBubbleTimer = setTimeout(() => {
+            ui.showHeroPoseBubble = false;
+            render();
+          }, 2800);
+          render();
+          break;
+        }
+        case 'upload-sprite': {
+          Sfx.playClick();
+          const inp = document.getElementById('rpgSpriteUploadInput');
+          if (inp) {
+            inp.dataset.targetMood = actEl.dataset.mood || 'idle';
+            inp.value = '';
+            inp.click();
+          }
+          break;
+        }
+        case 'reset-sprite': {
+          Sfx.playSoftBack();
+          const md = actEl.dataset.mood || 'idle';
+          if (state.hajimi?.customSprites) delete state.hajimi.customSprites[md];
+          JiqimaoSprites.invalidate(md);
+          saveState();
+          render();
+          host?.toast('↺ 已恢复默认极其猫立绘', true);
+          break;
+        }
         case 'pat-hajimi':
+          Sfx.playClick();
           state.hajimi.lastLine = pickHajimiQuote('context');
+          triggerTransientMood('happy', 2800, 'hearts');
           saveState(); render();
           break;
         case 'preview-mood':
-          ui.hajimiMoodOverride = actEl.dataset.mood;
-          if (actEl.dataset.mood === 'saturday') state.hajimi.lastLine = pickHajimiQuote('saturday');
-          else if (actEl.dataset.mood === 'fitness') state.hajimi.lastLine = pickHajimiQuote('fitness');
-          else if (actEl.dataset.mood === 'victory') state.hajimi.lastLine = pickHajimiQuote('focusEnd');
+          Sfx.playClick();
+          triggerTransientMood(actEl.dataset.mood || 'idle', 4000, actEl.dataset.mood === 'happy' ? 'hearts' : actEl.dataset.mood === 'cheer' ? 'stars' : '');
+          if (actEl.dataset.mood === 'focus') state.hajimi.lastLine = pickHajimiQuote('rain');
+          else if (actEl.dataset.mood === 'cheer') state.hajimi.lastLine = pickHajimiQuote('focusEnd');
           else state.hajimi.lastLine = pickHajimiQuote('context');
           saveState(); render();
           break;
         case 'feed-hajimi': {
-          if (getDerived().fish < 1) { host?.toast('小鱼干吃光啦，专注或打怪即可掉落🐟'); return; }
-          recordTx({ txId: `hajimi:feed:${uid()}`, type: 'feed_cat', label: '投喂哈基米小鱼干', subject: '小屋', deltas: { fish: -1, intimacy: 5 } });
-          ui.hajimiMoodOverride = 'victory';
+          if (getDerived().fish < 1) { Sfx.playSoftBack(); host?.toast('小鱼干吃光啦，专注或打怪即可掉落🐟'); return; }
+          recordTx({ txId: `hajimi:feed:${uid()}`, type: 'feed_cat', label: '投喂极其猫小鱼干', subject: '小屋', deltas: { fish: -1, intimacy: 5 } }, true);
+          Sfx.playCoin();
+          triggerTransientMood('happy', 2800, 'hearts');
           state.hajimi.lastLine = pickHajimiQuote('feed');
           saveState(); render();
           break;
@@ -2203,6 +2939,7 @@
         case 'send-hajimi-chat': {
           const txt = document.getElementById('rpgQuickChatInput')?.value?.trim();
           if (!txt) return;
+          Sfx.playClick();
           const reply = pickHajimiQuote('context');
           state.hajimi.lastLine = reply;
           state.hajimi.chatLogs.unshift({ id: 'chat-' + uid(), at: new Date().toISOString(), dateKey: todayKey(), userText: txt, catReply: reply, appendedToReflect: false });
@@ -2210,6 +2947,7 @@
           break;
         }
         case 'append-reflect': {
+          Sfx.playClick();
           const log = state.hajimi.chatLogs.find(x => x.id === actEl.dataset.logId);
           if (!log || !host) return;
           host.appendToDailyReflection(log.userText);
@@ -2219,54 +2957,66 @@
           break;
         }
         case 'run-ai-eval':
+          Sfx.playClick();
           evaluateReportWithHajimi(document.getElementById('rpgAiReportInput')?.value || '', document.getElementById('rpgAiMinInput')?.value || '');
           break;
         case 'confirm-ai-eval':
           confirmPendingAiEval();
           break;
         case 'cancel-ai-eval':
+          Sfx.playSoftBack();
           ui.pendingAiEval = null;
           render();
           break;
         case 'open-ai-cfg':
+          Sfx.playClick();
           host?.openAiModal();
           break;
         case 'toggle-noise':
-          if (state.settings.eyeCareMode) { host?.toast('当前已开启护眼静音，请先点顶栏 🔇 关闭静音'); return; }
+          if (state.settings.soundEnabled === false) { host?.toast('当前处于静音状态，请先点顶栏 🔇 开启音效'); return; }
+          Sfx.playClick();
           WhiteNoise.toggle(state.settings.noiseVolumes);
           render();
           break;
         case 'set-weather': {
+          Sfx.playClick();
           const nextW = actEl.dataset.weather;
           state.weather.current = nextW;
-          if (nextW === 'drizzle' || nextW === 'storm') state.hajimi.lastLine = pickHajimiQuote('rain');
-          else if (nextW === 'snow') state.hajimi.lastLine = pickHajimiQuote('snow');
+          if (nextW === 'drizzle' || nextW === 'storm') {
+            state.hajimi.lastLine = pickHajimiQuote('rain');
+            if (state.settings.soundEnabled !== false) {
+              if ((Number(state.settings.noiseVolumes?.rain) || 0) === 0) {
+                state.settings.noiseVolumes.rain = 55;
+                WhiteNoise.setVolumes(state.settings.noiseVolumes);
+              }
+              if (!WhiteNoise.isPlaying()) WhiteNoise.start(state.settings.noiseVolumes);
+            }
+          } else if (nextW === 'snow') {
+            state.hajimi.lastLine = pickHajimiQuote('snow');
+          }
           saveState(); render();
           break;
         }
         case 'draw-blindbox':
           drawBlindBox();
           break;
-        case 'edit-coupon': {
-          const cp = state.blindBox.restCoupons.find(x => x.id === actEl.dataset.cpId);
-          if (!cp) return;
-          const nv = prompt('自定义免罪休息券文案：', cp.text);
-          if (nv && nv.trim()) { cp.text = nv.trim(); saveState(); render(); }
-          break;
-        }
-        case 'toggle-coupon': {
-          const cp = state.blindBox.restCoupons.find(x => x.id === actEl.dataset.cpId);
-          if (!cp) return;
-          cp.used = !cp.used;
-          saveState(); render();
-          if (cp.used) host?.toast('🌿 已安心使用休息券，好好放松充电吧！', true);
-          break;
-        }
       }
     });
 
     root.addEventListener('change', e => {
       const t = e.target;
+      if (t.id === 'rpgSpriteUploadInput' && t.files && t.files[0]) {
+        const md = t.dataset.targetMood || 'idle';
+        JiqimaoSprites.compressUploadFile(t.files[0], cleanUrl => {
+          if (!state.hajimi.customSprites) state.hajimi.customSprites = {};
+          state.hajimi.customSprites[md] = cleanUrl;
+          JiqimaoSprites.invalidate(md);
+          saveState();
+          render();
+          host?.toast(`🖼️ 已更新「${md}」状态立绘（已自动去除白底）`, true);
+        });
+        return;
+      }
       if (t.id === 'rpgAutoNoiseChk') { state.settings.autoNoiseOnFocus = t.checked; saveState(); return; }
       if (t.id === 'rpgLocalAiChk') { state.settings.localAiOnly = t.checked; saveState(); return; }
       if (t.id === 'rpgWallSelect') { state.house.wallpaperId = t.value; saveState(); render(); return; }
@@ -2314,10 +3064,14 @@
       const t = e.target;
       if (t.dataset.rpgVol) {
         const ch = t.dataset.rpgVol;
-        state.settings.noiseVolumes[ch] = clamp(t.value, 0, 100);
+        const val = clamp(t.value, 0, 100);
+        state.settings.noiseVolumes[ch] = val;
         WhiteNoise.setVolumes(state.settings.noiseVolumes);
+        if (val > 0 && state.settings.soundEnabled !== false && !WhiteNoise.isPlaying()) {
+          WhiteNoise.start(state.settings.noiseVolumes);
+        }
         const label = t.nextElementSibling;
-        if (label) label.textContent = `${state.settings.noiseVolumes[ch]}%`;
+        if (label) label.textContent = `${val}%`;
         saveState();
       }
     });
@@ -2328,7 +3082,8 @@
     init(hostBridge, rawRpgState, LS) {
       host = hostBridge;
       state = normalizeRpgState(rawRpgState);
-      WhiteNoise.setEyeCareMute(state.settings.eyeCareMode);
+      Sfx.setEnabled(state.settings.soundEnabled !== false);
+      WhiteNoise.setMuted(state.settings.soundEnabled === false);
       WhiteNoise.setVolumes(state.settings.noiseVolumes);
       reconcileWithLegacyLS(LS);
       bindDomEvents();
@@ -2337,7 +3092,8 @@
     getState: () => state,
     loadSnapshotState(rawRpgState, LS) {
       state = normalizeRpgState(rawRpgState);
-      WhiteNoise.setEyeCareMute(state.settings.eyeCareMode);
+      Sfx.setEnabled(state.settings.soundEnabled !== false);
+      WhiteNoise.setMuted(state.settings.soundEnabled === false);
       WhiteNoise.setVolumes(state.settings.noiseVolumes);
       reconcileWithLegacyLS(LS);
       syncModalHeader();

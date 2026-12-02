@@ -1,6 +1,6 @@
-/* 苏伊温德日历 · 此间纪元：绿老头简笔画 RPG 冒险学园样式表 V3
- * 全屏手绘游戏舞台 + 悬浮极简 HUD + 底部游戏栏 + 点击弹窗抽屉
- * 零滚动主视口 · 极简护眼零动效开关 · 360px–430px 手机竖屏全适配
+/* 苏伊温德日历 · 此间纪元 RPG 样式表 V4
+ * 全屏手绘游戏舞台 + 悬浮极简 HUD + 12 阶二次元 Q 版建模动效 + 称号预览台 + 小酒馆 6 账号
+ * 零滚动主视口 · 独立音效与静态开关 · 360px–430px 手机竖屏全适配
  */
 
 /* ===== 1. 宿主弹窗形态：RPG 全屏舞台 vs 极简列表 ===== */
@@ -23,6 +23,12 @@
   flex-direction: column;
   border-radius: 20px;
   background: transparent;
+}
+
+#learningClassicHead[hidden],
+#classicLearningRoot[hidden],
+#rpgWorldRoot[hidden] {
+  display: none !important;
 }
 
 #rpgWorldRoot {
@@ -116,9 +122,9 @@
 }
 
 .rpg-hud-hero-pill {
-  padding: 4px 12px 4px 5px;
+  padding: 5px 14px 5px 6px;
   cursor: pointer;
-  max-width: 52%;
+  max-width: 58%;
   min-width: 0;
   transition: transform 140ms ease;
 }
@@ -137,7 +143,28 @@
   overflow: hidden;
 }
 
-.rpg-hud-mini-ava svg { width: 32px; height: 32px; animation: none !important; }
+.rpg-hud-mini-ava svg { width: 34px; height: 34px; animation: none !important; }
+
+.rpg-hud-scene-title {
+  pointer-events: none;
+  padding: 5px 16px;
+  border-radius: 999px;
+  background: var(--rpg-glass);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1.5px solid var(--rpg-line);
+  font-family: var(--font-serif);
+  font-size: 13.5px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  color: var(--rpg-emerald);
+  box-shadow: 0 3px 10px rgba(24, 34, 29, 0.08);
+  white-space: nowrap;
+}
+
+@media (max-width: 900px) {
+  .rpg-hud-scene-title { display: none; }
+}
 
 .rpg-hud-hero-meta {
   min-width: 0;
@@ -158,25 +185,78 @@
 .rpg-hud-micro-bars {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.rpg-hud-bar-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
+
+.rpg-hud-bar-num {
+  font-size: 10.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--rpg-ink-2);
+  white-space: nowrap;
 }
 
 .rpg-micro-bar {
-  width: 56px;
-  height: 5px;
+  display: block;
+  min-width: 96px;
+  width: 96px;
+  height: 9px;
+  flex-shrink: 0;
   border-radius: 999px;
-  background: rgba(24, 34, 29, 0.14);
+  background: rgba(16, 28, 22, 0.24);
+  border: 1px solid rgba(24, 34, 29, 0.28);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.22);
   overflow: hidden;
+}
+
+[data-theme="dark"] .rpg-micro-bar {
+  background: rgba(6, 12, 9, 0.56);
+  border-color: rgba(232, 236, 232, 0.28);
 }
 
 .rpg-micro-bar > i {
   display: block;
   height: 100%;
   border-radius: 999px;
+  transition: width 240ms ease;
 }
 
-.rpg-micro-bar.hp > i  { background: #2E855F; }
-.rpg-micro-bar.exp > i { background: #D9A84E; }
+.rpg-micro-bar.hp > i {
+  background: linear-gradient(90deg, #1E7E53 0%, #48C78E 100%);
+}
+.rpg-micro-bar.hp.has-shield {
+  box-shadow: 0 0 0 1.5px rgba(132, 235, 200, 0.85), inset 0 1px 2px rgba(0, 0, 0, 0.22);
+}
+.rpg-micro-bar.exp > i {
+  background: linear-gradient(90deg, #D09A2E 0%, #F8D96C 100%);
+}
+
+.rpg-detail-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.rpg-detail-bar-row {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.rpg-bar.has-shield {
+  box-shadow: 0 0 0 2px rgba(132, 235, 200, 0.78);
+}
 
 .rpg-hud-right-group {
   padding: 4px 6px 4px 10px;
@@ -214,6 +294,9 @@
 
 .rpg-hud-btn:hover { background: var(--rpg-emerald-wash); }
 .rpg-hud-btn.is-on { background: var(--rpg-emerald); color: #FAF8F2; border-color: var(--rpg-emerald); }
+.rpg-hud-btn.is-sound-on { background: var(--rpg-emerald-wash); color: var(--rpg-emerald); border-color: var(--rpg-emerald); }
+.rpg-hud-btn.is-muted { opacity: 0.78; }
+.rpg-hud-btn.icon-mini { width: 30px; padding: 0; font-size: 13px; }
 .rpg-hud-btn.close-x { width: 30px; padding: 0; font-size: 15px; font-weight: 700; }
 
 /* 专注运行中：舞台顶部中央悬浮极简计时胶囊 */
@@ -310,7 +393,7 @@
 }
 
 .rpg-hero-actor {
-  width: clamp(148px, 24vw, 240px);
+  width: clamp(160px, 26vw, 254px);
 }
 
 .rpg-hero-figure-btn {
@@ -319,7 +402,7 @@
   padding: 0;
   cursor: pointer;
   display: block;
-  width: clamp(128px, 19vw, 196px);
+  width: clamp(148px, 21vw, 218px);
   transition: transform 160ms ease;
 }
 
@@ -329,12 +412,93 @@
   width: 100%;
   height: auto;
   display: block;
-  filter: drop-shadow(0 6px 8px rgba(24, 34, 29, 0.12));
-  animation: rpgHeroBreathe 3.2s ease-in-out infinite;
+  overflow: visible;
+  filter: drop-shadow(0 8px 12px rgba(24, 34, 29, 0.14));
+  animation: rpgHeroBreathe 3.4s ease-in-out infinite;
+}
+
+.rpg-hero-svg.is-divine {
+  filter: drop-shadow(0 0 14px rgba(235, 196, 98, 0.44)) drop-shadow(0 8px 14px rgba(18, 42, 32, 0.24));
 }
 
 .rpg-hero-svg.is-fighting {
   animation: rpgHeroStrike 1.2s ease-in-out infinite;
+}
+
+.rpg-hero-svg .rpg-chibi-halo-spin {
+  transform-origin: 110px 114px;
+  animation: rpgChibiSpin 28s linear infinite;
+}
+
+.rpg-hero-svg .rpg-chibi-corona-spin {
+  transform-origin: 110px 116px;
+  animation: rpgChibiSpinRev 40s linear infinite;
+}
+
+.rpg-hero-svg .rpg-chibi-aura-pulse {
+  transform-origin: 110px 116px;
+  animation: rpgChibiPulse 3.6s ease-in-out infinite;
+}
+
+.rpg-hero-svg .rpg-chibi-wing-float {
+  transform-origin: 110px 136px;
+  animation: rpgChibiWing 3.5s ease-in-out infinite;
+}
+
+.rpg-hero-svg .rpg-chibi-ribbon-float {
+  animation: rpgChibiRibbon 4.2s ease-in-out infinite alternate;
+}
+
+.rpg-hero-svg .rpg-chibi-crystal-float {
+  animation: rpgChibiCrystal 3.1s ease-in-out infinite alternate;
+}
+
+.rpg-hero-svg .rpg-chibi-pen-float {
+  animation: rpgChibiPenFloat 2.8s ease-in-out infinite alternate;
+}
+
+.rpg-hero-svg .rpg-chibi-twinkle {
+  animation: rpgTwinkle 2.4s ease-in-out infinite;
+}
+
+.rpg-hero-svg .rpg-chibi-eyes {
+  transform-origin: 110px 100px;
+  animation: rpgCatBlink 4.8s ease-in-out infinite;
+}
+
+@keyframes rpgChibiSpin {
+  from { transform: rotate(0deg); }
+  to   { transform: rotate(360deg); }
+}
+
+@keyframes rpgChibiSpinRev {
+  from { transform: rotate(360deg); }
+  to   { transform: rotate(0deg); }
+}
+
+@keyframes rpgChibiPulse {
+  0%, 100% { opacity: 0.72; }
+  50%      { opacity: 1; }
+}
+
+@keyframes rpgChibiWing {
+  0%, 100% { transform: scale(1) translateY(0); }
+  50%      { transform: scale(1.03) translateY(-2px); }
+}
+
+@keyframes rpgChibiRibbon {
+  from { transform: translateY(-2px); }
+  to   { transform: translateY(3px); }
+}
+
+@keyframes rpgChibiCrystal {
+  from { transform: translateY(-3px); }
+  to   { transform: translateY(3px); }
+}
+
+@keyframes rpgChibiPenFloat {
+  from { transform: translate(168px, 122px) rotate(20deg); }
+  to   { transform: translate(168px, 130px) rotate(24deg); }
 }
 
 .rpg-combat-slash {
@@ -357,7 +521,7 @@
   50%           { opacity: 1; }
 }
 
-/* 绿老头身旁 4 件现实法器微缩光环 */
+/* 主角身旁 3 件实物法器微缩光环 */
 .rpg-artifact-orbit {
   display: flex;
   align-items: center;
@@ -479,7 +643,7 @@
 
 .rpg-tavern-bubble:hover { transform: translateY(-2px); background: var(--rpg-gold-wash); }
 
-/* ===== 4. 场景二：绿老头小屋全屏室内大场景（占画面 85%+） ===== */
+/* ===== 4. 场景二：小屋全屏室内大场景（占画面 85%+） ===== */
 .rpg-cottage-viewport {
   position: relative;
   flex: 1;
@@ -490,19 +654,65 @@
   overflow: hidden;
 }
 
-/* 上半部墙面（拱形窗 + 荣誉墙 + 暖炉角） */
+/* 上半部墙面（左侧荣誉墙 + 中央巨型全景观雨落地窗 + 右侧壁炉角） */
 .rpg-cottage-wall-full {
-  flex: 0 0 41%;
-  min-height: 170px;
-  max-height: 280px;
-  padding: 58px 20px 14px;
-  border-bottom: 4px solid #6E5238;
+  flex: 0 0 46%;
+  min-height: 200px;
+  max-height: 325px;
+  padding: 58px 20px 10px;
+  border-bottom: 5px solid #6E5238;
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
-  gap: 14px;
+  gap: 12px;
   position: relative;
   overflow: hidden;
+}
+
+.rpg-window-rain-glow {
+  position: absolute;
+  left: 50%;
+  top: 42px;
+  bottom: 0;
+  width: 58%;
+  transform: translateX(-50%);
+  pointer-events: none;
+  z-index: 1;
+  background: radial-gradient(ellipse at 50% 35%, rgba(168, 214, 235, 0.28) 0%, rgba(120, 174, 204, 0.10) 56%, transparent 80%);
+}
+
+.rpg-hearth-warm-glow {
+  position: absolute;
+  right: 6px;
+  bottom: -10px;
+  width: 140px;
+  height: 120px;
+  pointer-events: none;
+  z-index: 1;
+  background: radial-gradient(circle at 60% 70%, rgba(245, 162, 74, 0.28) 0%, rgba(245, 162, 74, 0.08) 54%, transparent 78%);
+}
+
+.rpg-floor-rain-light {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: 56%;
+  height: 70%;
+  transform: translateX(-50%);
+  pointer-events: none;
+  z-index: 0;
+  background: linear-gradient(180deg, rgba(164, 208, 228, 0.22) 0%, rgba(164, 208, 228, 0.05) 60%, transparent 100%);
+}
+
+.rpg-floor-hearth-light {
+  position: absolute;
+  right: 0;
+  top: 0;
+  width: 240px;
+  height: 160px;
+  pointer-events: none;
+  z-index: 0;
+  background: radial-gradient(circle at 85% 10%, rgba(245, 164, 78, 0.20) 0%, transparent 72%);
 }
 
 /* 5 种硬装壁纸 */
@@ -572,7 +782,7 @@
   white-space: nowrap;
 }
 
-/* 大尺寸拱形窗 / 落地窗 */
+/* 巨型全景落地观雨窗 + 暖木宽飘窗台 */
 .rpg-cottage-window-area {
   display: flex;
   flex-direction: column;
@@ -580,40 +790,51 @@
   z-index: 4;
 }
 
+.rpg-cottage-window-area.is-panoramic-hero {
+  flex: 0 0 52%;
+  max-width: 560px;
+  min-width: 220px;
+  align-self: stretch;
+  justify-content: flex-end;
+}
+
 .rpg-window-frame {
   position: relative;
   overflow: hidden;
-  border: 2.5px solid #18221D;
-  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.38), 0 4px 0 #7A5736;
+  border: 3px solid #2B2118;
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.34), 0 6px 18px rgba(18, 30, 24, 0.16);
 }
 
-.rpg-window-frame.arch-single {
-  width: clamp(148px, 22vw, 210px);
-  height: clamp(86px, 15vh, 118px);
-  border-radius: 90px 90px 6px 6px / 54px 54px 6px 6px;
+.rpg-window-frame.is-giant {
+  width: 100%;
+  height: clamp(142px, 27vh, 212px);
+  border-radius: 36px 36px 4px 4px;
 }
 
-.rpg-window-frame.arch-double {
-  width: clamp(178px, 26vw, 250px);
-  height: clamp(90px, 16vh, 124px);
-  border-radius: 32px 32px 6px 6px;
+.rpg-window-frame.is-giant.arch-single {
+  border-radius: 110px 110px 4px 4px / 48px 48px 4px 4px;
 }
 
-.rpg-window-frame.panoramic {
-  width: clamp(204px, 32vw, 310px);
-  height: clamp(94px, 17vh, 132px);
-  border-radius: 38px 38px 4px 4px;
+.rpg-bay-sill {
+  width: calc(100% + 18px);
+  height: 11px;
+  border-radius: 4px;
+  background: linear-gradient(180deg, #B98E62 0%, #8A623C 100%);
+  border: 2px solid #2B2118;
+  box-shadow: 0 4px 8px rgba(24, 34, 29, 0.16);
+  margin-top: -2px;
 }
 
 .rpg-window-svg { display: block; width: 100%; height: 100%; }
 
-/* 墙面荣誉勋章木架 */
+/* 墙面荣誉勋章木架（紧凑置于左侧墙面，给大窗留足主视觉） */
 .rpg-wall-trophy-rack {
   display: flex;
   flex-direction: column;
   align-items: center;
   z-index: 4;
-  max-width: 44%;
+  max-width: 27%;
+  flex-shrink: 1;
 }
 
 .rpg-wall-trophy-ledge {
@@ -664,21 +885,24 @@
 }
 
 /* 窗内 6 种天气动态 */
-.rpg-wx-cloud   { animation: rpgCloudDrift 9s ease-in-out infinite alternate; }
-.rpg-wx-rain    { animation: rpgRainDiag 0.9s linear infinite; }
-.rpg-wx-snow    { animation: rpgSnowDrift 3.8s ease-in-out infinite; }
-.rpg-wx-twinkle { animation: rpgTwinkle 2.6s ease-in-out infinite; }
-.rpg-wx-firefly { animation: rpgFireflyBob 3.2s ease-in-out infinite alternate; }
-.rpg-wx-flash   { animation: rpgStormFlash 5.4s ease-in-out infinite; }
-.rpg-wx-bolt    { animation: rpgBoltBlink 5.4s ease-in-out infinite; }
+.rpg-wx-cloud       { animation: rpgCloudDrift 9s ease-in-out infinite alternate; }
+.rpg-wx-rain        { animation: rpgRainDiag 0.72s linear infinite; }
+.rpg-wx-rain-far    { animation: rpgRainDiag 1.15s linear infinite; }
+.rpg-wx-glass-drops { animation: rpgGlassDropSlide 3.4s ease-in infinite; }
+.rpg-wx-snow        { animation: rpgSnowDrift 3.8s ease-in-out infinite; }
+.rpg-wx-twinkle     { animation: rpgTwinkle 2.6s ease-in-out infinite; }
+.rpg-wx-firefly     { animation: rpgFireflyBob 3.2s ease-in-out infinite alternate; }
+.rpg-wx-flash       { animation: rpgStormFlash 5.4s ease-in-out infinite; }
+.rpg-wx-bolt        { animation: rpgBoltBlink 5.4s ease-in-out infinite; }
 
-@keyframes rpgCloudDrift { from { transform: translateX(-4px); } to { transform: translateX(8px); } }
-@keyframes rpgRainDiag   { from { transform: translate(3px, -6px); } to { transform: translate(-6px, 10px); } }
-@keyframes rpgSnowDrift  { 0% { transform: translateY(-4px); opacity: 0.7; } 50% { transform: translate(4px, 5px); opacity: 1; } 100% { transform: translateY(-4px); opacity: 0.7; } }
-@keyframes rpgTwinkle    { 0%, 100% { opacity: 0.5; } 50% { opacity: 1; } }
-@keyframes rpgFireflyBob { 0% { transform: translate(0, 2px); opacity: 0.55; } 100% { transform: translate(4px, -5px); opacity: 1; } }
-@keyframes rpgStormFlash { 0%, 84%, 92%, 100% { fill-opacity: 0; } 87% { fill-opacity: 0.24; } }
-@keyframes rpgBoltBlink  { 0%, 83%, 91%, 100% { opacity: 0; } 86%, 88% { opacity: 0.92; } }
+@keyframes rpgCloudDrift     { from { transform: translateX(-4px); } to { transform: translateX(8px); } }
+@keyframes rpgRainDiag       { from { transform: translate(6px, -16px); } to { transform: translate(-12px, 24px); } }
+@keyframes rpgGlassDropSlide { 0% { transform: translateY(-4px); opacity: 0.45; } 65% { transform: translateY(10px); opacity: 0.92; } 100% { transform: translateY(18px); opacity: 0.15; } }
+@keyframes rpgSnowDrift      { 0% { transform: translateY(-4px); opacity: 0.7; } 50% { transform: translate(4px, 5px); opacity: 1; } 100% { transform: translateY(-4px); opacity: 0.7; } }
+@keyframes rpgTwinkle        { 0%, 100% { opacity: 0.5; } 50% { opacity: 1; } }
+@keyframes rpgFireflyBob     { 0% { transform: translate(0, 2px); opacity: 0.55; } 100% { transform: translate(4px, -5px); opacity: 1; } }
+@keyframes rpgStormFlash     { 0%, 84%, 92%, 100% { fill-opacity: 0; } 87% { fill-opacity: 0.24; } }
+@keyframes rpgBoltBlink      { 0%, 83%, 91%, 100% { opacity: 0; } 86%, 88% { opacity: 0.92; } }
 
 /* 下半部干净室内地板与网格舞台 */
 .rpg-cottage-floor-full {
@@ -803,24 +1027,86 @@
   background: rgba(30, 82, 61, 0.15);
 }
 
-/* 生活在房间里的哈基米（带简短冒泡台词） */
+/* 入住小屋的二次元 Q 版主角（窗边看雨 / 桌前研读 / 炉边小憩） */
+.rpg-cottage-hero {
+  position: absolute;
+  bottom: 224px;
+  left: 59%;
+  z-index: 14;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  cursor: pointer;
+  transition: left 420ms cubic-bezier(0.22, 1, 0.36, 1), bottom 420ms cubic-bezier(0.22, 1, 0.36, 1), transform 160ms ease;
+}
+.rpg-cottage-hero.pose-window { left: 58%; bottom: 246px; }
+.rpg-cottage-hero.pose-desk   { left: 26%; bottom: 192px; }
+.rpg-cottage-hero.pose-hearth { left: 78%; bottom: 224px; }
+.rpg-cottage-hero:hover { transform: translateY(-3px); }
+
+.rpg-cottage-hero .rpg-hero-svg {
+  width: clamp(92px, 11vw, 122px);
+  height: auto;
+}
+
+.rpg-cottage-hero-shadow {
+  position: absolute;
+  bottom: 16px;
+  width: 58px;
+  height: 10px;
+  border-radius: 999px;
+  background: radial-gradient(circle, rgba(20, 32, 26, 0.24) 0%, transparent 74%);
+  pointer-events: none;
+}
+
+.rpg-cottage-pose-tag {
+  margin-top: -6px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--rpg-glass);
+  border: 1px solid var(--rpg-line);
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--rpg-ink-2);
+  white-space: nowrap;
+}
+
+.rpg-hero-pose-bubble {
+  position: absolute;
+  bottom: calc(100% + 4px);
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 5px 10px;
+  border-radius: 10px;
+  background: var(--rpg-glass-strong);
+  border: 1.5px solid var(--rpg-emerald);
+  box-shadow: 0 4px 12px rgba(24, 34, 29, 0.14);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--rpg-ink);
+  white-space: nowrap;
+  pointer-events: none;
+  z-index: 20;
+}
+
+/* 极其猫 4 态立绘 + 伪 Live2D 呼吸/跳跃/粒子动效 */
 .rpg-room-hajimi {
   position: absolute;
-  left: clamp(14px, 4.5%, 48px);
-  bottom: 92px;
+  left: clamp(14px, 4.5%, 44px);
+  bottom: 84px;
   z-index: 15;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   cursor: pointer;
-  max-width: min(230px, 58vw);
+  max-width: min(230px, 54vw);
   transition: transform 150ms ease;
 }
 
 .rpg-room-hajimi:hover { transform: translateY(-3px); }
 
 .rpg-hajimi-float-bubble {
-  margin-bottom: 4px;
+  margin-bottom: 2px;
   padding: 6px 10px;
   border-radius: 12px 12px 12px 2px;
   background: var(--rpg-glass-strong);
@@ -834,6 +1120,118 @@
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
+}
+
+.rpg-jiqimao-wrap {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  transform-origin: bottom center;
+  animation: rpgJiqimaoBreathe 3.4s ease-in-out infinite;
+}
+
+.rpg-jiqimao-wrap.is-stage {
+  width: clamp(106px, 13.5vw, 146px);
+  height: clamp(106px, 13.5vw, 146px);
+}
+
+.rpg-jiqimao-wrap.is-modal {
+  width: 108px;
+  height: 108px;
+}
+
+.rpg-jiqimao-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+  position: relative;
+  z-index: 2;
+  filter: drop-shadow(0 5px 8px rgba(20, 28, 36, 0.16));
+  user-select: none;
+}
+
+.rpg-jiqimao-shadow {
+  position: absolute;
+  bottom: 3px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 68%;
+  height: 12px;
+  border-radius: 999px;
+  background: radial-gradient(ellipse, rgba(20, 30, 26, 0.28) 0%, transparent 74%);
+  z-index: 1;
+  pointer-events: none;
+}
+
+.rpg-jiqimao-wrap[data-mood="happy"] {
+  animation: rpgJiqimaoHop 0.72s cubic-bezier(0.28, 0.84, 0.42, 1) 2, rpgJiqimaoBreathe 3.4s ease-in-out 1.44s infinite;
+}
+
+.rpg-jiqimao-wrap[data-mood="cheer"] {
+  animation: rpgJiqimaoCheer 0.68s cubic-bezier(0.28, 0.84, 0.42, 1) 3, rpgJiqimaoBreathe 3.4s ease-in-out 2.04s infinite;
+}
+
+.rpg-jiqimao-particles {
+  position: absolute;
+  top: 24px;
+  left: 44%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 8px;
+  z-index: 20;
+  pointer-events: none;
+}
+
+.rpg-jiqimao-particles span {
+  font-size: 16px;
+  animation: rpgParticleFloat 1.9s ease-out infinite;
+}
+.rpg-jiqimao-particles span:nth-child(2) { animation-delay: 0.28s; font-size: 19px; }
+.rpg-jiqimao-particles span:nth-child(3) { animation-delay: 0.56s; font-size: 15px; }
+
+@keyframes rpgJiqimaoBreathe {
+  0%, 100% { transform: scaleY(1) scaleX(1) translateY(0); }
+  50%      { transform: scaleY(1.022) scaleX(0.992) translateY(-2px); }
+}
+
+@keyframes rpgJiqimaoHop {
+  0%, 100% { transform: translateY(0) scaleY(1); }
+  35%      { transform: translateY(-12px) scaleY(1.04); }
+  65%      { transform: translateY(0) scaleY(0.95); }
+}
+
+@keyframes rpgJiqimaoCheer {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  30%      { transform: translateY(-14px) rotate(-3deg); }
+  60%      { transform: translateY(-4px) rotate(3deg); }
+}
+
+@keyframes rpgParticleFloat {
+  0%   { opacity: 0; transform: translateY(10px) scale(0.7); }
+  25%  { opacity: 1; transform: translateY(-4px) scale(1.08); }
+  100% { opacity: 0; transform: translateY(-30px) scale(0.9); }
+}
+
+.rpg-npc-ava-box {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.rpg-sprite-custom-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.rpg-sprite-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
 }
 
 .rpg-hajimi-svg {
@@ -1009,7 +1407,8 @@
   user-select: text;
 }
 
-.rpg-submodal-box.sm { width: min(560px, 100%); }
+.rpg-submodal-box.sm { width: min(580px, 100%); }
+.rpg-submodal-box.lg { width: min(940px, 100%); max-height: min(90%, 680px); }
 
 .rpg-submodal-head {
   display: flex;
@@ -1049,7 +1448,7 @@
   -webkit-overflow-scrolling: touch;
 }
 
-/* ===== 7. 弹窗内部复用卡片、进度条、Boss、商店、哈基米样式 ===== */
+/* ===== 7. 弹窗内部复用卡片、进度条、Boss、商店、小猫互动样式 ===== */
 .rpg-card {
   background: var(--rpg-card);
   border: 1.5px solid var(--rpg-line-strong);
@@ -1125,6 +1524,381 @@
 .rpg-stat-box .pt-tag { font-size: 11px; color: var(--rpg-emerald); margin-left: 4px; }
 
 .rpg-artifact-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.rpg-artifact-grid.is-three { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+@media (max-width: 640px) {
+  .rpg-artifact-grid.is-three { grid-template-columns: 1fr; }
+}
+
+/* ===== 7.5 12 阶称号图鉴 · 建模预览台 ===== */
+.rpg-title-gallery {
+  display: grid;
+  grid-template-columns: minmax(238px, 292px) minmax(0, 1fr);
+  gap: 14px;
+  align-items: stretch;
+}
+
+.rpg-title-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 506px;
+  overflow-y: auto;
+  padding-right: 3px;
+  -webkit-overflow-scrolling: touch;
+}
+
+.rpg-title-item {
+  display: grid;
+  grid-template-columns: 50px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 9px;
+  border-radius: 9px;
+  border: 1.5px solid var(--rpg-line);
+  background: var(--rpg-card);
+  color: var(--rpg-ink);
+  font-size: 12px;
+  line-height: 1.25;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 140ms ease, background-color 140ms ease, transform 120ms ease;
+}
+
+.rpg-title-item:hover {
+  border-color: var(--rpg-emerald);
+  background: var(--rpg-emerald-wash);
+}
+
+.rpg-title-item.is-locked {
+  opacity: 0.82;
+}
+
+.rpg-title-item.is-apex {
+  border-color: rgba(176, 135, 58, 0.52);
+  background: linear-gradient(90deg, var(--rpg-card) 0%, var(--rpg-gold-wash) 100%);
+}
+
+.rpg-title-item.is-selected {
+  opacity: 1;
+  border-color: var(--rpg-emerald);
+  background: var(--rpg-emerald-wash);
+  box-shadow: 0 0 0 2px rgba(30, 82, 61, 0.16);
+}
+
+.rpg-title-item.is-apex.is-selected {
+  border-color: var(--rpg-gold);
+  background: linear-gradient(90deg, var(--rpg-gold-wash) 0%, rgba(229, 185, 92, 0.28) 100%);
+  box-shadow: 0 0 0 2px rgba(229, 185, 92, 0.28);
+}
+
+.rpg-title-lv {
+  font-size: 11px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  padding: 2px 6px;
+  border-radius: 999px;
+  text-align: center;
+  background: var(--rpg-card-2);
+  color: var(--rpg-ink-2);
+}
+
+.rpg-title-item.is-apex .rpg-title-lv {
+  background: var(--rpg-gold);
+  color: #FFFDF5;
+}
+
+.rpg-title-name {
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rpg-title-state {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--rpg-ink-3);
+  white-space: nowrap;
+}
+
+.rpg-title-item.is-current .rpg-title-state {
+  color: var(--rpg-emerald);
+}
+
+.rpg-model-showcase {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 12px 15px 13px;
+  border-radius: 16px;
+  border: 1.5px solid var(--rpg-line-strong);
+  background: radial-gradient(circle at 50% 38%, #FFFFFF 0%, #EFECE0 58%, #E1EAE3 100%);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.55), var(--rpg-shadow);
+  overflow: hidden;
+  text-align: center;
+}
+
+[data-theme="dark"] .rpg-model-showcase {
+  background: radial-gradient(circle at 50% 38%, #263830 0%, #19241F 60%, #121A16 100%);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08), var(--rpg-shadow);
+}
+
+.rpg-model-showcase.is-mid-stage {
+  background: radial-gradient(circle at 50% 36%, #FFFDF4 0%, #E7F0EA 56%, #D2E3DA 100%);
+}
+
+[data-theme="dark"] .rpg-model-showcase.is-mid-stage {
+  background: radial-gradient(circle at 50% 36%, #294237 0%, #192A23 58%, #101C17 100%);
+}
+
+.rpg-model-showcase.is-high-stage {
+  background: radial-gradient(circle at 50% 36%, #FFF7DC 0%, #DCECE3 54%, #C2DCCF 100%);
+  border-color: var(--rpg-gold);
+}
+
+[data-theme="dark"] .rpg-model-showcase.is-high-stage {
+  background: radial-gradient(circle at 50% 36%, #2F473A 0%, #182924 58%, #0E1918 100%);
+  border-color: var(--rpg-gold);
+}
+
+.rpg-model-showcase.is-divine-stage {
+  background: radial-gradient(circle at 50% 36%, #264A3E 0%, #12282B 52%, #0B1622 100%);
+  border: 2px solid #E5B95C;
+  box-shadow: inset 0 0 36px rgba(245, 206, 108, 0.22), 0 10px 28px rgba(11, 22, 34, 0.34);
+  color: #FAF4E2;
+}
+
+.rpg-showcase-head {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.rpg-showcase-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+.rpg-showcase-badge.is-equipped {
+  background: var(--rpg-emerald);
+  color: #FAF8F2;
+}
+
+.rpg-showcase-badge.is-preview {
+  background: var(--rpg-gold-wash);
+  color: #7D5A18;
+  border: 1px solid var(--rpg-gold);
+}
+
+.rpg-model-showcase.is-divine-stage .rpg-showcase-badge.is-preview {
+  background: rgba(245, 206, 108, 0.18);
+  color: #FFE79B;
+  border-color: rgba(245, 206, 108, 0.65);
+}
+
+.rpg-showcase-stage {
+  width: clamp(180px, 23vw, 224px);
+  aspect-ratio: 220 / 240;
+  display: grid;
+  place-items: center;
+  margin: 0 auto;
+}
+
+.rpg-showcase-stage .rpg-hero-svg {
+  width: 100%;
+  height: 100%;
+}
+
+.rpg-showcase-info {
+  width: 100%;
+  padding-top: 8px;
+  border-top: 1px dashed var(--rpg-line);
+}
+
+.rpg-model-showcase.is-divine-stage .rpg-showcase-info {
+  border-top-color: rgba(245, 206, 108, 0.32);
+}
+
+.rpg-showcase-title {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.rpg-model-showcase.is-divine-stage .rpg-showcase-title {
+  color: #FFE79B;
+  text-shadow: 0 0 14px rgba(245, 206, 108, 0.36);
+}
+
+.rpg-showcase-weapon {
+  margin-top: 3px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--rpg-emerald);
+}
+
+.rpg-model-showcase.is-divine-stage .rpg-showcase-weapon {
+  color: #9EE6C3;
+}
+
+.rpg-showcase-note {
+  margin: 6px 0 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--rpg-ink-2);
+}
+
+.rpg-model-showcase.is-divine-stage .rpg-showcase-note {
+  color: #DCE8E2;
+}
+
+.rpg-showcase-quote {
+  margin: 5px 0 0;
+  font-size: 11.5px;
+  font-style: italic;
+  color: var(--rpg-ink-3);
+}
+
+.rpg-model-showcase.is-divine-stage .rpg-showcase-quote {
+  color: #F4DA92;
+}
+
+/* 盲盒奖池一览 & 小酒馆 6 账号网格 */
+.rpg-pool-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+@media (max-width: 560px) {
+  .rpg-pool-grid { grid-template-columns: 1fr; }
+}
+
+.rpg-pool-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--rpg-paper);
+  border: 1px solid var(--rpg-line);
+  font-size: 12.5px;
+}
+
+.rpg-pool-item.is-owned {
+  border-color: var(--rpg-emerald);
+  background: var(--rpg-emerald-wash);
+}
+
+.rpg-account-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+@media (max-width: 480px) {
+  .rpg-account-grid { grid-template-columns: 1fr; }
+}
+
+.rpg-account-slot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 10px;
+  border-radius: 10px;
+  background: var(--rpg-paper);
+  border: 1.5px solid var(--rpg-line);
+  min-width: 0;
+}
+
+.rpg-account-slot.is-done {
+  border-color: var(--rpg-emerald);
+  background: var(--rpg-emerald-wash);
+}
+
+.rpg-account-name-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  flex: 1;
+  border: 0;
+  background: transparent;
+  padding: 2px 4px;
+  border-radius: 6px;
+  color: var(--rpg-ink);
+  font-size: 13px;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+
+.rpg-account-name-btn:hover {
+  background: var(--rpg-card-2);
+}
+
+.rpg-account-name-btn span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rpg-account-name-btn small {
+  font-size: 11px;
+  color: var(--rpg-ink-3);
+  flex-shrink: 0;
+}
+
+.rpg-account-act {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
+
+@media (max-width: 720px) {
+  .rpg-title-gallery {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  .rpg-model-showcase {
+    order: -1;
+    padding: 12px;
+  }
+  .rpg-showcase-stage {
+    width: 196px;
+  }
+  .rpg-title-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    max-height: none;
+    overflow: visible;
+    padding-right: 0;
+    gap: 6px;
+  }
+  .rpg-title-item {
+    grid-template-columns: auto minmax(0, 1fr);
+    padding: 7px 8px;
+    gap: 5px;
+  }
+  .rpg-title-state {
+    grid-column: 1 / -1;
+    font-size: 10.5px;
+  }
+}
 .rpg-artifact-slot {
   display: flex;
   align-items: center;
@@ -1168,7 +1942,8 @@
 
 /* 三核拼接血条 + 450 金线 */
 .rpg-trinity-track-wrap { position: relative; margin: 22px 0 10px; }
-.rpg-trinity-track-wrap.compact { margin: 14px 0 4px; }
+.rpg-trinity-track-wrap.compact { margin: 20px 0 4px; }
+.rpg-trinity-track-wrap.compact .rpg-gold-line-tag { top: -19px; font-size: 10px; padding: 0 5px; }
 .rpg-trinity-track {
   height: 18px;
   border-radius: 999px;
@@ -1321,10 +2096,12 @@
   }
 
   .rpg-top-hud { top: 8px; left: 8px; right: 8px; gap: 6px; }
-  .rpg-hud-hero-pill { max-width: 48%; padding: 3px 9px 3px 4px; gap: 6px; }
+  .rpg-hud-hero-pill { max-width: 56%; padding: 3px 9px 3px 4px; gap: 6px; }
   .rpg-hud-mini-ava { width: 28px; height: 28px; }
   .rpg-hud-lv-line { font-size: 11.5px; }
-  .rpg-micro-bar { width: 38px; height: 4px; }
+  .rpg-hud-micro-bars { gap: 6px; }
+  .rpg-hud-bar-num { display: none; }
+  .rpg-micro-bar { min-width: 54px; width: 54px; height: 7px; }
   .rpg-hud-right-group { padding: 3px 5px 3px 8px; gap: 4px; }
   .rpg-hud-res { font-size: 11.5px; }
   .rpg-hud-btn { height: 28px; padding: 0 7px; font-size: 11.5px; }
@@ -1343,10 +2120,19 @@
   .rpg-stage-monster-wrap { width: 126px; }
   .rpg-tavern-bubble { right: 10px; bottom: 82px; padding: 5px 10px; font-size: 11.5px; }
 
-  .rpg-cottage-wall-full { flex: 0 0 38%; padding: 52px 10px 10px; gap: 8px; }
+  .rpg-cottage-wall-full { flex: 0 0 42%; padding: 52px 8px 8px; gap: 6px; }
+  .rpg-cottage-window-area.is-panoramic-hero { flex: 1 1 auto; min-width: 0; }
+  .rpg-window-frame.is-giant { height: clamp(112px, 21vh, 164px); }
+  .rpg-wall-trophy-rack { max-width: 30%; }
   .rpg-wall-hearth-spot { display: none; }
   .rpg-cottage-floor-full { padding: 10px 8px 86px; }
-  .rpg-room-hajimi { left: 10px; bottom: 82px; }
+  .rpg-cottage-hero { left: 56%; bottom: 200px; }
+  .rpg-cottage-hero.pose-window { left: 56%; bottom: 212px; }
+  .rpg-cottage-hero.pose-desk   { left: 32%; bottom: 162px; }
+  .rpg-cottage-hero.pose-hearth { left: 72%; bottom: 196px; }
+  .rpg-cottage-hero .rpg-hero-svg { width: 80px; }
+  .rpg-room-hajimi { left: 8px; bottom: 80px; }
+  .rpg-jiqimao-wrap.is-stage { width: 92px; height: 92px; }
   .rpg-hajimi-svg { width: 78px; }
 
   .rpg-bottom-dock {

@@ -635,15 +635,15 @@ function renderTodayFocus() {
   const dm = rpg ? rpg.getTodayDailyMonster() : null;
   const sat = rpg ? rpg.isSaturday() : (todayDate().getDay() === 6);
 
-  let title = '今日核心队列已清零', meta = '可以去绿老头小屋撸猫或轻量复盘。', tab = 'hall';
-  if (active) { title = `正在专注：${active.subject}`; meta = `已累计 ${secHuman(activeFocusSec())}，点击进入学园结算。`; tab = 'timer'; }
+  let title = '今日核心队列已清零', meta = '可以去小屋歇息或轻量复盘。', tab = 'hall';
+  if (active) { title = `正在专注：${active.subject}`; meta = `已累计 ${secHuman(activeFocusSec())}，点击进入此间纪元结算。`; tab = 'timer'; }
   else if (sat) { title = '🌿 周六休整结界 · 安心放空'; meta = '法定全休日不刷日常怪，主动记录依然 100% 计奖。'; }
   else if (busy) { title = '今日已设为缓冲日'; meta = '不强推新进度，保持轻松节奏。'; }
-  else if (dm && !dm.slain) { title = `今日英语怪 · ${dm.name}`; meta = `击败涨语感敏捷 · 随后财经 Day ${fd || '—'} / 高数 Day ${md || '—'}`; }
+  else if (dm && !dm.slain) { title = `今日英语怪 · ${dm.name}`; meta = `财经 Day ${fd || '—'} · 高数 Day ${md || '—'}`; }
   else if (fd) { title = `财经 · ${finItem(fd)?.title || 'Day ' + fd}`; meta = `高数下一项：Day ${md || '已完成'} · 英语累计 ${derived ? derived.enMinutesTotal : 0} 分钟`; }
   else if (md) { title = `高数 · Day ${md}`; meta = '按序推进即可。'; }
 
-  const lvBadge = derived ? `Lv.${derived.lvInfo.level} ${derived.lvInfo.title}` : '今日学习焦点';
+  const lvBadge = derived ? `Lv.${derived.lvInfo.level} ${derived.lvInfo.title}` : '今日推进';
   box.innerHTML = `
     <div class="focus-card">
       <div class="focus-card-kicker">
@@ -653,8 +653,8 @@ function renderTodayFocus() {
       <div class="focus-card-title">${esc(title)}</div>
       <div class="focus-card-meta">${esc(meta)}</div>
       <div class="focus-card-actions">
-        <button class="btn sm primary" id="focusOpenLearn" type="button">${active ? '回到计时' : '进入冒险学园'}</button>
-        <button class="btn sm soft" id="focusOpenCottage" type="button">🏡 小屋 / 哈基米</button>
+        <button class="btn sm primary" id="focusOpenLearn" type="button">${active ? '回到计时' : '踏入此间'}</button>
+        <button class="btn sm soft" id="focusOpenCottage" type="button">🏡 小屋</button>
       </div>
     </div>`;
   $('#focusOpenLearn').onclick = () => openLearning(tab);
@@ -816,7 +816,7 @@ function setSideTab(tab) {
   $('#sidePaneReflect').classList.toggle('active', tab === 'reflect');
 }
 
-/* ===== 学习中心极简列表模式 4 标签渲染（与 RPG 学园共享底层数据） ===== */
+/* ===== 此间纪元极简列表模式 4 标签渲染（与此间纪元共享底层数据） ===== */
 function renderLearningSummary() {
   const derived = window.SuiwindRPG ? window.SuiwindRPG.getDerived() : { enMinutesTotal: 0, enMinutesToday: 0, bestCet4Converted: 0 };
   $('#learnEnglishMetric').innerHTML = `${derived.enMinutesTotal}<small>分钟</small>`;
@@ -873,7 +873,7 @@ function renderLearnToday() {
       <div class="row-spread">
         <div>
           <h4>今日推进队列 · ${k}</h4>
-          <div class="small">${busy ? '今日已开启缓冲模式，不强推财经与高数新进度。' : '与 RPG 冒险学园实时共享同一套进度与防重复发奖流水。'}</div>
+          <div class="small">${busy ? '今日已开启缓冲模式，不强推财经与高数新进度。' : '与此间纪元实时共享同一套进度与防重复发奖流水。'}</div>
         </div>
         <button class="btn sm ${busy ? 'soft' : 'danger'}" id="toggleBusyBtn" type="button">${busy ? '恢复正常' : '今天很忙（缓冲）'}</button>
       </div>
@@ -1723,7 +1723,7 @@ function bindEvents() {
   ['q1', 'q2', 'q3'].forEach(id => { $('#' + id).oninput = saveDraftR; });
   $('#completeReflection').onclick = finishR;
 
-  // 学习中心
+  // 此间纪元
   $('#learningBtn').onclick = () => openLearning('today');
   $('#closeLearning').onclick = () => $('#learningModal').classList.remove('show');
   $('#learningModal').onclick = e => { if (e.target === $('#learningModal')) $('#learningModal').classList.remove('show'); };
@@ -2065,7 +2065,7 @@ window.SUIWIND_BRIDGE = {
   }
 };
 
-/* ===== RPG 冒险学园桥接初始化 ===== */
+/* ===== 此间纪元桥接初始化 ===== */
 function initRpgBridge() {
   if (!window.SuiwindRPG) return;
   const hostBridge = {
@@ -2181,7 +2181,7 @@ function initRpgBridge() {
     appendToDailyReflection(text) {
       const k = todayKey();
       const prev = R[k] || {};
-      const stamp = `[哈基米随笔] ${String(text || '').trim()}`;
+      const stamp = `[小屋随笔] ${String(text || '').trim()}`;
       const nextQ2 = prev.q2 && prev.q2.trim() ? `${prev.q2.trim()}\n${stamp}` : stamp;
       R[k] = { ...prev, q2: nextQ2, updatedAt: isoNow(), confirmRequired: prev.confirmRequired ?? false };
       S.s('reflections', R);

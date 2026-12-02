@@ -1,108 +1,567 @@
-/* 苏伊温德日历 · 此间纪元：绿老头简笔画 RPG 冒险学园（静态注册表与手绘 SVG 美术库 V2）
+/* 苏伊温德日历 · 此间纪元（静态注册表与二次元 Q 版分级建模库 V4）
  * 模块化数据清单：
- *   - LEVEL_TITLES (12阶称号) / renderHeroSvg (主角三阶段手绘SVG)
- *   - ARTIFACTS_DEFAULT (4槽现实法器) / FITNESS_MODES / DAILY_ENGLISH_MONSTERS
+ *   - LEVEL_TITLES (12阶高端称号) / renderHeroSvg (12阶进阶二次元 Q 版分层 SVG 建模)
+ *   - ARTIFACTS_DEFAULT (3槽实物法器) / FITNESS_MODES / DAILY_ENGLISH_MONSTERS
  *   - TERM_MONSTERS_PRESETS (期末6科) / BOSS_PRESETS (全阶段Boss) / SKILL_TREE_LINES
  *   - HOUSE_TIERS (5阶房产层次) / WALLPAPER_STYLES (5款) / FLOOR_STYLES (4款)
- *   - SHOP_GROUPS (6大商店分类) / SHOP_CATALOG (46款手绘简笔画SVG：含44款常规+2款盲盒稀有)
- *   - WEATHER_PRESETS & renderWeatherWindowSvg (6种拱形/落地窗手绘动态天气)
- *   - renderHajimiSvg (5套可爱动作态) & HAJIMI_QUOTES (10情境 51条机灵暖心语录)
+ *   - SHOP_GROUPS (6大商店分类) / SHOP_CATALOG (手绘家具库：含常规与盲盒稀有)
+ *   - WEATHER_PRESETS & renderWeatherWindowSvg (6种拱形/落地窗动态天气)
+ *   - renderHajimiSvg (小猫 5 套动作态) & HAJIMI_QUOTES (10情境暖心语录)
  */
 (function (global) {
   'use strict';
 
-  /* ===== 1. 主角 12 阶成长称号（Lv.1 起） ===== */
+  /* ===== 1. 主角 12 阶成长称号（Lv.1 ～ Lv.96+，逐阶进化视觉建模） ===== */
   const LEVEL_TITLES = [
-    { minLv: 1,  id: 'lv-01', title: '草稿纸见习生',         stage: 1, weaponName: '短铅笔',             desc: '一张草稿纸、一支短铅笔，此间纪元由此启程。' },
-    { minLv: 5,  id: 'lv-05', title: '绿叶拾荒学徒',         stage: 1, weaponName: '短铅笔',             desc: '把零碎时间拾进书包，绿意已在页角发芽。' },
-    { minLv: 10, id: 'lv-10', title: '借贷平衡新手',         stage: 1, weaponName: '短铅笔',             desc: '有借必有贷，借贷必相等，心神亦如账目清朗。' },
-    { minLv: 16, id: 'lv-16', title: '破卷轻骑兵',           stage: 2, weaponName: '钢笔长剑',           desc: '短铅笔化作钢笔长剑，笔锋所至皆成坦途。' },
-    { minLv: 23, id: 'lv-23', title: '高数解构者',           stage: 2, weaponName: '钢笔长剑',           desc: '极限、导数与二重积分在草稿纸上秩序井然。' },
-    { minLv: 31, id: 'lv-31', title: '审计初阶术士',         stage: 2, weaponName: '钢笔长剑',           desc: '会计、财管与经济学三环扣合，账表自带洞察。' },
-    { minLv: 41, id: 'lv-41', title: '四级刷分猎手',         stage: 3, weaponName: '审计法杖 + 墨绿披风', desc: '披上墨绿披风、执起审计法杖，稳步刷新折算高分。' },
-    { minLv: 51, id: 'lv-51', title: '财经铁壁守护者',       stage: 3, weaponName: '审计法杖 + 墨绿披风', desc: '230 分财经壁垒稳扎稳打，理论与技能双核护体。' },
-    { minLv: 63, id: 'lv-63', title: '450分破壁人',          stage: 3, weaponName: '审计法杖 + 墨绿披风', desc: '目光越过南审录取金线，每一笔积累都算数。' },
-    { minLv: 75, id: 'lv-75', title: '南审见习大魔导',       stage: 3, weaponName: '审计法杖 + 墨绿披风', desc: '老山脚下与秦淮河畔的灯火，正向你招手。' },
-    { minLv: 86, id: 'lv-86', title: '注会税务双修尊者',     stage: 3, weaponName: '审计法杖 + 墨绿披风', desc: '穿过本科迷雾，向专业主义的更高山脊迈进。' },
-    { minLv: 96, id: 'lv-96', title: '明写春诗·传奇绿老头', stage: 3, weaponName: '审计法杖 + 墨绿披风', desc: '生命如暗室，不妨我明写春诗。' }
+    {
+      minLv: 1, tier: 1, id: 'lv-01', stage: 1,
+      title: '初入青冥',
+      weaponName: '百乐 S20 红木笔 · 素雅学院服',
+      outfitNote: '素雅青墨学院常服，右手执百乐 S20 红木笔，左手腕佩绿檀南红手串，轻装启程。',
+      desc: '青冥初启，落笔有声，一切笃定皆从第一页草稿开始。'
+    },
+    {
+      minLv: 5, tier: 2, id: 'lv-05', stage: 1,
+      title: '执笔问道',
+      weaponName: '墨绿短斗篷 · 笔尖初辉',
+      outfitNote: '解锁墨绿镶金短斗篷，红木笔尖凝起清浅金芒，行止渐具锋芒。',
+      desc: '把散落的光阴收拢笔端，于寂静处问出自己的节奏。'
+    },
+    {
+      minLv: 10, tier: 3, id: 'lv-10', stage: 1,
+      title: '明心见微',
+      weaponName: '鎏金领徽 · 木火手串微光',
+      outfitNote: '领口缀香槟鎏金徽饰，左手绿檀南红手串浮现温润木火微光环。',
+      desc: '心神澄明，洞见细微，有借必有贷，心境亦如账目清朗。'
+    },
+    {
+      minLv: 16, tier: 4, id: 'lv-16', stage: 2,
+      title: '破妄行者',
+      weaponName: '鎏金肩章风衣 · 银翠笔弧',
+      outfitNote: '换装剪裁利落的祖母绿鎏金肩章修身风衣，笔锋挥洒银翠破妄光弧。',
+      desc: '斩断多余焦虑与杂念，笔锋所至之处，迷雾自散。'
+    },
+    {
+      minLv: 23, tier: 5, id: 'lv-23', stage: 2,
+      title: '星轨推演师',
+      weaponName: '悬浮金色星轨 · 推演星点',
+      outfitNote: '周身环绕倾斜悬浮的香槟金色星轨与微芒星点，层次感立体呈现。',
+      desc: '极限、导数与二重积分化作指尖星轨，逻辑井然有序。'
+    },
+    {
+      minLv: 31, tier: 6, id: 'lv-31', stage: 2,
+      title: '衡理执掌',
+      weaponName: '祖母绿礼服 · 鎏金衡理徽',
+      outfitNote: '进阶祖母绿金线高定礼服，胸前与侧畔浮现衡理菱金徽记。',
+      desc: '会计、财管与法理三环相扣，胸中自有衡平万物的尺规。'
+    },
+    {
+      minLv: 41, tier: 7, id: 'lv-41', stage: 3,
+      title: '凌云破阵',
+      weaponName: '青金流光披风 · 翡翠剑意环',
+      outfitNote: '披挂飘逸青金流光长披风，红木笔周身缠绕灵动翡翠流光环。',
+      desc: '长风起于袖底，四级与三科壁垒皆可从容破阵。'
+    },
+    {
+      minLv: 51, tier: 8, id: 'lv-51', stage: 3,
+      title: '玄枢镇岳',
+      weaponName: '古金符文光轮 · 玄玉肩饰',
+      outfitNote: '背后初成缓缓旋转的古金符文光轮，肩饰玄玉金纹，稳如泰山。',
+      desc: '以定力镇守核心壁垒，理论与实务双核交融，波澜不惊。'
+    },
+    {
+      minLv: 63, tier: 9, id: 'lv-63', stage: 3,
+      title: '青云破壁',
+      weaponName: '鎏金发冠 · 翠金星河拖尾',
+      outfitNote: '发间加冕精致鎏金月桂发冠，身后流转翠金星河光带拖尾。',
+      desc: '目光越过录取金线，每一笔长久积累都在此刻汇成青云。'
+    },
+    {
+      minLv: 75, tier: 10, id: 'lv-75', stage: 3,
+      title: '玉京大司命',
+      weaponName: '光羽星辰 · 玉京礼冕长袍',
+      outfitNote: '舒展半透明洁白鎏金双翼光羽，星辰点缀长袍衣袂，仪态清贵。',
+      desc: '自持节律、掌管此间秩序，秦淮灯火与远山正为你而亮。'
+    },
+    {
+      minLv: 86, tier: 11, id: 'lv-86', stage: 3,
+      title: '万象裁决者',
+      weaponName: '双层星穹阵 · 浮空翡翠棱晶',
+      outfitNote: '背后展开双重星穹法阵，四枚璀璨翡翠金棱晶悬浮守卫周身。',
+      desc: '穿透阶段迷雾，以专业主义与清醒意志裁决万象难题。'
+    },
+    {
+      minLv: 96, tier: 12, id: 'lv-96', stage: 3,
+      title: '此间主宰 · 万星朝宗',
+      weaponName: '鎏金王冠 · 悬空赤金圣笔 · 日冕星环',
+      outfitNote: '终极神阶形态：鎏金王冠、神性金瞳高光、拖地星穹流光大氅、悬空绽放赤金光芒的圣化百乐 S20 红木笔、宏大旋转日冕星环与漂浮翡翠晶体光晕。',
+      desc: '生命如暗室，不妨我明写春诗。万星朝宗，此间由你主宰。'
+    }
   ];
 
-  /* ===== 2. 简笔画绿老头主角三阶段手绘 SVG ===== */
-  function renderHeroSvg(stage) {
-    const cape = stage >= 3 ? `
-      <path d="M46 56 C28 66, 20 92, 24 114 C34 110, 44 112, 52 108" fill="#1D4D3A" fill-opacity="0.88" stroke="#18221D" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
-      <path d="M74 56 C88 68, 94 92, 90 112 C82 108, 74 110, 68 106" fill="#14382A" fill-opacity="0.78" stroke="#18221D" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>` : '';
+  /* ===== 2. 12 阶精致二次元 Q 版（Chibi）分层矢量建模 ===== */
+  let heroSvgUid = 0;
 
-    let weapon = '';
-    if (stage <= 1) {
-      weapon = `
-        <g class="rpg-hero-weapon">
-          <path d="M84 82 L106 54 L112 60 L90 88 Z" fill="#E4C37A" stroke="#18221D" stroke-width="2" stroke-linejoin="round"/>
-          <path d="M106 54 L114 48 L112 60 Z" fill="#F5EBD6" stroke="#18221D" stroke-width="1.8" stroke-linejoin="round"/>
-          <path d="M111 50 L114 48 L113 52 Z" fill="#18221D"/>
-          <rect x="80" y="84" width="8" height="6" rx="1.5" transform="rotate(-38 80 84)" fill="#C96A5B" stroke="#18221D" stroke-width="1.8"/>
+  function resolveHeroTier(tierOrStage) {
+    if (tierOrStage && typeof tierOrStage === 'object') {
+      if (tierOrStage.tier) return Math.max(1, Math.min(12, Math.round(Number(tierOrStage.tier))));
+      if (tierOrStage.level) {
+        let found = 1;
+        for (const t of LEVEL_TITLES) { if (tierOrStage.level >= t.minLv) found = t.tier; }
+        return found;
+      }
+    }
+    const n = Math.round(Number(tierOrStage) || 1);
+    return Math.max(1, Math.min(12, n));
+  }
+
+  function renderHeroSvg(tierOrStage = 1, opts = {}) {
+    const tier = resolveHeroTier(tierOrStage);
+    const isDivine = tier >= 12;
+    const isAvatar = !!opts.avatarOnly;
+    const isFighting = !!opts.isFighting;
+    const p = `ch${++heroSvgUid}_`;
+    const titleMeta = LEVEL_TITLES[tier - 1] || LEVEL_TITLES[0];
+
+    // 1. 地面光影与高阶脚下星阵
+    const groundLayer = `
+      <ellipse cx="110" cy="218" rx="${tier >= 12 ? 62 : tier >= 7 ? 48 : 38}" ry="${tier >= 12 ? 10 : 7}" fill="url(#${p}shadow)"/>
+      ${tier >= 8 ? `
+        <g class="rpg-chibi-aura-pulse" opacity="${isDivine ? 0.9 : 0.52}">
+          <ellipse cx="110" cy="217" rx="${isDivine ? 68 : 48}" ry="${isDivine ? 13 : 9}" fill="none" stroke="url(#${p}gold)" stroke-width="${isDivine ? 1.8 : 1.3}" stroke-dasharray="${isDivine ? '8 4 2 4' : '6 5'}"/>
+          ${tier >= 11 ? `<ellipse cx="110" cy="217" rx="${isDivine ? 54 : 37}" ry="${isDivine ? 9 : 6.5}" fill="none" stroke="#8CE0B8" stroke-width="1.1" stroke-opacity="0.75"/>` : ''}
+        </g>` : ''}`;
+
+    // 2. 背后星环 / 日冕 / 古金符文轮 / 光羽 / 星河拖尾
+    const divineBackdrop = isDivine ? `
+      <circle cx="110" cy="116" r="94" fill="url(#${p}divineGlow)" class="rpg-chibi-aura-pulse"/>
+      <g class="rpg-chibi-corona-spin">
+        <circle cx="110" cy="116" r="84" fill="none" stroke="url(#${p}goldBright)" stroke-width="2.1" stroke-dasharray="14 6 3 6"/>
+        <circle cx="110" cy="116" r="76" fill="none" stroke="#F8E4A8" stroke-width="0.95" stroke-opacity="0.7"/>
+        ${[0, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330].map(deg => {
+          const rad = deg * Math.PI / 180;
+          const x1 = (110 + Math.cos(rad) * 76).toFixed(1), y1 = (116 + Math.sin(rad) * 76).toFixed(1);
+          const x2 = (110 + Math.cos(rad) * (deg % 60 === 0 ? 92 : 85)).toFixed(1), y2 = (116 + Math.sin(rad) * (deg % 60 === 0 ? 92 : 85)).toFixed(1);
+          return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#F6D57A" stroke-width="${deg % 60 === 0 ? 2 : 1.1}" stroke-linecap="round"/>`;
+        }).join('')}
+        ${[0, 90, 180, 270].map(deg => {
+          const rad = deg * Math.PI / 180;
+          const cx = (110 + Math.cos(rad) * 84).toFixed(1), cy = (116 + Math.sin(rad) * 84).toFixed(1);
+          return `<circle cx="${cx}" cy="${cy}" r="3.4" fill="#FFF7D6" stroke="#C49334" stroke-width="1"/>`;
+        }).join('')}
+      </g>` : '';
+
+    const runicHalo = tier >= 8 ? `
+      <g class="rpg-chibi-halo-spin" opacity="${isDivine ? 0.96 : tier >= 11 ? 0.88 : 0.76}">
+        <circle cx="110" cy="114" r="${isDivine ? 60 : 54}" fill="none" stroke="url(#${p}gold)" stroke-width="${isDivine ? 2.4 : 1.8}"/>
+        <circle cx="110" cy="114" r="${isDivine ? 51 : 46}" fill="none" stroke="url(#${p}gold)" stroke-width="1" stroke-dasharray="4 4"/>
+        ${[0, 45, 90, 135, 180, 225, 270, 315].map(deg => {
+          const rad = deg * Math.PI / 180;
+          const rOuter = isDivine ? 66 : 59;
+          const rInner = isDivine ? 51 : 46;
+          const x1 = (110 + Math.cos(rad) * rInner).toFixed(1), y1 = (114 + Math.sin(rad) * rInner).toFixed(1);
+          const x2 = (110 + Math.cos(rad) * rOuter).toFixed(1), y2 = (114 + Math.sin(rad) * rOuter).toFixed(1);
+          return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#EBC975" stroke-width="1.35" stroke-linecap="round"/>`;
+        }).join('')}
+        ${tier >= 11 ? `
+          <polygon points="110,50 115,58 110,64 105,58" fill="#A4E8C6" stroke="#C59638" stroke-width="0.9"/>
+          <polygon points="110,178 115,170 110,164 105,170" fill="#A4E8C6" stroke="#C59638" stroke-width="0.9"/>
+          <polygon points="46,114 54,109 60,114 54,119" fill="#A4E8C6" stroke="#C59638" stroke-width="0.9"/>
+          <polygon points="174,114 166,109 160,114 166,119" fill="#A4E8C6" stroke="#C59638" stroke-width="0.9"/>` : ''}
+      </g>` : '';
+
+    const lightWings = tier >= 10 ? `
+      <g class="rpg-chibi-wing-float" opacity="${isDivine ? 0.95 : 0.84}">
+        <path d="M90 132 C62 110 34 108 24 128 C38 134 52 134 62 138 C42 142 30 152 34 162 C52 162 72 152 88 144 Z" fill="url(#${p}wing)" stroke="#DFC078" stroke-width="1.25" stroke-linejoin="round"/>
+        <path d="M84 140 C58 128 40 132 34 143" stroke="#FFF9E6" stroke-width="1.1" stroke-linecap="round" opacity="0.85"/>
+        <path d="M130 132 C158 110 186 108 196 128 C182 134 168 134 158 138 C178 142 190 152 186 162 C168 162 148 152 132 144 Z" fill="url(#${p}wing)" stroke="#DFC078" stroke-width="1.25" stroke-linejoin="round"/>
+        <path d="M136 140 C162 128 180 132 186 143" stroke="#FFF9E6" stroke-width="1.1" stroke-linecap="round" opacity="0.85"/>
+      </g>` : '';
+
+    const starRibbonBack = tier >= 9 ? `
+      <g class="rpg-chibi-ribbon-float">
+        <path d="M48 188 C28 162 36 130 68 138 C98 146 134 126 162 144 C188 160 192 186 174 202" fill="none" stroke="url(#${p}starRibbon)" stroke-width="${isDivine ? 8 : 6}" stroke-linecap="round" opacity="${isDivine ? 0.85 : 0.65}"/>
+        <path d="M48 188 C28 162 36 130 68 138 C98 146 134 126 162 144 C188 160 192 186 174 202" fill="none" stroke="#FFF7D4" stroke-width="1.3" stroke-dasharray="3 8" stroke-linecap="round"/>
+      </g>` : '';
+
+    const orbitBack = tier >= 5 ? `
+      <path d="M38 148 A78 26 -16 0 1 182 118" fill="none" stroke="url(#${p}gold)" stroke-width="${isDivine ? 2 : 1.5}" stroke-opacity="0.72" stroke-dasharray="${tier >= 7 ? 'none' : '6 4'}"/>` : '';
+
+    // 3. 背后披风 / 大氅（阶数逐级拉长华丽化）
+    let backCloak = '';
+    if (isDivine) {
+      backCloak = `
+        <g class="rpg-chibi-cloak">
+          <path d="M74 134 C54 148 40 184 36 216 C64 224 156 224 184 216 C180 184 166 148 146 134 Z" fill="url(#${p}starCloak)" stroke="#1B2823" stroke-width="2" stroke-linejoin="round"/>
+          <path d="M44 212 C74 219 146 219 176 212" fill="none" stroke="url(#${p}goldBright)" stroke-width="3.2" stroke-linecap="round"/>
+          <g fill="#FFF5C8" opacity="0.88">
+            <circle cx="62" cy="186" r="1.6"/><circle cx="76" cy="202" r="1.2"/><circle cx="152" cy="182" r="1.7"/>
+            <circle cx="164" cy="198" r="1.3"/><circle cx="52" cy="198" r="1.1"/><circle cx="142" cy="204" r="1.2"/>
+            <path d="M68 176 L70 180 L74 182 L70 184 L68 188 L66 184 L62 182 L66 180 Z" fill="#F9DF8B" opacity="0.85"/>
+            <path d="M156 190 L157.5 193 L160.5 194.5 L157.5 196 L156 199 L154.5 196 L151.5 194.5 L154.5 193 Z" fill="#9EE6C3" opacity="0.9"/>
+          </g>
         </g>`;
-    } else if (stage === 2) {
-      weapon = `
-        <g class="rpg-hero-weapon">
-          <path d="M84 86 L112 36" stroke="#1D4D3A" stroke-width="5" stroke-linecap="round"/>
-          <path d="M84 86 L112 36" stroke="#18221D" stroke-width="2" stroke-linecap="round"/>
-          <path d="M108 43 L117 26 L114 46 Z" fill="#D9BE86" stroke="#18221D" stroke-width="1.8" stroke-linejoin="round"/>
-          <circle cx="113" cy="36" r="1.5" fill="#18221D"/>
-          <path d="M77 78 L93 87" stroke="#B08A4A" stroke-width="3.2" stroke-linecap="round"/>
+    } else if (tier >= 7) {
+      backCloak = `
+        <g class="rpg-chibi-cloak">
+          <path d="M76 136 C60 150 50 182 48 208 C72 214 148 214 172 208 C170 182 160 150 144 136 Z" fill="url(#${p}cloak)" stroke="#1B2823" stroke-width="1.9" stroke-linejoin="round"/>
+          <path d="M54 203 C78 209 142 209 166 203" fill="none" stroke="url(#${p}gold)" stroke-width="2.4" stroke-linecap="round"/>
         </g>`;
-    } else {
-      weapon = `
-        <g class="rpg-hero-weapon">
-          <path d="M88 114 L106 32" stroke="#4A3828" stroke-width="3.4" stroke-linecap="round"/>
-          <circle cx="108" cy="24" r="9" fill="#1E5B43" stroke="#18221D" stroke-width="2"/>
-          <polygon points="108,17 113,24 108,31 103,24" fill="#A6E3C5" stroke="#18221D" stroke-width="1.4"/>
-          <path d="M98 24 H101 M115 24 H118 M108 11 V14" stroke="#B08A4A" stroke-width="1.8" stroke-linecap="round"/>
+    } else if (tier >= 4) {
+      backCloak = `
+        <path d="M80 138 C68 154 62 178 62 196 C80 200 140 200 158 196 C158 178 152 154 140 138 Z" fill="url(#${p}emeraldDeep)" stroke="#1B2823" stroke-width="1.8" stroke-linejoin="round"/>`;
+    } else if (tier >= 2) {
+      backCloak = `
+        <path d="M78 134 C66 144 62 162 66 172 C82 176 138 176 154 172 C158 162 154 144 142 134 Z" fill="url(#${p}emeraldDeep)" stroke="#1B2823" stroke-width="1.8" stroke-linejoin="round"/>
+        <path d="M68 168 C84 172 136 172 152 168" fill="none" stroke="url(#${p}gold)" stroke-width="1.6" stroke-linecap="round"/>`;
+    }
+
+    // 4. 飘逸层次黑发（后发层）
+    const backHair = `
+      <path d="M68 88 C60 108 60 132 68 148 C72 142 75 136 78 132 L142 132 C145 136 148 142 152 148 C160 132 160 108 152 88 C146 60 130 48 110 48 C90 48 74 60 68 88 Z" fill="url(#${p}hair)" stroke="#181C21" stroke-width="2" stroke-linejoin="round"/>
+      ${tier >= 7 ? `
+        <path d="M66 122 C54 134 52 146 58 156 C66 150 70 142 74 134" fill="url(#${p}hair)" stroke="#181C21" stroke-width="1.7" stroke-linejoin="round"/>
+        <path d="M154 122 C166 134 168 146 162 156 C154 150 150 142 146 134" fill="url(#${p}hair)" stroke="#181C21" stroke-width="1.7" stroke-linejoin="round"/>` : ''}`;
+
+    // 5. 腿部、靴履与 12 阶渐变高定立体服饰
+    const shoesColor = tier >= 6 ? '#1A3E2F' : '#28332D';
+    const outfitLayer = `
+      <!-- 双腿与鞋靴 -->
+      <path d="M97 188 V204 M123 188 V204" stroke="#F8DEC9" stroke-width="9" stroke-linecap="round"/>
+      <path d="M93 188 V202 M101 188 V202 M119 188 V202 M127 188 V202" stroke="#1E2522" stroke-width="1.5"/>
+      <path d="M89 202 C89 198 103 198 104 204 V212 C104 214 88 214 88 210 Z" fill="${shoesColor}" stroke="#1B2420" stroke-width="1.8" stroke-linejoin="round"/>
+      <path d="M116 204 C117 198 131 198 131 202 L132 210 C132 214 116 214 116 212 Z" fill="${shoesColor}" stroke="#1B2420" stroke-width="1.8" stroke-linejoin="round"/>
+      ${tier >= 6 ? `<path d="M91 204 H102 M118 204 H129" stroke="#E5C068" stroke-width="1.6" stroke-linecap="round"/>` : ''}
+
+      <!-- 内搭象牙白百褶裙/礼袍下摆 -->
+      <path d="M84 168 L78 194 C94 199 126 199 142 194 L136 168 Z" fill="url(#${p}cream)" stroke="#1B2420" stroke-width="1.8" stroke-linejoin="round"/>
+      <path d="M94 174 L91 195 M110 174 V196 M126 174 L129 195" stroke="#D5C8AC" stroke-width="1.3"/>
+      ${tier >= 6 ? `<path d="M80 190 C96 194 124 194 140 190" fill="none" stroke="url(#${p}gold)" stroke-width="1.8"/>` : ''}
+
+      <!-- 主体祖母绿香槟金立体上装 -->
+      <path d="M86 134 C86 130 134 130 134 134 L142 178 C128 184 92 184 78 178 Z" fill="url(#${p}emeraldCoat)" stroke="#1B2420" stroke-width="1.9" stroke-linejoin="round"/>
+      <!-- 内衬象牙白立领与胸前衣襟 -->
+      <polygon points="101,132 119,132 114,162 106,162" fill="#FCF8EE" stroke="#1B2420" stroke-width="1.4" stroke-linejoin="round"/>
+      <path d="M101 132 L92 146 L104 152 M119 132 L128 146 L116 152" fill="${tier >= 6 ? '#174232' : '#245843'}" stroke="#1B2420" stroke-width="1.5" stroke-linejoin="round"/>
+      ${tier >= 6 ? `<path d="M95 144 L104 150 M125 144 L116 150 M84 174 C98 179 122 179 136 174" fill="none" stroke="url(#${p}goldBright)" stroke-width="1.7" stroke-linecap="round"/>` : ''}
+
+      <!-- 鎏金肩章（Lv.16+ 破妄行者起） -->
+      ${tier >= 4 ? `
+        <path d="M80 136 C82 131 94 130 98 134 L94 141 C88 140 82 140 80 136 Z" fill="url(#${p}goldBright)" stroke="#1B2420" stroke-width="1.3"/>
+        <path d="M140 136 C138 131 126 130 122 134 L126 141 C132 140 138 140 140 136 Z" fill="url(#${p}goldBright)" stroke="#1B2420" stroke-width="1.3"/>` : ''}
+
+      <!-- 领结 / 鎏金胸针 / 终极星盘圣徽 -->
+      ${isDivine ? `
+        <polygon points="110,136 116,144 110,152 104,144" fill="#63D49E" stroke="#F8DE84" stroke-width="1.6"/>
+        <circle cx="110" cy="144" r="2.2" fill="#FFFDF0"/>
+      ` : tier >= 3 ? `
+        <path d="M102 141 L110 145 L118 141 L114 149 L110 146 L106 149 Z" fill="url(#${p}goldBright)" stroke="#1B2420" stroke-width="1.2" stroke-linejoin="round"/>
+        <circle cx="110" cy="144" r="2.6" fill="#46A879" stroke="#1B2420" stroke-width="1"/>
+      ` : `
+        <path d="M103 140 L110 144 L117 140 L115 147 L110 145 L105 147 Z" fill="#D9B464" stroke="#1B2420" stroke-width="1.2" stroke-linejoin="round"/>
+      `}
+
+      <!-- 腰带与金扣 -->
+      <path d="M82 167 Q110 173 138 167" fill="none" stroke="#17382B" stroke-width="5.2" stroke-linecap="round"/>
+      <path d="M82 167 Q110 173 138 167" fill="none" stroke="url(#${p}gold)" stroke-width="1.6" stroke-linecap="round"/>
+      <rect x="106" y="164" width="8" height="7" rx="1.8" fill="url(#${p}goldBright)" stroke="#1B2420" stroke-width="1.2"/>`;
+
+    // 6. 左手与「绿檀南红手串」细节
+    const leftArmLayer = `
+      <g class="rpg-chibi-left-arm">
+        <path d="M86 140 C74 148 70 160 75 170 C79 173 86 170 87 164 C88 158 90 150 92 146" fill="url(#${p}emeraldCoat)" stroke="#1B2420" stroke-width="1.8" stroke-linejoin="round"/>
+        <!-- 精致袖口金边 -->
+        <path d="M72 163 Q79 167 86 163" fill="none" stroke="#FCF8EE" stroke-width="3" stroke-linecap="round"/>
+        <!-- 小手 -->
+        <circle cx="78" cy="171" r="5.4" fill="#FFEBD9" stroke="#1B2420" stroke-width="1.6"/>
+        <!-- 绿檀南红手串（绿檀木珠 + 南红主珠高光） -->
+        <g>
+          ${tier >= 3 ? `<circle cx="78.5" cy="166.5" r="8.2" fill="none" stroke="#E8845B" stroke-width="1.1" stroke-opacity="0.65" stroke-dasharray="2.5 2"/>` : ''}
+          <circle cx="73.2" cy="166.2" r="2.2" fill="#3B5F44" stroke="#1B2420" stroke-width="0.9"/>
+          <circle cx="76.2" cy="167.8" r="2.2" fill="#2A4633" stroke="#1B2420" stroke-width="0.9"/>
+          <circle cx="79.8" cy="167.9" r="2.6" fill="#C93B2B" stroke="#1B2420" stroke-width="0.95"/>
+          <circle cx="79.2" cy="167.1" r="0.8" fill="#FFD6CC"/>
+          <circle cx="83.0" cy="166.4" r="2.2" fill="#3B5F44" stroke="#1B2420" stroke-width="0.9"/>
+        </g>
+      </g>`;
+
+    // 7. 右手与标志性「深红木杆百乐 S20 红木笔」
+    const penSvg = `
+      <!-- 经典深红木杆百乐 S20 机械笔 -->
+      <g class="${isDivine ? 'rpg-chibi-pen-float' : 'rpg-hero-weapon'}" transform="${isDivine ? 'translate(168, 126) rotate(22)' : 'translate(154, 146) rotate(32)'}">
+        ${isDivine ? `
+          <ellipse cx="0" cy="-6" rx="14" ry="38" fill="url(#${p}sacredPenGlow)" opacity="0.82"/>
+          <path d="M-12 -32 L0 -46 L12 -32" fill="none" stroke="#FFE394" stroke-width="1.6" stroke-linecap="round"/>` : ''}
+        ${tier >= 7 && !isDivine ? `<ellipse cx="0" cy="-12" rx="11" ry="22" fill="none" stroke="#6ED2A0" stroke-width="1.3" stroke-dasharray="6 4" opacity="0.85"/>` : ''}
+        ${tier >= 4 ? `<path d="M-9 -24 C-16 -10 -12 8 -4 16" fill="none" stroke="${isDivine ? '#F9D672' : '#85DFB3'}" stroke-width="1.8" stroke-linecap="round" opacity="0.82"/>` : ''}
+        <!-- 拉丝银按帽 -->
+        <rect x="-2.4" y="21" width="4.8" height="6.5" rx="1.4" fill="url(#${p}silver)" stroke="#1B2420" stroke-width="1.1"/>
+        <!-- S20 深红桦木微收腰笔杆 -->
+        <path d="M-3.5 21 C-4.3 10 -2.6 0 -3.2 -10 L-3.6 -22 H3.6 L3.2 -10 C2.6 0 4.3 10 3.5 21 Z" fill="url(#${p}s20Wood)" stroke="#1B2420" stroke-width="1.35" stroke-linejoin="round"/>
+        <!-- 木纹高光 -->
+        <path d="M-1.2 18 C-1.6 8 -0.8 -2 -1.2 -18" stroke="#DE7A68" stroke-width="0.9" stroke-opacity="0.65" stroke-linecap="round"/>
+        <!-- 经典拉丝银中环 -->
+        <rect x="-3.4" y="-2" width="6.8" height="2.6" rx="0.6" fill="url(#${p}silver)" stroke="#1B2420" stroke-width="0.8"/>
+        <!-- 金属笔夹 -->
+        <path d="M3.4 18 H5.8 V3.5 L3.6 5.5" fill="none" stroke="#D9E2E0" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+        <!-- 拉丝银锥形笔尖 + 0.5 针管护芯头 -->
+        <polygon points="-3.4,-22 3.4,-22 1.1,-32 -1.1,-32" fill="url(#${p}silver)" stroke="#1B2420" stroke-width="1.15" stroke-linejoin="round"/>
+        <line x1="0" y1="-32" x2="0" y2="-38.5" stroke="#242C29" stroke-width="1.35" stroke-linecap="round"/>
+        ${tier >= 2 ? `<circle cx="0" cy="-39.5" r="${isDivine ? 4.2 : 2.3}" fill="${isDivine ? '#FFF5BE' : '#F6D67A'}" opacity="0.95"/>` : ''}
+        ${isDivine ? `<path d="M0 -49 L1.8 -41.5 L9 -39.5 L1.8 -37.5 L0 -30 L-1.8 -37.5 L-9 -39.5 L-1.8 -41.5 Z" fill="#FFE99B"/>` : ''}
+      </g>`;
+
+    const rightArmLayer = `
+      <g class="rpg-chibi-right-arm">
+        <path d="M134 140 C145 146 150 156 146 166 C142 170 136 168 134 162 C132 156 130 150 128 146" fill="url(#${p}emeraldCoat)" stroke="#1B2420" stroke-width="1.8" stroke-linejoin="round"/>
+        <path d="M135 161 Q141 165 147 161" fill="none" stroke="#FCF8EE" stroke-width="3" stroke-linecap="round"/>
+        <circle cx="143" cy="166" r="5.4" fill="#FFEBD9" stroke="#1B2420" stroke-width="1.6"/>
+      </g>
+      ${penSvg}`;
+
+    // 8. 二次元 Q 版脸部、清透多层次高光眼瞳与飘逸黑发前刘海
+    const eyeGradId = isDivine ? `${p}eyeDivine` : `${p}eyeJade`;
+    const headLayer = `
+      <!-- 脖颈与柔和投影 -->
+      <rect x="104" y="123" width="12" height="12" rx="5" fill="#F6D5BE" stroke="#1B2420" stroke-width="1.4"/>
+      <!-- 小巧耳朵 -->
+      <circle cx="74" cy="103" r="6" fill="#FFEBD9" stroke="#1B2420" stroke-width="1.6"/>
+      <circle cx="146" cy="103" r="6" fill="#FFEBD9" stroke="#1B2420" stroke-width="1.6"/>
+      <!-- 圆润可爱的 Q 版头型 -->
+      <path d="M74 96 C74 68 88 54 110 54 C132 54 146 68 146 96 C146 118 131 130 110 131 C89 130 74 118 74 96 Z" fill="url(#${p}skin)" stroke="#1F1C1D" stroke-width="2"/>
+
+      <!-- 淡淡桃粉红晕 -->
+      <ellipse cx="86" cy="111" rx="7.5" ry="4" fill="#F49A93" fill-opacity="0.34"/>
+      <ellipse cx="134" cy="111" rx="7.5" ry="4" fill="#F49A93" fill-opacity="0.34"/>
+      <path d="M83 111 L85 109 M87 111 L89 109 M131 111 L133 109 M135 111 L137 109" stroke="#E97E78" stroke-width="0.9" stroke-opacity="0.45" stroke-linecap="round"/>
+
+      <!-- 清透有神动漫双瞳 -->
+      <g class="rpg-chibi-eyes">
+        <!-- 左眼 -->
+        <ellipse cx="94" cy="100" rx="8.6" ry="9.8" fill="#FFFFFF"/>
+        <ellipse cx="94.5" cy="101.2" rx="6.6" ry="7.9" fill="url(#${eyeGradId})"/>
+        <ellipse cx="94.5" cy="101.8" rx="3.2" ry="3.8" fill="${isDivine ? '#5E3407' : '#0E261C'}"/>
+        <!-- 虹膜底部清透反光月牙 -->
+        <path d="M90 105.5 Q94.5 109 99 105.5" fill="none" stroke="${isDivine ? '#FFF8CE' : '#A9F2CF'}" stroke-width="1.8" stroke-linecap="round" opacity="0.88"/>
+        <!-- 双层高光点（神阶叠加星芒十字） -->
+        <circle cx="91.4" cy="97.2" r="2.4" fill="#FFFFFF"/>
+        <circle cx="97.6" cy="104.2" r="1.15" fill="#FFFFFF"/>
+        ${isDivine ? `<path d="M94.5 98.4 L95.3 101 L97.8 101.8 L95.3 102.6 L94.5 105.2 L93.7 102.6 L91.2 101.8 L93.7 101 Z" fill="#FFF7C4"/>` : ''}
+        <!-- 灵动上睫毛弧 -->
+        <path d="M84.5 95.5 C88 89.2 98.5 89.2 102.5 94.8" fill="none" stroke="#181C21" stroke-width="2.7" stroke-linecap="round"/>
+        <path d="M84.2 95.5 L82 93.4" stroke="#181C21" stroke-width="1.6" stroke-linecap="round"/>
+
+        <!-- 右眼 -->
+        <ellipse cx="126" cy="100" rx="8.6" ry="9.8" fill="#FFFFFF"/>
+        <ellipse cx="125.5" cy="101.2" rx="6.6" ry="7.9" fill="url(#${eyeGradId})"/>
+        <ellipse cx="125.5" cy="101.8" rx="3.2" ry="3.8" fill="${isDivine ? '#5E3407' : '#0E261C'}"/>
+        <path d="M121 105.5 Q125.5 109 130 105.5" fill="none" stroke="${isDivine ? '#FFF8CE' : '#A9F2CF'}" stroke-width="1.8" stroke-linecap="round" opacity="0.88"/>
+        <circle cx="122.4" cy="97.2" r="2.4" fill="#FFFFFF"/>
+        <circle cx="128.6" cy="104.2" r="1.15" fill="#FFFFFF"/>
+        ${isDivine ? `<path d="M125.5 98.4 L126.3 101 L128.8 101.8 L126.3 102.6 L125.5 105.2 L124.7 102.6 L122.2 101.8 L124.7 101 Z" fill="#FFF7C4"/>` : ''}
+        <path d="M117.5 94.8 C121.5 89.2 132 89.2 135.5 95.5" fill="none" stroke="#181C21" stroke-width="2.7" stroke-linecap="round"/>
+        <path d="M135.8 95.5 L138 93.4" stroke="#181C21" stroke-width="1.6" stroke-linecap="round"/>
+      </g>
+
+      <!-- 眉眼与温雅自信浅笑 -->
+      <path d="M87 86.5 Q94 84 100 86.2 M120 86.2 Q126 84 133 86.5" fill="none" stroke="#252B33" stroke-width="1.6" stroke-linecap="round"/>
+      <circle cx="110" cy="108.5" r="0.95" fill="#D59A84"/>
+      <path d="M104.5 115.2 Q110 119.5 115.5 115.2" fill="none" stroke="#8C4A42" stroke-width="1.8" stroke-linecap="round"/>
+
+      <!-- 层次飘逸黑发（前刘海 + 两侧修饰鬓发 + 天使环发丝高光） -->
+      <path d="M72 95 C68 68 84 48 110 48 C136 48 152 68 148 95 C144 82 138 74 132 71 C133 78 131 86 126 91 C124 81 120 74 114 70 C114 79 111 87 106 93 C103 84 101 76 96 71 C94 79 90 86 84 91 C83 82 81 76 77 73 C75 80 74 87 72 95 Z" fill="url(#${p}hair)" stroke="#181C21" stroke-width="1.9" stroke-linejoin="round"/>
+      <!-- 垂落两侧鬓发 -->
+      <path d="M73 84 C68 102 68 122 76 135 C79 124 79 108 81 94 Z" fill="url(#${p}hair)" stroke="#181C21" stroke-width="1.7" stroke-linejoin="round"/>
+      <path d="M147 84 C152 102 152 122 144 135 C141 124 141 108 139 94 Z" fill="url(#${p}hair)" stroke="#181C21" stroke-width="1.7" stroke-linejoin="round"/>
+      <!-- 头顶灵动小翘发 -->
+      <path d="M108 49 C106 39 116 36 121 43 C116 43 113 46 112 49 Z" fill="#1F2630" stroke="#181C21" stroke-width="1.4" stroke-linejoin="round"/>
+      <!-- 动漫天使环发丝高光 -->
+      <path d="M84 67 Q95 61 105 66 M115 66 Q125 61 136 67" fill="none" stroke="${isDivine ? '#F7E1A3' : '#7BA69A'}" stroke-width="2.3" stroke-linecap="round" opacity="0.58"/>`;
+
+    // 9. 发冠 / 终极鎏金王冠
+    let crownLayer = '';
+    if (isDivine) {
+      crownLayer = `
+        <g class="rpg-chibi-crown">
+          <path d="M86 55 L91 34 L102 46 L110 26 L118 46 L129 34 L134 55 Q110 61 86 55 Z" fill="url(#${p}goldBright)" stroke="#5E4010" stroke-width="1.6" stroke-linejoin="round"/>
+          <polygon points="110,36 114,44 110,51 106,44" fill="#4BD398" stroke="#FFF8D2" stroke-width="1"/>
+          <circle cx="91" cy="33" r="2.2" fill="#FFF7D0"/><circle cx="110" cy="24.5" r="2.8" fill="#FFF7D0"/><circle cx="129" cy="33" r="2.2" fill="#FFF7D0"/>
+          <ellipse cx="110" cy="20" rx="22" ry="4.5" fill="none" stroke="#FFE79B" stroke-width="1.4" opacity="0.88"/>
+        </g>`;
+    } else if (tier >= 9) {
+      crownLayer = `
+        <g class="rpg-chibi-crown">
+          <path d="M90 54 C96 46 104 44 110 42 C116 44 124 46 130 54" fill="none" stroke="url(#${p}goldBright)" stroke-width="2.6" stroke-linecap="round"/>
+          <path d="M95 51 L91 44 M102 47 L100 40 M118 47 L120 40 M125 51 L129 44" stroke="#F4D37B" stroke-width="1.7" stroke-linecap="round"/>
+          <polygon points="110,38 113.5,45 110,50 106.5,45" fill="#54C18E" stroke="#5E4010" stroke-width="1.1"/>
         </g>`;
     }
 
-    return `<svg class="rpg-hero-svg" viewBox="0 0 128 128" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="简笔画绿老头主角">
-      <ellipse cx="60" cy="118" rx="28" ry="5" fill="#1D4D3A" fill-opacity="0.14"/>
-      ${cape}
-      <path d="M36 36 C46 14, 62 10, 74 12 C70 22, 74 30, 84 36 Z" fill="#23533F" stroke="#18221D" stroke-width="2.2" stroke-linejoin="round"/>
-      <path d="M30 37 Q60 32 88 37" stroke="#18221D" stroke-width="2.6" stroke-linecap="round"/>
-      <path d="M73 12 C77 5, 85 6, 86 12 C81 15, 76 14, 73 12 Z" fill="#63A97E" stroke="#18221D" stroke-width="1.6"/>
-      <circle cx="60" cy="48" r="14" fill="#FAF6EC" stroke="#18221D" stroke-width="2.2"/>
-      <circle cx="54" cy="47" r="4" fill="#FFFFFF" stroke="#18221D" stroke-width="1.8"/>
-      <circle cx="66" cy="47" r="4" fill="#FFFFFF" stroke="#18221D" stroke-width="1.8"/>
-      <path d="M58 47 H62" stroke="#18221D" stroke-width="1.8"/>
-      <circle cx="54" cy="47" r="1.2" fill="#18221D"/>
-      <circle cx="66" cy="47" r="1.2" fill="#18221D"/>
-      <path d="M46 54 C48 66, 55 72, 60 73 C65 72, 72 66, 74 54 C68 57, 64 56, 60 54 C56 56, 52 57, 46 54 Z" fill="#ECF2EE" stroke="#18221D" stroke-width="2" stroke-linejoin="round"/>
-      <path d="M48 66 L42 102 H78 L72 66 Z" fill="#2C5E49" stroke="#18221D" stroke-width="2.2" stroke-linejoin="round"/>
-      <path d="M60 68 V102" stroke="#D9BE86" stroke-width="1.8" stroke-dasharray="3 3"/>
-      <path d="M47 72 L34 86" stroke="#18221D" stroke-width="2.4" stroke-linecap="round"/>
-      <path d="M73 72 L88 82" stroke="#18221D" stroke-width="2.4" stroke-linecap="round"/>
-      <path d="M52 102 L50 116 M46 116 H54" stroke="#18221D" stroke-width="2.4" stroke-linecap="round"/>
-      <path d="M68 102 L70 116 M66 116 H75" stroke="#18221D" stroke-width="2.4" stroke-linecap="round"/>
-      ${weapon}
+    // 10. 前景环绕星轨、漂浮翡翠晶体与星辰光晕
+    const orbitFront = tier >= 5 ? `
+      <g class="rpg-chibi-orbit-float">
+        <path d="M182 118 A78 26 -16 0 1 38 148" fill="none" stroke="url(#${p}goldBright)" stroke-width="${isDivine ? 2.2 : 1.7}" stroke-linecap="round"/>
+        <circle cx="56" cy="151" r="2.8" fill="#FFF4C2" stroke="#C59638" stroke-width="0.9"/>
+        <circle cx="164" cy="126" r="2.4" fill="#A0EBC5" stroke="#1E523D" stroke-width="0.8"/>
+      </g>` : '';
+
+    const floatingCrystals = tier >= 11 ? `
+      <g class="rpg-chibi-crystal-float">
+        <polygon points="36,88 42,98 36,108 30,98" fill="url(#${p}crystal)" stroke="#FFF7D6" stroke-width="1.1"/>
+        <polygon points="184,82 190,92 184,102 178,92" fill="url(#${p}crystal)" stroke="#FFF7D6" stroke-width="1.1"/>
+        <polygon points="44,168 49,176 44,184 39,176" fill="url(#${p}crystal)" stroke="#FFF7D6" stroke-width="1"/>
+        <polygon points="178,166 183,174 178,182 173,174" fill="url(#${p}crystal)" stroke="#FFF7D6" stroke-width="1"/>
+        ${isDivine ? `
+          <polygon points="62,48 67,56 62,64 57,56" fill="url(#${p}crystal)" stroke="#FFF7D6" stroke-width="1"/>
+          <polygon points="158,48 163,56 158,64 153,56" fill="url(#${p}crystal)" stroke="#FFF7D6" stroke-width="1"/>` : ''}
+      </g>` : '';
+
+    const frontSparkles = tier >= 6 ? `
+      <g class="rpg-chibi-twinkle" fill="#FFF4BF">
+        <path d="M46 66 L47.6 70.4 L52 72 L47.6 73.6 L46 78 L44.4 73.6 L40 72 L44.4 70.4 Z"/>
+        <path d="M174 62 L175.4 65.6 L179 67 L175.4 68.4 L174 72 L172.6 68.4 L169 67 L172.6 65.6 Z" fill="#9EE6C3"/>
+        ${isDivine ? `
+          <path d="M110 10 L111.5 14 L115.5 15.5 L111.5 17 L110 21 L108.5 17 L104.5 15.5 L108.5 14 Z"/>
+          <circle cx="28" cy="142" r="2.2" fill="#FFE89E"/>
+          <circle cx="192" cy="136" r="2.2" fill="#A6F0C8"/>` : ''}
+      </g>` : '';
+
+    const combatSlash = isFighting ? `
+      <g class="rpg-combat-slash">
+        <path d="M164 62 C194 86, 198 134, 168 168" stroke="#F4CD69" stroke-width="4" stroke-linecap="round" stroke-dasharray="14 6"/>
+        <path d="M176 78 C200 100, 202 136, 180 162" stroke="#2D865F" stroke-width="2.4" stroke-linecap="round"/>
+        <path d="M188 58 L190.5 64.5 L197 67 L190.5 69.5 L188 76 L185.5 69.5 L179 67 L185.5 64.5 Z" fill="#FFF2B2" stroke="#B0873A" stroke-width="0.9"/>
+      </g>` : '';
+
+    const vb = isAvatar ? '56 32 108 108' : '0 0 220 240';
+    const cls = `rpg-hero-svg rpg-chibi-tier-${tier}${isDivine ? ' is-divine' : ''}${isFighting ? ' is-fighting' : ''}`;
+
+    return `<svg class="${cls}" viewBox="${vb}" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="${titleMeta.title} · 二次元 Q 版角色建模">
+      <defs>
+        <radialGradient id="${p}shadow" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stop-color="${isDivine ? '#B0873A' : '#1B4B38'}" stop-opacity="0.30"/>
+          <stop offset="100%" stop-color="#1B4B38" stop-opacity="0"/>
+        </radialGradient>
+        <radialGradient id="${p}divineGlow" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stop-color="#FFE99B" stop-opacity="0.38"/>
+          <stop offset="55%" stop-color="#45B383" stop-opacity="0.16"/>
+          <stop offset="100%" stop-color="#1E523D" stop-opacity="0"/>
+        </radialGradient>
+        <linearGradient id="${p}skin" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#FFF7EE"/>
+          <stop offset="72%" stop-color="#FFEAD7"/>
+          <stop offset="100%" stop-color="#F8D8C1"/>
+        </linearGradient>
+        <linearGradient id="${p}hair" x1="0" y1="0" x2="0.4" y2="1">
+          <stop offset="0%" stop-color="#2D3744"/>
+          <stop offset="55%" stop-color="#1B212A"/>
+          <stop offset="100%" stop-color="#12161D"/>
+        </linearGradient>
+        <linearGradient id="${p}eyeJade" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#123A2B"/>
+          <stop offset="52%" stop-color="#287D5B"/>
+          <stop offset="88%" stop-color="#69C598"/>
+          <stop offset="100%" stop-color="#ECD38E"/>
+        </linearGradient>
+        <linearGradient id="${p}eyeDivine" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#8A520E"/>
+          <stop offset="48%" stop-color="#E7B339"/>
+          <stop offset="86%" stop-color="#FCE07A"/>
+          <stop offset="100%" stop-color="#FFFBE0"/>
+        </linearGradient>
+        <linearGradient id="${p}emeraldCoat" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="${isDivine ? '#1B5A42' : '#26614A'}"/>
+          <stop offset="100%" stop-color="${isDivine ? '#0E3527' : '#163E2E'}"/>
+        </linearGradient>
+        <linearGradient id="${p}emeraldDeep" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#1E503C"/>
+          <stop offset="100%" stop-color="#102F23"/>
+        </linearGradient>
+        <linearGradient id="${p}cloak" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#205C49"/>
+          <stop offset="55%" stop-color="#133D34"/>
+          <stop offset="100%" stop-color="#1E4B59"/>
+        </linearGradient>
+        <linearGradient id="${p}starCloak" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#18473A"/>
+          <stop offset="48%" stop-color="#102C36"/>
+          <stop offset="100%" stop-color="#0B1B2A"/>
+        </linearGradient>
+        <linearGradient id="${p}cream" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#FCF8EE"/>
+          <stop offset="100%" stop-color="#EAE0CA"/>
+        </linearGradient>
+        <linearGradient id="${p}gold" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#F2D27A"/>
+          <stop offset="50%" stop-color="#C89B42"/>
+          <stop offset="100%" stop-color="#F6DF96"/>
+        </linearGradient>
+        <linearGradient id="${p}goldBright" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#FFF3B8"/>
+          <stop offset="52%" stop-color="#E5B954"/>
+          <stop offset="100%" stop-color="#B9882C"/>
+        </linearGradient>
+        <linearGradient id="${p}wing" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#FFFDF5" stop-opacity="0.92"/>
+          <stop offset="62%" stop-color="#F6E5B2" stop-opacity="0.72"/>
+          <stop offset="100%" stop-color="#9BE3BF" stop-opacity="0.52"/>
+        </linearGradient>
+        <linearGradient id="${p}starRibbon" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stop-color="#60C798" stop-opacity="0.25"/>
+          <stop offset="50%" stop-color="#F5D378" stop-opacity="0.88"/>
+          <stop offset="100%" stop-color="#60C798" stop-opacity="0.25"/>
+        </linearGradient>
+        <linearGradient id="${p}crystal" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#C4FBE0"/>
+          <stop offset="50%" stop-color="#3BB37F"/>
+          <stop offset="100%" stop-color="#175B40"/>
+        </linearGradient>
+        <linearGradient id="${p}s20Wood" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stop-color="#681915"/>
+          <stop offset="45%" stop-color="#A63228"/>
+          <stop offset="100%" stop-color="#58120F"/>
+        </linearGradient>
+        <linearGradient id="${p}silver" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stop-color="#C2CCCA"/>
+          <stop offset="48%" stop-color="#F7FAFA"/>
+          <stop offset="100%" stop-color="#8B9896"/>
+        </linearGradient>
+        <radialGradient id="${p}sacredPenGlow" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stop-color="#FFDE7A" stop-opacity="0.85"/>
+          <stop offset="55%" stop-color="#DF5B36" stop-opacity="0.32"/>
+          <stop offset="100%" stop-color="#DF5B36" stop-opacity="0"/>
+        </radialGradient>
+      </defs>
+      ${isAvatar ? '' : groundLayer}
+      ${divineBackdrop}
+      ${runicHalo}
+      ${isAvatar ? '' : lightWings}
+      ${isAvatar ? '' : starRibbonBack}
+      ${isAvatar ? '' : orbitBack}
+      ${isAvatar ? '' : backCloak}
+      ${backHair}
+      ${isAvatar ? '' : outfitLayer}
+      ${isAvatar ? '' : leftArmLayer}
+      ${headLayer}
+      ${crownLayer}
+      ${isAvatar ? '' : rightArmLayer}
+      ${isAvatar ? '' : orbitFront}
+      ${isAvatar ? '' : floatingCrystals}
+      ${isAvatar ? '' : frontSparkles}
+      ${isAvatar ? '' : combatSlash}
     </svg>`;
   }
 
-  /* ===== 3. 四槽现实法器默认配置 ===== */
+  /* ===== 3. 三槽实物法器默认配置 ===== */
   const ARTIFACTS_DEFAULT = [
     {
       slot: 'wrist',
       slotLabel: '左手护腕',
-      defaultName: '绿檀紫光檀南红手串（酒红线）',
+      defaultName: '绿檀南红手串',
       passiveTitle: '木火通明 · 稳心抗内耗',
-      passiveDesc: '绿檀清香凝神，紫光檀沉稳压阵，酒红绳串起南红暖意。遇难题心浮气躁时盘捻两圈，即刻平复内耗。',
+      passiveDesc: '温润绿檀凝神定气，朱红南红主珠暖意护心。遇难题心浮气躁时轻轻盘捻，即刻平复内耗。',
       interactive: 'inspect',
-      svg: `<svg viewBox="0 0 48 48" fill="none"><circle cx="24" cy="24" r="14" stroke="#7A2323" stroke-width="2" stroke-dasharray="2 2"/><circle cx="24" cy="10" r="4" fill="#B83B2B" stroke="#18221D" stroke-width="1.6"/><circle cx="34" cy="14" r="3.6" fill="#3F5E43" stroke="#18221D" stroke-width="1.6"/><circle cx="38" cy="24" r="3.6" fill="#2A2321" stroke="#18221D" stroke-width="1.6"/><circle cx="34" cy="34" r="3.6" fill="#3F5E43" stroke="#18221D" stroke-width="1.6"/><circle cx="24" cy="38" r="3.8" fill="#2A2321" stroke="#18221D" stroke-width="1.6"/><circle cx="14" cy="34" r="3.6" fill="#3F5E43" stroke="#18221D" stroke-width="1.6"/><circle cx="10" cy="24" r="3.6" fill="#2A2321" stroke="#18221D" stroke-width="1.6"/><circle cx="14" cy="14" r="3.6" fill="#3F5E43" stroke="#18221D" stroke-width="1.6"/></svg>`
-    },
-    {
-      slot: 'cup',
-      slotLabel: '桌畔圣器',
-      defaultName: '墨绿铜章玻璃杯',
-      passiveTitle: '零元续蓝 · 点击顺手记喝水',
-      passiveDesc: '温水入杯，铜章微亮。每次喝水都是零消费满蓝续航，点击「+1 杯」顺手记录今日饮水。',
-      interactive: 'water',
-      svg: `<svg viewBox="0 0 48 48" fill="none"><path d="M27 5 L25 14" stroke="#18221D" stroke-width="1.8" stroke-linecap="round"/><path d="M27 5 L32 4" stroke="#18221D" stroke-width="1.8" stroke-linecap="round"/><path d="M13 13 H33 L31 40 C31 41.4 29.8 42.2 28.2 42.2 H17.8 C16.2 42.2 15 41.4 15 40 L13 13 Z" fill="#1F513D" fill-opacity="0.86" stroke="#18221D" stroke-width="1.8"/><path d="M33 18 H37 C39 18 40 19.5 40 22 V26 C40 28.5 39 30 37 30 H32" stroke="#18221D" stroke-width="1.8" stroke-linecap="round"/><circle cx="23" cy="27" r="5" fill="#D4AF63" stroke="#18221D" stroke-width="1.5"/><path d="M21 27 H25 M23 25 V29" stroke="#18221D" stroke-width="1.3"/></svg>`
+      svg: `<svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="24" cy="24" r="14.5" stroke="#8C2E26" stroke-width="1.8" stroke-dasharray="2.5 2"/><circle cx="24" cy="9.5" r="4.8" fill="#C93B2B" stroke="#1B2420" stroke-width="1.5"/><circle cx="22.7" cy="8.2" r="1.3" fill="#FFD3C8"/><circle cx="34.2" cy="13.8" r="3.8" fill="#3D6144" stroke="#1B2420" stroke-width="1.5"/><circle cx="38.5" cy="24" r="3.8" fill="#2A4633" stroke="#1B2420" stroke-width="1.5"/><circle cx="34.2" cy="34.2" r="3.8" fill="#3D6144" stroke="#1B2420" stroke-width="1.5"/><circle cx="24" cy="38.5" r="4" fill="#2A4633" stroke="#1B2420" stroke-width="1.5"/><circle cx="13.8" cy="34.2" r="3.8" fill="#3D6144" stroke="#1B2420" stroke-width="1.5"/><circle cx="9.5" cy="24" r="3.8" fill="#2A4633" stroke="#1B2420" stroke-width="1.5"/><circle cx="13.8" cy="13.8" r="3.8" fill="#3D6144" stroke="#1B2420" stroke-width="1.5"/><circle cx="29.4" cy="10.8" r="1.4" fill="#E5BE67"/><circle cx="18.6" cy="10.8" r="1.4" fill="#E5BE67"/></svg>`
     },
     {
       slot: 'phone',
@@ -111,16 +570,16 @@
       passiveTitle: '长情陪伴 · 专注免打扰结界',
       passiveDesc: '平时是随身效率中枢，开启三档专注计时即展开静音结界，隔绝外界喧嚣。',
       interactive: 'inspect',
-      svg: `<svg viewBox="0 0 48 48" fill="none"><rect x="14" y="7" width="20" height="34" rx="4" fill="#EDF2EE" stroke="#18221D" stroke-width="1.8"/><rect x="16.5" y="10" width="7" height="7" rx="1.8" fill="#2A3630" stroke="#18221D" stroke-width="1.3"/><path d="M21 37 H27" stroke="#18221D" stroke-width="1.8" stroke-linecap="round"/><path d="M19 25 L22.5 28.5 L29.5 21.5" stroke="#1F513D" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`
+      svg: `<svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg"><rect x="13" y="6" width="22" height="36" rx="5" fill="#E6EFEA" stroke="#1B2420" stroke-width="1.8"/><rect x="16" y="9.5" width="9.5" height="9.5" rx="2.5" fill="#222E29" stroke="#1B2420" stroke-width="1.2"/><circle cx="18.8" cy="12.3" r="1.4" fill="#70A88D"/><circle cx="22.8" cy="12.3" r="1.4" fill="#9BB5AA"/><circle cx="18.8" cy="16.2" r="1.4" fill="#9BB5AA"/><circle cx="22.8" cy="16.2" r="1" fill="#F2D07A"/><path d="M19 28.5 L22.5 32 L29.5 24.5" stroke="#1E543E" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/><path d="M20.5 38 H27.5" stroke="#1B2420" stroke-width="1.7" stroke-linecap="round"/></svg>`
     },
     {
       slot: 'weapon',
       slotLabel: '右手主武',
-      defaultName: '顺手主力战笔',
-      passiveTitle: '草稿纸破甲 · 刷题手感加成',
-      passiveDesc: '最顺手的那支笔就是最强神兵，沙沙落笔间将错题与焦虑一并划破。',
+      defaultName: '百乐 S20 红木笔',
+      passiveTitle: '落笔生锋 · 演算与刷题手感拉满',
+      passiveDesc: '深红桦木微收腰笔杆配拉丝银金属护芯管与笔夹，重心沉稳，沙沙落笔间演算与刷题手感拉满。',
       interactive: 'inspect',
-      svg: `<svg viewBox="0 0 48 48" fill="none"><path d="M12 36 L33 15 L37 19 L16 40 L10 42 L12 36 Z" fill="#2B5B46" stroke="#18221D" stroke-width="1.8" stroke-linejoin="round"/><path d="M29 19 L33 23" stroke="#D9BE86" stroke-width="1.8"/><path d="M33 15 L36 12 C37.2 10.8 39 10.8 40 12 C41 13 41 14.8 39.8 16 L37 19" fill="#D9BE86" stroke="#18221D" stroke-width="1.6"/></svg>`
+      svg: `<svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg"><g transform="translate(24 24) rotate(45)"><rect x="-2.4" y="-21" width="4.8" height="4.8" rx="1.2" fill="#DDE5E3" stroke="#1B2420" stroke-width="1.3"/><path d="M-3.5 -16.2 C-4.3 -7 -2.6 1 -3.3 9 L-3.6 14 H3.6 L3.3 9 C2.6 1 4.3 -7 3.5 -16.2 Z" fill="#9A2D24" stroke="#1B2420" stroke-width="1.5" stroke-linejoin="round"/><path d="M-1.2 -14 C-1.7 -6 -0.8 2 -1.2 12" stroke="#E07C6A" stroke-width="1" stroke-linecap="round" opacity="0.72"/><rect x="-3.5" y="0.5" width="7" height="2.6" rx="0.6" fill="#E3EAE8" stroke="#1B2420" stroke-width="0.9"/><path d="M3.5 -14 H5.8 V-2 L3.6 -3.8" fill="none" stroke="#8F9E9A" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><polygon points="-3.4,14 3.4,14 1.1,21.5 -1.1,21.5" fill="#E3EAE8" stroke="#1B2420" stroke-width="1.3" stroke-linejoin="round"/><line x1="0" y1="21.5" x2="0" y2="25.5" stroke="#1B2420" stroke-width="1.5" stroke-linecap="round"/></g><circle cx="9.5" cy="38.5" r="2.2" fill="#E8C268" opacity="0.88"/></svg>`
     }
   ];
 
@@ -379,43 +838,34 @@
   const FOCUS_STELE_TEXT = '专注结界：专科阶段勿碰 CDA/CPDA、ACCA、CMA';
   const FOCUS_STELE_NOTE = '贪多嚼不烂是考证大忌。2029.06 前一切精力聚焦江苏专转本 500 分主线与高性价比刚需节点，守住定力即是最高级的敏捷。';
 
-  /* ===== 9. 课余小酒馆 · 灵感支线默认配置 ===== */
+  /* ===== 9. 小酒馆 · 贴图账号与秩序工坊默认配置 ===== */
+  const TAVERN_ACCOUNTS_DEFAULT = [
+    { id: 'acc-1', name: '账号 1' },
+    { id: 'acc-2', name: '账号 2' },
+    { id: 'acc-3', name: '账号 3' },
+    { id: 'acc-4', name: '账号 4' },
+    { id: 'acc-5', name: '账号 5' },
+    { id: 'acc-6', name: '账号 6' }
+  ];
+
   const TAVERN_SIDE_QUESTS_DEFAULT = [
     {
-      id: 'tavern-trivia',
-      title: '日常冷知识铺',
-      desc: '随手记录有趣冷知识与图文卡片，零压力攒买房喵币。',
-      actions: [
-        { id: 'save-topic', label: '存选题', coins: 15, fish: 0, grit: 0 },
-        { id: 'post-card',  label: '发图文', coins: 40, fish: 1, grit: 0 }
-      ]
-    },
-    {
-      id: 'tavern-story',
-      title: '短故事工坊',
-      desc: '把脑海里的灵光写成段落，投稿或被拒复盘都值得奖励。',
-      actions: [
-        { id: 'push-text',     label: '推正文',         coins: 30, fish: 0, grit: 0 },
-        { id: 'submit-review', label: '投稿与被拒复盘', coins: 0,  fish: 2, grit: 1 }
-      ]
-    },
-    {
       id: 'tavern-infra',
-      title: '绿老头数字基建',
-      desc: '记清一笔锦账、整理错题夹或顺手打磨个人效率小工具。',
+      title: '秩序工坊',
+      desc: '记清锦账、整理错题或打磨效率工具，稳步领取小屋喵币。',
       actions: [
-        { id: 'tidy-tool', label: '记清锦账或优化工具', coins: 20, fish: 0, grit: 0 }
+        { id: 'tidy-tool', label: '打卡领喵币', coins: 20, fish: 0, grit: 0 }
       ]
     }
   ];
 
-  /* ===== 10. 绿老头小屋 5 阶买房扩建户型（含建筑层次元信息） ===== */
+  /* ===== 10. 小屋 5 阶买房扩建户型（含建筑层次元信息） ===== */
   const HOUSE_TIERS = [
-    { tier: 1, id: 'house-1', name: 'Lv1 温馨单人阁楼',       cols: 4,  rows: 4, terraceCols: 0, priceCoins: 0,    archStyle: 'loft',    windowType: 'arch-single', windowLabel: '阁楼拱形小窗',   desc: '斜顶木梁配拱形小窗，麻雀虽小五脏俱全的备考起点阁楼（4×4 网格，免费开局）。' },
-    { tier: 2, id: 'house-2', name: 'Lv2 阳光一室一厅',       cols: 6,  rows: 5, terraceCols: 0, priceCoins: 180,  archStyle: 'sunlit',  windowType: 'arch-double', windowLabel: '南向双拱窗',     desc: '南向双拱窗洒满暖阳，放得下大书桌、懒人沙发与猫爬架（6×5 网格）。' },
-    { tier: 3, id: 'house-3', name: 'Lv3 墨绿复古两居室',     cols: 8,  rows: 6, terraceCols: 0, priceCoins: 420,  archStyle: 'vintage', windowType: 'arch-double', windowLabel: '复古双拱雕花窗', desc: '墨绿护墙腰线与复古木格窗，书房与起居分区从容惬意（8×6 网格）。' },
-    { tier: 4, id: 'house-4', name: 'Lv4 秦淮江景大平层',     cols: 10, rows: 6, terraceCols: 0, priceCoins: 780,  archStyle: 'river',   windowType: 'panoramic',   windowLabel: '秦淮全景落地窗', desc: '超宽弧顶落地窗远眺金陵晚霞与秦淮远山，视野豁然开朗（10×6 网格）。' },
-    { tier: 5, id: 'house-5', name: 'Lv5 绿老头独栋花园洋房', cols: 12, rows: 7, terraceCols: 4, priceCoins: 1280, archStyle: 'villa',   windowType: 'panoramic',   windowLabel: '洋房落地观景窗', desc: '终极梦想居所：左侧 8×7 室内藏书厅 + 右侧 4×7 星空花园露台（12×7 网格）。' }
+    { tier: 1, id: 'house-1', name: 'Lv1 温馨单人阁楼',   cols: 4,  rows: 4, terraceCols: 0, priceCoins: 0,    archStyle: 'loft',    windowType: 'arch-single', windowLabel: '阁楼拱形小窗',   desc: '斜顶木梁配拱形小窗，麻雀虽小五脏俱全的备考起点阁楼（4×4 网格，免费开局）。' },
+    { tier: 2, id: 'house-2', name: 'Lv2 阳光一室一厅',   cols: 6,  rows: 5, terraceCols: 0, priceCoins: 180,  archStyle: 'sunlit',  windowType: 'arch-double', windowLabel: '南向双拱窗',     desc: '南向双拱窗洒满暖阳，放得下大书桌、懒人沙发与猫爬架（6×5 网格）。' },
+    { tier: 3, id: 'house-3', name: 'Lv3 墨绿复古两居室', cols: 8,  rows: 6, terraceCols: 0, priceCoins: 420,  archStyle: 'vintage', windowType: 'arch-double', windowLabel: '复古双拱雕花窗', desc: '墨绿护墙腰线与复古木格窗，书房与起居分区从容惬意（8×6 网格）。' },
+    { tier: 4, id: 'house-4', name: 'Lv4 秦淮江景大平层', cols: 10, rows: 6, terraceCols: 0, priceCoins: 780,  archStyle: 'river',   windowType: 'panoramic',   windowLabel: '秦淮全景落地窗', desc: '超宽弧顶落地窗远眺金陵晚霞与秦淮远山，视野豁然开朗（10×6 网格）。' },
+    { tier: 5, id: 'house-5', name: 'Lv5 独栋花园洋房',   cols: 12, rows: 7, terraceCols: 4, priceCoins: 1280, archStyle: 'villa',   windowType: 'panoramic',   windowLabel: '洋房落地观景窗', desc: '终极梦想居所：左侧 8×7 室内藏书厅 + 右侧 4×7 星空花园露台（12×7 网格）。' }
   ];
 
   /* ===== 11. 硬装风格：5 款壁纸 + 4 款地板（完整兼容旧 ID） ===== */
@@ -441,11 +891,11 @@
     { id: 'large',   label: '🛋️ 大件家具' },
     { id: 'desk',    label: '☕ 书桌家电' },
     { id: 'plant',   label: '🌿 绿植灯饰' },
-    { id: 'cat',     label: '🐱 哈基米用品' },
+    { id: 'cat',     label: '🐱 小猫用品' },
     { id: 'wallart', label: '🖼️ 收藏墙饰' }
   ];
 
-  /* ===== 13. 绿老头买房装修小铺（46 款统一草稿纸手绘风 SVG：44 款常规 + 2 款盲盒稀有） ===== */
+  /* ===== 13. 小屋买房装修小铺（统一手绘风 SVG：常规 + 盲盒稀有） ===== */
   const SHOP_CATALOG = [
     /* ---------- 一、硬装风格（壁纸×5 + 地板×4） ---------- */
     {
@@ -627,7 +1077,7 @@
       shopGroup: 'large',
       w: 2, h: 2, priceCoins: 60, priceFish: 0, starterOwned: 1,
       interactiveType: 'keepsake',
-      desc: '玻璃木柜珍藏绿檀紫光檀南红手串与备考信物，点击打开文字存档簿！',
+      desc: '玻璃木柜珍藏绿檀南红手串与备考信物，点击打开文字存档簿！',
       svg: `<svg viewBox="0 0 112 112" fill="none"><rect x="14" y="10" width="84" height="92" rx="4" fill="#B58E60" stroke="#18221D" stroke-width="2.4"/><rect x="21" y="17" width="70" height="54" rx="2" fill="#EBF3EF" stroke="#18221D" stroke-width="1.8"/><line x1="21" y1="44" x2="91" y2="44" stroke="#18221D" stroke-width="1.8"/><circle cx="38" cy="31" r="7" stroke="#9B3226" stroke-width="2.4" stroke-dasharray="2.5 2"/><circle cx="38" cy="24" r="2.2" fill="#B83B2B"/><polygon points="70,23 76,37 64,37" fill="#23533F" stroke="#18221D" stroke-width="1.6"/><rect x="31" y="51" width="20" height="14" rx="2" fill="#D9BE86" stroke="#18221D" stroke-width="1.6"/><circle cx="72" cy="58" r="6" fill="#63A97E" stroke="#18221D" stroke-width="1.6"/><line x1="56" y1="71" x2="56" y2="102" stroke="#18221D" stroke-width="1.8"/><circle cx="48" cy="86" r="2" fill="#18221D"/><circle cx="64" cy="86" r="2" fill="#18221D"/></svg>`
     },
     {
@@ -637,19 +1087,19 @@
       shopGroup: 'large',
       w: 2, h: 1, priceCoins: 40, priceFish: 0, starterOwned: 0,
       interactiveType: 'none',
-      desc: '软糯厚实的棉麻流苏地毯，哈基米常常摊在上面翻肚皮。',
+      desc: '软糯厚实的棉麻流苏地毯，小猫常常摊在上面翻肚皮。',
       svg: `<svg viewBox="0 0 112 64" fill="none"><rect x="12" y="14" width="88" height="36" rx="6" fill="#E8DFC8" stroke="#18221D" stroke-width="2.2"/><rect x="19" y="20" width="74" height="24" rx="3" fill="#2B5B46" fill-opacity="0.22" stroke="#23533F" stroke-width="1.6" stroke-dasharray="4 3"/><path d="M7 20 H12 M7 32 H12 M7 44 H12 M100 20 H105 M100 32 H105 M100 44 H105" stroke="#18221D" stroke-width="2" stroke-linecap="round"/></svg>`
     },
 
     /* ---------- 三、书桌与家电（8 款） ---------- */
     {
       id: 'furn-cup-emerald',
-      name: '墨绿铜章玻璃吸管杯',
+      name: '复古墨绿玻璃杯摆件',
       category: 'furniture',
       shopGroup: 'desk',
-      w: 1, h: 1, priceCoins: 0, priceFish: 0, starterOwned: 1,
-      interactiveType: 'water',
-      desc: '【专属彩蛋】桌畔零元续蓝圣器，点击摆件即可顺手记录喝水 +1 杯！',
+      w: 1, h: 1, priceCoins: 30, priceFish: 0, starterOwned: 0,
+      interactiveType: 'none',
+      desc: '复古墨绿手工玻璃桌畔摆件，为书桌添一抹沉静翠色。',
       svg: `<svg viewBox="0 0 64 64" fill="none"><ellipse cx="32" cy="54" rx="16" ry="4" fill="#1D4D3A" fill-opacity="0.16"/><path d="M35 8 L32 20" stroke="#18221D" stroke-width="2.2" stroke-linecap="round"/><path d="M35 8 L43 6" stroke="#18221D" stroke-width="2.2" stroke-linecap="round"/><rect x="18" y="18" width="24" height="5" rx="2" fill="#D9BE86" stroke="#18221D" stroke-width="1.7"/><path d="M19 23 H41 L38 51 H22 L19 23 Z" fill="#1F543F" fill-opacity="0.9" stroke="#18221D" stroke-width="2.1" stroke-linejoin="round"/><path d="M40 27 H45 C48 27 49 29 49 33 C49 37 48 39 45 39 H39" stroke="#18221D" stroke-width="2" stroke-linecap="round"/><circle cx="30" cy="37" r="5.5" fill="#DFB664" stroke="#18221D" stroke-width="1.6"/><path d="M27.5 37 H32.5 M30 34.5 V39.5" stroke="#18221D" stroke-width="1.3"/><path d="M24 27 V46" stroke="#FFFFFF" stroke-opacity="0.45" stroke-width="1.8" stroke-linecap="round"/></svg>`
     },
     {
@@ -795,7 +1245,7 @@
       svg: `<svg viewBox="0 0 64 64" fill="none"><path d="M32 6 V14" stroke="#18221D" stroke-width="1.8"/><path d="M18 30 C18 19 24 14 32 14 C40 14 46 19 46 30 Z" fill="#D5ECEA" stroke="#18221D" stroke-width="2" stroke-linejoin="round"/><path d="M23 23 Q32 20 41 23" stroke="#5CA377" stroke-width="1.8" stroke-linecap="round"/><line x1="32" y1="28" x2="32" y2="40" stroke="#18221D" stroke-width="1.5"/><rect x="27" y="40" width="10" height="17" rx="1.5" fill="#23533F" stroke="#18221D" stroke-width="1.6"/><line x1="32" y1="44" x2="32" y2="53" stroke="#F5EBD5" stroke-width="1.4" stroke-dasharray="2 2"/></svg>`
     },
 
-    /* ---------- 五、哈基米猫用品（6 款） ---------- */
+    /* ---------- 五、小猫用品（6 款） ---------- */
     {
       id: 'furn-cat-tree',
       name: '三层巨型猫爬架',
@@ -803,7 +1253,7 @@
       shopGroup: 'cat',
       w: 1, h: 2, priceCoins: 85, priceFish: 2, starterOwned: 0,
       interactiveType: 'hajimi',
-      desc: '三层剑麻立柱 + 吊床 + 观景猫窝，哈基米的专属高空皇宫！',
+      desc: '三层剑麻立柱 + 吊床 + 观景猫窝，小猫的专属高空乐园！',
       svg: `<svg viewBox="0 0 64 112" fill="none"><rect x="8" y="94" width="48" height="10" rx="3" fill="#C9B083" stroke="#18221D" stroke-width="2.1"/><rect x="26" y="24" width="10" height="70" fill="#E3CE9E" stroke="#18221D" stroke-width="1.8"/><path d="M26 36 H36 M26 48 H36 M26 60 H36 M26 74 H36 M26 84 H36" stroke="#B79A63" stroke-width="1.3"/><rect x="10" y="66" width="32" height="18" rx="3" fill="#2B5B46" stroke="#18221D" stroke-width="1.9"/><circle cx="26" cy="76" r="5.5" fill="#18221D"/><rect x="20" y="42" width="34" height="8" rx="3" fill="#3B7A5E" stroke="#18221D" stroke-width="1.9"/><path d="M12 16 H50 L46 26 H16 Z" fill="#23533F" stroke="#18221D" stroke-width="2" stroke-linejoin="round"/><line x1="46" y1="26" x2="46" y2="37" stroke="#18221D" stroke-width="1.5"/><circle cx="46" cy="39" r="3.5" fill="#F0C76B" stroke="#18221D" stroke-width="1.4"/></svg>`
     },
     {
@@ -823,7 +1273,7 @@
       shopGroup: 'cat',
       w: 1, h: 1, priceCoins: 30, priceFish: 0, starterOwned: 0,
       interactiveType: 'hajimi',
-      desc: '波浪瓦楞纸贵妃榻猫抓板，专治哈基米手痒并附赠猫薄荷叶。',
+      desc: '波浪瓦楞纸贵妃榻猫抓板，专治小猫手痒并附赠猫薄荷叶。',
       svg: `<svg viewBox="0 0 64 64" fill="none"><path d="M8 44 C14 30 22 30 30 38 C38 45 48 42 56 32 V48 H8 Z" fill="#DEC18E" stroke="#18221D" stroke-width="2.1" stroke-linejoin="round"/><path d="M13 44 C18 35 24 36 30 41 C37 47 46 44 52 38" stroke="#A6824E" stroke-width="1.5" stroke-dasharray="3 2"/><path d="M36 27 C39 21 46 21 47 26 C42 29 38 29 36 27 Z" fill="#5CA377" stroke="#18221D" stroke-width="1.4"/></svg>`
     },
     {
@@ -833,7 +1283,7 @@
       shopGroup: 'cat',
       w: 1, h: 1, priceCoins: 40, priceFish: 1, starterOwned: 0,
       interactiveType: 'hajimi',
-      desc: '装得满满当当的金黄小鱼干密封罐，哈基米的最高级别安全感！',
+      desc: '装得满满当当的金黄小鱼干密封罐，小猫的最高级别安全感！',
       svg: `<svg viewBox="0 0 64 64" fill="none"><rect x="20" y="10" width="24" height="7" rx="2.5" fill="#C9A272" stroke="#18221D" stroke-width="1.9"/><rect x="15" y="17" width="34" height="37" rx="7" fill="#EBF4F0" fill-opacity="0.88" stroke="#18221D" stroke-width="2.1"/><ellipse cx="26" cy="40" rx="5" ry="2.6" transform="rotate(-24 26 40)" fill="#E4B55D" stroke="#18221D" stroke-width="1.3"/><ellipse cx="36" cy="44" rx="5" ry="2.6" transform="rotate(18 36 44)" fill="#DFAC4D" stroke="#18221D" stroke-width="1.3"/><ellipse cx="32" cy="32" rx="5.5" ry="2.8" transform="rotate(-8 32 32)" fill="#E4B55D" stroke="#18221D" stroke-width="1.3"/><path d="M16 23 H48" stroke="#B64937" stroke-width="2.2"/></svg>`
     },
     {
@@ -843,7 +1293,7 @@
       shopGroup: 'cat',
       w: 1, h: 1, priceCoins: 55, priceFish: 0, starterOwned: 0,
       interactiveType: 'hajimi',
-      desc: '小雏菊活水陶瓷饮水机，督促哈基米和绿老头一起多喝水。',
+      desc: '小雏菊活水陶瓷饮水机，清冽活水让小猫元气满满。',
       svg: `<svg viewBox="0 0 64 64" fill="none"><rect x="12" y="34" width="40" height="20" rx="8" fill="#FAF6EC" stroke="#18221D" stroke-width="2.1"/><ellipse cx="32" cy="34" rx="20" ry="6" fill="#CFE7E3" stroke="#18221D" stroke-width="1.8"/><path d="M32 34 V21" stroke="#2B5E48" stroke-width="3" stroke-linecap="round"/><circle cx="32" cy="19" r="5" fill="#F6D169" stroke="#18221D" stroke-width="1.6"/><path d="M27 22 C22 25 22 30 23 33 M37 22 C42 25 42 30 41 33" stroke="#6AB3C4" stroke-width="1.8" stroke-linecap="round"/></svg>`
     },
     {
@@ -934,109 +1384,181 @@
     { slot: 7, id: 'trophy-transfer', bossId: 'boss-transfer-2029', title: '南审金线荣耀冠',     defaultUnlocked: false, badge: '👑' }
   ];
 
-  /* ===== 15. 天气滤镜注册表 & 拱形/落地窗手绘动态 SVG ===== */
+  /* ===== 15. 天气滤镜注册表 & 巨型观雨落地窗动态 SVG ===== */
   const WEATHER_PRESETS = [
-    { id: 'sunny',   name: '晴朗暖阳',               icon: '☀️', free: true,  skyBg: 'linear-gradient(180deg,#CFE9F2 0%,#F6F0DF 100%)' },
-    { id: 'drizzle', name: '江南细雨',               icon: '🌧️', free: true,  skyBg: 'linear-gradient(180deg,#BDCFD6 0%,#E4EAE6 100%)' },
-    { id: 'storm',   name: '雷雨夜读',               icon: '⛈️', free: true,  skyBg: 'linear-gradient(180deg,#1F2D37 0%,#3B4E58 100%)', darkWindow: true },
-    { id: 'snow',    name: '金陵飘雪',               icon: '❄️', free: true,  skyBg: 'linear-gradient(180deg,#CFDCE8 0%,#F4F6F8 100%)' },
-    { id: 'galaxy',  name: '星河夜（盲盒限定）',     icon: '🌌', free: false, blindBoxId: 'box-weather-galaxy',  skyBg: 'linear-gradient(180deg,#10192B 0%,#233B4D 100%)', darkWindow: true },
-    { id: 'firefly', name: '萤火虫夏夜（盲盒限定）', icon: '✨', free: false, blindBoxId: 'box-weather-firefly', skyBg: 'linear-gradient(180deg,#112920 0%,#234A38 100%)', darkWindow: true }
+    { id: 'sunny',   name: '晴朗暖阳',               icon: '☀️', free: true,  skyBg: 'linear-gradient(180deg,#BCE0EE 0%,#E8F3EE 52%,#F9F0DC 100%)' },
+    { id: 'drizzle', name: '江南细雨',               icon: '🌧️', free: true,  skyBg: 'linear-gradient(180deg,#5C7382 0%,#8398A6 55%,#B9C7CE 100%)', isRain: true },
+    { id: 'storm',   name: '雷雨夜读',               icon: '⛈️', free: true,  skyBg: 'linear-gradient(180deg,#182430 0%,#293B49 58%,#3E5260 100%)', darkWindow: true, isRain: true },
+    { id: 'snow',    name: '金陵飘雪',               icon: '❄️', free: true,  skyBg: 'linear-gradient(180deg,#9DB3C7 0%,#CFDCE7 54%,#EEF3F7 100%)' },
+    { id: 'galaxy',  name: '星河夜（盲盒限定）',     icon: '🌌', free: false, blindBoxId: 'box-weather-galaxy',  skyBg: 'linear-gradient(180deg,#0C1426 0%,#172844 58%,#223E56 100%)', darkWindow: true },
+    { id: 'firefly', name: '萤火虫夏夜（盲盒限定）', icon: '✨', free: false, blindBoxId: 'box-weather-firefly', skyBg: 'linear-gradient(180deg,#0E231C 0%,#1B3D30 58%,#26513F 100%)', darkWindow: true }
   ];
 
   function renderWeatherWindowSvg(weatherId, tierNum = 1) {
-    const isWide = tierNum >= 4;
-    const w = isWide ? 240 : 168;
-    const h = 84;
-    // Lv4–Lv5 全景落地窗增加秦淮远山与水波手绘剪影
-    const riverBg = isWide ? `
-      <path d="M0 72 Q45 56 92 67 T184 62 T240 68 V84 H0 Z" fill="#1E523D" fill-opacity="0.22"/>
-      <path d="M18 78 H64 M110 76 H170 M190 80 H226" stroke="#FFFFFF" stroke-opacity="0.35" stroke-width="1.3" stroke-linecap="round"/>` : `
-      <path d="M0 74 Q54 62 110 72 T168 68 V84 H0 Z" fill="#1E523D" fill-opacity="0.20"/>`;
+    const isWide = tierNum >= 3;
+    const w = 360;
+    const h = 196;
+    const isNight = weatherId === 'storm' || weatherId === 'galaxy' || weatherId === 'firefly';
+    const isRain = weatherId === 'drizzle' || weatherId === 'storm';
+
+    // 多层次远景：远山剪影 + 暮色/夜空层次 + 城市/林间零星暖光
+    const distantScenery = `
+      <defs>
+        <linearGradient id="winGlassShine" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#FFFFFF" stop-opacity="${isRain ? '0.20' : '0.16'}"/>
+          <stop offset="45%" stop-color="#FFFFFF" stop-opacity="0.03"/>
+          <stop offset="100%" stop-color="#D8EEF5" stop-opacity="${isRain ? '0.14' : '0.06'}"/>
+        </linearGradient>
+      </defs>
+      <!-- 远景层 1：最远淡影山峦 -->
+      <path d="M0 144 Q68 108 142 132 T278 122 T360 138 V196 H0 Z" fill="${isNight ? '#16282E' : '#4C796B'}" fill-opacity="${isNight ? '0.68' : '0.32'}"/>
+      <!-- 远景层 2：中景连绵黛山与树冠轮廓 -->
+      <path d="M0 162 Q58 134 118 152 T242 146 T360 156 V196 H0 Z" fill="${isNight ? '#101F24' : '#2D5947'}" fill-opacity="${isNight ? '0.82' : '0.44'}"/>
+      <!-- 近景秦淮水波与树梢 -->
+      <path d="M0 176 Q90 166 180 174 T360 170 V196 H0 Z" fill="${isNight ? '#0C171C' : '#1E4636'}" fill-opacity="0.52"/>
+      ${isWide ? `<path d="M26 184 H98 M152 186 H232 M268 183 H334" stroke="#FFFFFF" stroke-opacity="${isNight ? '0.22' : '0.36'}" stroke-width="1.4" stroke-linecap="round"/>` : ''}
+      <!-- 远方零星暖光灯火 -->
+      <g class="rpg-wx-warm-lights" fill="#FFD984" opacity="${isNight ? '0.88' : isRain ? '0.65' : '0.22'}">
+        <circle cx="48" cy="158" r="1.9"/><circle cx="56" cy="161" r="1.4"/>
+        <circle cx="132" cy="154" r="2.1"/><circle cx="218" cy="157" r="1.8"/>
+        <circle cx="294" cy="153" r="2.2"/><circle cx="312" cy="160" r="1.5"/>
+      </g>`;
 
     let fx = '';
     if (weatherId === 'sunny') {
       fx = `
-        <circle cx="${w - 36}" cy="24" r="11" fill="#F8D26A" stroke="#18221D" stroke-width="1.5"/>
+        <circle cx="292" cy="44" r="26" fill="#FFE694" fill-opacity="0.34"/>
+        <circle cx="292" cy="44" r="15" fill="#F9D56E" stroke="#18221D" stroke-width="1.5"/>
         <g class="rpg-win-fx rpg-wx-cloud">
-          <path d="M22 34 C22 28 29 25 35 28 C39 22 50 23 52 30 C57 30 59 35 55 38 H24 C20 38 20 34 22 34 Z" fill="#FFFFFF" fill-opacity="0.92" stroke="#18221D" stroke-width="1.3"/>
-          <path d="M${Math.round(w * 0.52)} 24 C${Math.round(w * 0.52)} 20 ${Math.round(w * 0.57)} 18 ${Math.round(w * 0.61)} 20 C${Math.round(w * 0.65)} 17 ${Math.round(w * 0.72)} 19 ${Math.round(w * 0.72)} 24 Z" fill="#FFFFFF" fill-opacity="0.82" stroke="#18221D" stroke-width="1.1"/>
+          <path d="M36 58 C36 48 48 44 58 49 C64 38 84 40 88 51 C97 51 101 60 94 64 H39 C32 64 32 58 36 58 Z" fill="#FFFFFF" fill-opacity="0.92" stroke="#18221D" stroke-width="1.3"/>
+          <path d="M168 42 C168 34 178 31 186 35 C191 27 206 28 210 37 C217 37 220 44 214 47 H171 C165 47 165 42 168 42 Z" fill="#FFFFFF" fill-opacity="0.84" stroke="#18221D" stroke-width="1.2"/>
         </g>`;
     } else if (weatherId === 'drizzle') {
       fx = `
-        <path d="M18 24 C20 17 31 15 38 19 C44 13 59 15 62 23 H18 Z" fill="#E8EEEB" stroke="#18221D" stroke-width="1.2"/>
-        <g class="rpg-win-fx rpg-wx-rain" stroke="#4D788A" stroke-width="1.4" stroke-linecap="round">
-          <line x1="24" y1="30" x2="18" y2="48"/><line x1="54" y1="22" x2="48" y2="40"/>
-          <line x1="84" y1="32" x2="78" y2="52"/><line x1="116" y1="24" x2="110" y2="44"/>
-          <line x1="146" y1="34" x2="140" y2="54"/>${isWide ? '<line x1="184" y1="26" x2="178" y2="46"/><line x1="214" y1="32" x2="208" y2="52"/>' : ''}
+        <path d="M26 36 C32 22 58 18 72 26 C84 16 114 20 120 35 H26 Z" fill="#D5E0E5" fill-opacity="0.82" stroke="#18221D" stroke-width="1.1"/>
+        <path d="M206 42 C212 30 236 27 248 34 C260 24 288 28 294 42 H206 Z" fill="#CEDADF" fill-opacity="0.75" stroke="#18221D" stroke-width="1.1"/>
+        <!-- 远景细雨 -->
+        <g class="rpg-win-fx rpg-wx-rain-far" stroke="#CFE1EA" stroke-opacity="0.45" stroke-width="1" stroke-linecap="round">
+          <line x1="28" y1="20" x2="18" y2="54"/><line x1="76" y1="42" x2="66" y2="76"/>
+          <line x1="128" y1="16" x2="118" y2="52"/><line x1="184" y1="36" x2="174" y2="70"/>
+          <line x1="242" y1="22" x2="232" y2="58"/><line x1="302" y1="44" x2="292" y2="78"/>
+          <line x1="338" y1="18" x2="328" y2="54"/>
+        </g>
+        <!-- 中景/近景斜落雨丝 -->
+        <g class="rpg-win-fx rpg-wx-rain" stroke="#E4F2F7" stroke-opacity="0.75" stroke-width="1.5" stroke-linecap="round">
+          <line x1="42" y1="30" x2="24" y2="86"/><line x1="94" y1="68" x2="76" y2="124"/>
+          <line x1="148" y1="28" x2="130" y2="84"/><line x1="204" y1="74" x2="186" y2="130"/>
+          <line x1="258" y1="32" x2="240" y2="88"/><line x1="316" y1="70" x2="298" y2="126"/>
+          <line x1="68" y1="108" x2="50" y2="164"/><line x1="176" y1="104" x2="158" y2="160"/>
+          <line x1="282" y1="112" x2="264" y2="168"/>
+        </g>
+        <!-- 玻璃窗面水痕与滑落雨滴 -->
+        <g class="rpg-win-fx rpg-wx-glass-drops">
+          <path d="M62 24 C60 44 64 62 61 84" stroke="#FFFFFF" stroke-opacity="0.42" stroke-width="1.2" stroke-linecap="round"/>
+          <circle cx="61" cy="85" r="2.2" fill="#E8F6FC" fill-opacity="0.82"/>
+          <path d="M162 44 C164 68 159 88 162 114" stroke="#FFFFFF" stroke-opacity="0.38" stroke-width="1.1" stroke-linecap="round"/>
+          <circle cx="162" cy="115" r="2.4" fill="#E8F6FC" fill-opacity="0.84"/>
+          <path d="M266 30 C264 56 268 78 265 104" stroke="#FFFFFF" stroke-opacity="0.40" stroke-width="1.2" stroke-linecap="round"/>
+          <circle cx="265" cy="105" r="2" fill="#E8F6FC" fill-opacity="0.80"/>
+          <circle cx="110" cy="56" r="1.7" fill="#FFFFFF" fill-opacity="0.65"/>
+          <circle cx="222" cy="78" r="1.9" fill="#FFFFFF" fill-opacity="0.68"/>
+          <circle cx="318" cy="64" r="1.6" fill="#FFFFFF" fill-opacity="0.62"/>
         </g>`;
     } else if (weatherId === 'storm') {
       fx = `
         <rect class="rpg-win-fx rpg-wx-flash" x="0" y="0" width="${w}" height="${h}" fill="#FFF5C4" fill-opacity="0"/>
-        <path d="M16 25 C20 16 36 14 44 19 C52 13 70 15 74 24 H16 Z" fill="#465A63" stroke="#18221D" stroke-width="1.3"/>
-        <polygon class="rpg-win-fx rpg-wx-bolt" points="${Math.round(w * 0.55)},14 ${Math.round(w * 0.49)},34 ${Math.round(w * 0.56)},34 ${Math.round(w * 0.51)},54 ${Math.round(w * 0.63)},30 ${Math.round(w * 0.56)},30" fill="#F8DE7E"/>
-        <g class="rpg-win-fx rpg-wx-rain" stroke="#A6C4D1" stroke-width="1.4" stroke-linecap="round">
-          <line x1="22" y1="28" x2="14" y2="50"/><line x1="66" y1="26" x2="58" y2="48"/>
-          <line x1="110" y1="24" x2="102" y2="46"/><line x1="150" y1="28" x2="142" y2="50"/>
-          ${isWide ? '<line x1="196" y1="24" x2="188" y2="46"/>' : ''}
+        <path d="M22 38 C28 20 56 16 74 26 C88 15 124 19 132 36 H22 Z" fill="#32434E" stroke="#18221D" stroke-width="1.3"/>
+        <path d="M196 34 C204 18 232 15 250 24 C264 14 298 18 306 34 H196 Z" fill="#2A3942" stroke="#18221D" stroke-width="1.3"/>
+        <polygon class="rpg-win-fx rpg-wx-bolt" points="212,24 198,64 214,64 202,108 230,56 214,56" fill="#F8DE7E"/>
+        <g class="rpg-win-fx rpg-wx-rain" stroke="#B6D3E0" stroke-opacity="0.82" stroke-width="1.6" stroke-linecap="round">
+          <line x1="34" y1="28" x2="12" y2="90"/><line x1="88" y1="62" x2="66" y2="124"/>
+          <line x1="142" y1="24" x2="120" y2="86"/><line x1="196" y1="68" x2="174" y2="130"/>
+          <line x1="252" y1="28" x2="230" y2="90"/><line x1="308" y1="64" x2="286" y2="126"/>
+          <line x1="58" y1="108" x2="36" y2="170"/><line x1="168" y1="112" x2="146" y2="174"/>
+          <line x1="284" y1="108" x2="262" y2="170"/>
+        </g>
+        <g class="rpg-win-fx rpg-wx-glass-drops">
+          <path d="M84 26 C82 56 87 82 83 116" stroke="#D9F0FA" stroke-opacity="0.46" stroke-width="1.3" stroke-linecap="round"/>
+          <circle cx="83" cy="118" r="2.4" fill="#EBF8FF" fill-opacity="0.85"/>
+          <path d="M236 38 C239 68 234 94 237 128" stroke="#D9F0FA" stroke-opacity="0.44" stroke-width="1.2" stroke-linecap="round"/>
+          <circle cx="237" cy="130" r="2.2" fill="#EBF8FF" fill-opacity="0.82"/>
         </g>`;
     } else if (weatherId === 'snow') {
       fx = `
         <g class="rpg-win-fx rpg-wx-snow" fill="#FFFFFF" stroke="#B6C8D6" stroke-width="0.6">
-          <circle cx="24" cy="20" r="2.8"/><circle cx="56" cy="36" r="2.2"/><circle cx="88" cy="18" r="3"/>
-          <circle cx="118" cy="44" r="2.4"/><circle cx="148" cy="24" r="2.8"/><circle cx="42" cy="54" r="2"/>
-          ${isWide ? '<circle cx="186" cy="32" r="2.6"/><circle cx="216" cy="20" r="2.2"/>' : ''}
+          <circle cx="38" cy="34" r="3.2"/><circle cx="86" cy="72" r="2.6"/><circle cx="136" cy="28" r="3.6"/>
+          <circle cx="182" cy="84" r="2.8"/><circle cx="234" cy="40" r="3.4"/><circle cx="286" cy="74" r="2.6"/>
+          <circle cx="326" cy="34" r="3.1"/><circle cx="62" cy="122" r="2.4"/><circle cx="158" cy="128" r="3"/>
+          <circle cx="258" cy="118" r="2.8"/><circle cx="312" cy="132" r="2.4"/>
         </g>`;
     } else if (weatherId === 'galaxy') {
       fx = `
-        <path d="M-10 68 Q${Math.round(w * 0.45)} 28 ${w + 10} 10" stroke="#A8D5E5" stroke-opacity="0.22" stroke-width="18" stroke-linecap="round"/>
-        <path d="M${w - 34} 16 A8 8 0 1 0 ${w - 24} 26 A6.5 6.5 0 1 1 ${w - 34} 16 Z" fill="#F8DF8A"/>
+        <path d="M-12 146 Q165 62 372 22" stroke="#A8D5E5" stroke-opacity="0.24" stroke-width="34" stroke-linecap="round"/>
+        <path d="M304 28 A13 13 0 1 0 320 44 A10 10 0 1 1 304 28 Z" fill="#F8DF8A"/>
         <g class="rpg-win-fx rpg-wx-twinkle" fill="#FFF8D6">
-          <circle cx="28" cy="24" r="1.8"/><circle cx="62" cy="40" r="1.4"/><circle cx="96" cy="22" r="2.1"/>
-          <circle cx="128" cy="34" r="1.5"/><circle cx="152" cy="48" r="1.7"/>
-          ${isWide ? '<circle cx="188" cy="26" r="2"/><circle cx="218" cy="42" r="1.5"/>' : ''}
+          <circle cx="44" cy="40" r="2.2"/><circle cx="96" cy="76" r="1.6"/><circle cx="148" cy="36" r="2.4"/>
+          <circle cx="204" cy="64" r="1.8"/><circle cx="248" cy="96" r="2.1"/><circle cx="276" cy="44" r="1.7"/>
+          <circle cx="68" cy="112" r="1.6"/><circle cx="184" cy="118" r="2"/><circle cx="322" cy="102" r="1.8"/>
         </g>`;
     } else if (weatherId === 'firefly') {
       fx = `
         <g class="rpg-win-fx rpg-wx-firefly">
-          <circle cx="32" cy="46" r="3.2" fill="#DDF58C" fill-opacity="0.88"/>
-          <circle cx="74" cy="30" r="2.6" fill="#F6E58D" fill-opacity="0.82"/>
-          <circle cx="116" cy="50" r="3.4" fill="#A6F0B8" fill-opacity="0.85"/>
-          <circle cx="146" cy="34" r="2.4" fill="#DDF58C" fill-opacity="0.8"/>
-          ${isWide ? '<circle cx="188" cy="44" r="3.2" fill="#F6E58D" fill-opacity="0.86"/><circle cx="216" cy="28" r="2.4" fill="#A6F0B8" fill-opacity="0.8"/>' : ''}
+          <circle cx="52" cy="92" r="4.2" fill="#DDF58C" fill-opacity="0.88"/>
+          <circle cx="112" cy="58" r="3.2" fill="#F6E58D" fill-opacity="0.84"/>
+          <circle cx="176" cy="106" r="4.4" fill="#A6F0B8" fill-opacity="0.86"/>
+          <circle cx="236" cy="68" r="3.1" fill="#DDF58C" fill-opacity="0.82"/>
+          <circle cx="294" cy="96" r="3.9" fill="#F6E58D" fill-opacity="0.86"/>
+          <circle cx="330" cy="62" r="2.9" fill="#A6F0B8" fill-opacity="0.80"/>
         </g>`;
     }
 
-    // 窗棂手绘木框叠加
-    const mullions = isWide
-      ? `<line x1="80" y1="0" x2="80" y2="${h}" stroke="#18221D" stroke-width="2"/><line x1="160" y1="0" x2="160" y2="${h}" stroke="#18221D" stroke-width="2"/><line x1="0" y1="54" x2="${w}" y2="54" stroke="#18221D" stroke-width="1.6"/>`
-      : `<line x1="${w / 2}" y1="0" x2="${w / 2}" y2="${h}" stroke="#18221D" stroke-width="2"/><line x1="0" y1="48" x2="${w}" y2="48" stroke="#18221D" stroke-width="1.5"/>`;
+    // 玻璃反光层与欧式落地窗格棂
+    const glassOverlay = `<rect x="0" y="0" width="${w}" height="${h}" fill="url(#winGlassShine)"/>
+      <path d="M24 0 L0 44 M78 0 L12 118 M268 0 L212 96" stroke="#FFFFFF" stroke-opacity="0.16" stroke-width="8" stroke-linecap="round"/>`;
 
-    return `<svg class="rpg-window-svg" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">${riverBg}${fx}${mullions}</svg>`;
+    const mullions = `
+      <line x1="120" y1="0" x2="120" y2="${h}" stroke="#2B2118" stroke-width="3.2"/>
+      <line x1="240" y1="0" x2="240" y2="${h}" stroke="#2B2118" stroke-width="3.2"/>
+      <line x1="0" y1="126" x2="${w}" y2="126" stroke="#2B2118" stroke-width="2.4"/>`;
+
+    return `<svg class="rpg-window-svg" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">${distantScenery}${fx}${glassOverlay}${mullions}</svg>`;
   }
 
-  /* ===== 16. 灵感盲盒奖池注册表 ===== */
+  /* ===== 16. 灵感盲盒奖池注册表（限定天气 / 稀有家具 / 大量喵币 / 小鱼干） ===== */
   const BLIND_BOX_POOL = [
-    { id: 'box-weather-galaxy',  kind: 'weather',   targetId: 'galaxy',          title: '限定天气 · 星河夜',       desc: '小屋窗外解锁璀璨银河星轨滤镜！' },
-    { id: 'box-weather-firefly', kind: 'weather',   targetId: 'firefly',         title: '限定天气 · 萤火虫夏夜',   desc: '小屋窗外解锁森系流萤微光滤镜！' },
-    { id: 'box-furn-frog',       kind: 'furniture', targetId: 'furn-rare-frog',  title: '稀有摆件 · 上岸招财小绿蛙', desc: '已放入小屋仓库，可在装修模式摆进房间！' },
-    { id: 'box-furn-globe',      kind: 'furniture', targetId: 'furn-rare-globe', title: '稀有摆件 · 金陵星轨地球仪', desc: '已放入小屋仓库，可在装修模式摆进房间！' },
-    { id: 'box-rest-coupon',     kind: 'coupon',    targetId: 'rest-coupon',     title: '零消费免罪休息券 ×1',     desc: '可自定义专属文案，心安理得享受无负罪感放空时光！' }
+    { id: 'box-weather-galaxy',  kind: 'weather',   targetId: 'galaxy',          title: '限定天气 · 星河夜',                  desc: '小屋窗外解锁璀璨银河星轨滤镜！' },
+    { id: 'box-weather-firefly', kind: 'weather',   targetId: 'firefly',         title: '限定天气 · 萤火虫夏夜',              desc: '小屋窗外解锁森系流萤微光滤镜！' },
+    { id: 'box-furn-frog',       kind: 'furniture', targetId: 'furn-rare-frog',  title: '稀有摆件 · 上岸招财小绿蛙',          desc: '已放入小屋仓库，可在装修模式摆进房间！' },
+    { id: 'box-furn-globe',      kind: 'furniture', targetId: 'furn-rare-globe', title: '稀有摆件 · 金陵星轨地球仪',          desc: '已放入小屋仓库，可在装修模式摆进房间！' },
+    { id: 'box-coins-bag',       kind: 'currency',  coins: 120, fish: 0,         title: '丰盈喵币袋 · +120 喵币',             desc: '沉甸甸一袋小屋装潢基金，离理想居所更近一步！' },
+    { id: 'box-coins-chest',     kind: 'currency',  coins: 220, fish: 2,         title: '鎏金藏宝匣 · +220 喵币 +2 鱼干',     desc: '欧气爆发！大额装潢喵币与精选小鱼干一并入库！' },
+    { id: 'box-fish-pack',       kind: 'currency',  coins: 50,  fish: 6,         title: '甄选小鱼干礼盒 · +6 鱼干 +50 喵币',  desc: '装满金黄酥脆小鱼干与零花喵币，小猫开心转圈！' }
   ];
 
-  /* ===== 17. 陪伴小猫「哈基米」5 套可爱手绘动作 SVG & 51 条分类语录库 ===== */
-  const HAJIMI_MOOD_META = {
-    idle:     { label: '🐾 摇尾巴眨眼中',     cls: 'mood-idle' },
-    focus:    { label: '💤 炉边伴读打呼噜',   cls: 'mood-focus' },
-    fitness:  { label: '💪 地板平板支撑中',   cls: 'mood-fitness' },
-    victory:  { label: '🚩 举小绿旗欢呼中',   cls: 'mood-victory' },
-    saturday: { label: '🌿 周六抱枕打滚中',   cls: 'mood-saturday' }
+  /* ===== 17. 小屋陪伴伙伴「极其猫」4 态立绘配置 & 分类暖心语录库 ===== */
+  const JIQIMAO_ASSET_BASES = {
+    idle:  'assets/jiqimao-idle',
+    focus: 'assets/jiqimao-focus',
+    happy: 'assets/jiqimao-happy',
+    cheer: 'assets/jiqimao-cheer'
   };
+
+  const HAJIMI_MOOD_META = {
+    idle:  { label: '🐾 日常待机',   cls: 'mood-idle' },
+    focus: { label: '🌧️ 专注听雨',   cls: 'mood-focus' },
+    happy: { label: '💖 开心贴贴',   cls: 'mood-happy' },
+    cheer: { label: '✨ 欢呼庆祝',   cls: 'mood-cheer' }
+  };
+
+  const HERO_INDOOR_POSES = [
+    { id: 'window', label: '窗边看雨', bubble: '听着雨声，心绪也跟着澄明起来。' },
+    { id: 'desk',   label: '桌前研读', bubble: '执起百乐 S20 红木笔，稳步推演。' },
+    { id: 'hearth', label: '炉边小憩', bubble: '壁炉暖意融融，小歇片刻再启程。' }
+  ];
 
   function renderHajimiSvg(mood = 'idle') {
     if (mood === 'focus') {
-      // 专注计时时蜷在壁炉暖垫边打呼噜冒 Zzz
-      return `<svg class="rpg-hajimi-svg mood-focus" viewBox="0 0 92 78" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="哈基米打呼噜伴读">
+      return `<svg class="rpg-hajimi-svg mood-focus" viewBox="0 0 92 78" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="小屋小猫打呼噜伴读">
         <ellipse cx="46" cy="65" rx="32" ry="8" fill="#E8D8BC" stroke="#18221D" stroke-width="1.8"/>
         <path d="M22 54 C20 37 32 30 48 31 C64 32 72 42 69 54 C66 62 56 64 44 64 C30 64 23 61 22 54 Z" fill="#FAF6EC" stroke="#18221D" stroke-width="2.2"/>
         <path d="M58 58 C72 58 76 48 68 44" stroke="#18221D" stroke-width="2.8" stroke-linecap="round"/>
@@ -1053,8 +1575,7 @@
     }
 
     if (mood === 'fitness') {
-      // 健身/八段锦后戴运动绿发带在地板做迷你平板支撑
-      return `<svg class="rpg-hajimi-svg mood-fitness" viewBox="0 0 92 78" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="哈基米迷你平板支撑">
+      return `<svg class="rpg-hajimi-svg mood-fitness" viewBox="0 0 92 78" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="小屋小猫迷你平板支撑">
         <rect x="8" y="59" width="76" height="8" rx="4" fill="#A6CEB7" stroke="#18221D" stroke-width="1.8"/>
         <path d="M74 44 C82 40 84 32 79 28" stroke="#18221D" stroke-width="2.8" stroke-linecap="round"/>
         <rect x="34" y="38" width="40" height="15" rx="7.5" fill="#FAF6EC" stroke="#18221D" stroke-width="2.2"/>
@@ -1069,8 +1590,7 @@
     }
 
     if (mood === 'victory') {
-      // 击杀 Boss / 怪物时举着小绿旗冒星星
-      return `<svg class="rpg-hajimi-svg mood-victory" viewBox="0 0 92 78" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="哈基米举绿旗欢呼">
+      return `<svg class="rpg-hajimi-svg mood-victory" viewBox="0 0 92 78" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="小屋小猫举绿旗欢呼">
         <ellipse cx="42" cy="69" rx="22" ry="5" fill="#1D4D3A" fill-opacity="0.14"/>
         <path d="M57 57 C69 54 73 44 67 38" stroke="#18221D" stroke-width="2.8" stroke-linecap="round"/>
         <ellipse cx="42" cy="53" rx="16" ry="13" fill="#FAF6EC" stroke="#18221D" stroke-width="2.2"/>
@@ -1087,8 +1607,7 @@
     }
 
     if (mood === 'saturday') {
-      // 周六休战日抱着墨绿抱枕惬意打滚
-      return `<svg class="rpg-hajimi-svg mood-saturday" viewBox="0 0 92 78" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="哈基米周六抱枕打滚">
+      return `<svg class="rpg-hajimi-svg mood-saturday" viewBox="0 0 92 78" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="小屋小猫周六抱枕打滚">
         <ellipse cx="46" cy="67" rx="28" ry="5" fill="#1D4D3A" fill-opacity="0.13"/>
         <rect x="26" y="34" width="38" height="24" rx="9" transform="rotate(-8 26 34)" fill="#2D624B" stroke="#18221D" stroke-width="2"/>
         <path d="M35 35 L39 56 M49 33 L53 54" stroke="#A6E3C5" stroke-width="1.4" stroke-dasharray="3 3"/>
@@ -1102,8 +1621,7 @@
       </svg>`;
     }
 
-    // 默认 idle：日常摇尾巴眨眼
-    return `<svg class="rpg-hajimi-svg mood-idle" viewBox="0 0 92 78" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="陪伴小猫哈基米">
+    return `<svg class="rpg-hajimi-svg mood-idle" viewBox="0 0 92 78" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="小屋陪伴小猫">
       <ellipse cx="44" cy="69" rx="23" ry="5" fill="#1D4D3A" fill-opacity="0.14"/>
       <path class="rpg-hajimi-tail" d="M60 58 C73 56, 78 43, 70 37" stroke="#18221D" stroke-width="3.2" stroke-linecap="round"/>
       <ellipse cx="42" cy="52" rx="19" ry="14" fill="#FAF6EC" stroke="#18221D" stroke-width="2.2"/>
@@ -1122,78 +1640,78 @@
     </svg>`;
   }
 
-  /* 51 条情境分类语录库（清晨/深夜/下雨/下雪/专注结束/健身/周六休战/买新家具/摸头/投喂） */
+  /* 情境分类语录库（清晨/深夜/下雨/下雪/专注结束/健身/周六休战/买新家具/摸头/投喂） */
   const HAJIMI_QUOTES = {
     morning: [
-      '早安绿老头！窗外阳光刚好，先来一杯温水再轻击破冰 25 分钟喵☀️！',
-      '清晨第一缕光落进草稿纸，今天也极其稳健喵！',
-      '哈基米伸了个三米长的懒腰：早起的猫猫有高分和小鱼干吃喵🐾！',
-      '借贷必相等，早起必从容，今天慢慢按序推进就好喵～',
-      '新的一天开始啦，先把手机静音结界展开，我们稳稳起航喵🌿！'
+      '早安！窗外日光清透，执起百乐 S20 红木笔先轻击破冰 25 分钟喵☀️！',
+      '清晨第一缕光落进草稿纸，今天也稳步前行喵！',
+      '小猫伸了个长长的懒腰：晨光正好，早起的旅人自有星辰与小鱼干喵🐾！',
+      '有借必有贷，早起必从容，按自己的节奏推进就好喵～',
+      '新的一天启程，展开小米 15 静音结界，我们稳稳出发喵🌿！'
     ],
     night: [
-      '夜深啦绿老头，点盏暖黄台灯收个尾，早睡也是超强的备考技能喵🌙！',
-      '今天已经攒下不少真本事啦，剩下的难题留给明天的自己盘它喵～',
-      '深夜静蓝最适合轻轻合上草稿本，哈基米已经帮你把被窝踩暖啦🐾！',
-      '不要熬夜透支血条哦，守住睡眠又涨经验，赢麻了喵✨！',
-      '晚安序曲响起，今天也辛苦你啦，明早醒来再继续打怪喵💤！'
+      '夜色已深，点盏暖黄台灯收个尾，早睡也是顶级的备考修行喵🌙！',
+      '今天已经攒下不少真功夫，剩下的难题留给明天的你从容化解喵～',
+      '深夜静蓝最适合合上草稿本，小猫已经替你把窗帘拉好啦🐾！',
+      '不要熬夜透支精力，守住睡眠又涨底气，今天已很圆满喵✨！',
+      '晚安序曲响起，今天也辛苦了，明早醒来再继续前行喵💤！'
     ],
     rain: [
-      '窗外江南细雨沙沙响，配上壁炉白噪音，刷高数简直像拍文艺电影喵🌧️！',
-      '下雨天最适合窝在小屋听雨声，哈基米负责在窗台替你数雨滴喵～',
-      '雷雨夜读超有安全感！墨绿护墙板配一杯热温水，稳心抗内耗喵☔！',
-      '雨丝斜斜划过拱形窗，你的专注值正在悄咪咪飙升喵✨！',
-      '听着雨声写分录，连借贷平衡都变得温柔起来啦喵🐾！'
+      '窗外江南细雨沙沙响，配上壁炉白噪音，演算高数格外静心喵🌧️！',
+      '下雨天最适合窝在小屋听雨声，小猫在窗台替你数雨滴喵～',
+      '雷雨夜读很有安全感，盘捻两圈绿檀南红手串，稳心抗内耗喵☔！',
+      '雨丝斜斜划过拱形窗，你的专注值正在悄然上升喵✨！',
+      '听着雨声写分录，连借贷平衡都变得温柔起来喵🐾！'
     ],
     snow: [
-      '金陵飘雪啦！哈基米把梅花小脚印踩在窗台上给你加油喵❄️！',
-      '下雪天壁炉烧得旺旺的，咱俩在暖呼呼的小屋里稳步蓄力喵🔥！',
-      '瑞雪兆丰年，也兆你 2029 一举跨过 450 南审录取金线喵⛄！',
-      '窗外雪花慢慢飘，屋里草稿纸沙沙响，这就是最踏实的岁月喵～',
-      '冷空气靠近也别怕，搓搓手喝口热水，哈基米给你当暖手宝喵🐾！'
+      '金陵飘雪啦！小猫把梅花脚印踩在窗台上为你加油喵❄️！',
+      '落雪时节壁炉燃得正暖，在小屋里从容蓄力吧喵🔥！',
+      '瑞雪兆丰年，也祝你一路稳稳跨过 450 录取金线喵⛄！',
+      '窗外雪花轻飘，桌前红木笔沙沙作响，这就是最踏实的岁月喵～',
+      '寒意靠近也不怕，搓搓手，小猫窝在手边给你当暖手宝喵🐾！'
     ],
     focusEnd: [
-      '叮咚！这轮专注稳稳落袋，今天也极其稳健喵🎉！',
-      '实打实的分钟数已经刻进流水账本，又离秦淮大平层近了一步喵🏠！',
-      '刚刚专注的样子超帅气！哈基米举起小绿旗疯狂摇摆喵🚩！',
-      '守住专注又赚买房喵币，零内耗纯收益，赢麻了喵✨！',
-      '快站起来眺望远处 20 秒、喝口墨绿玻璃杯温水，再决定下一轮喵💧！'
+      '清脆结算！这轮专注稳稳落袋，节奏极其稳健喵🎉！',
+      '实打实的专注时长已经刻入账本，离理想居所又近了一步喵🏠！',
+      '刚刚专注的样子光芒万丈，小猫举起小绿旗为你喝彩喵🚩！',
+      '守住心神又收获喵币，零内耗纯成长，干得漂亮喵✨！',
+      '站起来远眺二十秒、伸个懒腰，再决定下一轮出击喵🌿！'
     ],
     fitness: [
-      '八段锦 / 平板支撑打卡成功！哈基米也在地板跟着颤巍巍撑了三秒喵💪！',
-      '永久 Max HP 又涨啦！身体才是通往南审的最硬核底盘喵💚！',
-      '低电量保底也超级棒，只要动起来就是满分胜利喵🐾！',
-      '精力护盾展开！高数和财经难题看到你的体魄值都要退后三步喵✨！',
-      '动完浑身舒坦，哈基米给你翻个软乎乎的小肚皮当奖励喵～'
+      '运动打卡完成！小猫也在地板跟着认真拉伸了三秒喵💪！',
+      '永久体魄上限又涨了，好身体才是长跑最硬核的底盘喵💚！',
+      '低电量保底同样算数，只要动起来就是满分胜利喵🐾！',
+      '精力护盾已展开，高数和财经难题见了也要退让三分喵✨！',
+      '舒展完浑身轻快，小猫翻个小肚皮为你庆功喵～'
     ],
     saturday: [
-      '周六法定全休日到啦！结界已展开，今天就心安理得抱枕打滚放空喵🌿！',
-      '周六绝不刷日常怪！去晒太阳、散散步、吃顿喜欢的饭吧喵☀️！',
-      '会休息的旅人才走得最远，今天允许自己彻底把发条松下来喵～',
-      '哈基米已经把抱枕叼好啦，周六就是零负罪感充电专场喵🛋️！',
-      '即使什么学习也不做也不会扣一滴血，这就是此间纪元的温柔喵💛！'
+      '周六法定休整日到了！结界展开，今天就心安理得抱枕放空喵🌿！',
+      '周六不刷日常怪，去晒太阳、散散步、吃顿喜欢的饭吧喵☀️！',
+      '懂得休整的行者才走得最远，今天允许自己彻底松开弦喵～',
+      '小猫已经叼好抱枕，周六就是零负罪感充电专场喵🛋️！',
+      '即使什么学习也不做也不会扣一分，这就是此间纪元的温柔喵💛！'
     ],
     buyFurniture: [
-      '哇塞添置新家当啦！快点【进入装修模式】摆进小屋欣赏一下喵🛋️！',
-      '零真钱消耗，全靠学习赚喵币置业，守住钱包又涨经验，赢麻了喵🪙！',
-      '小屋越来越有书香气息啦，又离独栋花园洋房近了一大步喵🏡！',
-      '哈基米已经抢先在新家具上蹭了蹭脸，宣布认证通过喵🐾！',
-      '每一件手绘摆件都是你专注时光的实体勋章，太有成就感啦喵✨！'
+      '添置新家当啦！快点【装修布置】摆进小屋欣赏一下喵🛋️！',
+      '全凭专注积攒喵币置业，守住定力又添雅物，成就感满满喵🪙！',
+      '小屋越来越有书香雅致之气，离独栋花园洋房又近一大步喵🏡！',
+      '小猫已经抢先在新家具上蹭了蹭，认证满分好评喵🐾！',
+      '每一件小屋陈设都是专注时光的实体勋章，真好看喵✨！'
     ],
     pat: [
-      '呼噜呼噜～被摸头啦！今天翻开书就已经赢过昨天的犹豫啦喵！',
-      '摸摸头回血 +999！顺手端起墨绿铜章玻璃杯喝口温水喵💧！',
-      '高数卡壳不丢人，抓进错题小怪笼子里慢慢盘它喵👾！',
-      '借贷必相等，付出必留痕，哈基米在草稿纸上替你踩梅花印啦🐾！',
-      '今天也极其稳健喵！不跟别人卷焦虑，只按自己的节律往前走～',
-      '南审校门的梧桐树已经在等你啦，咱们一步一脚印慢慢走过去喵🌿！'
+      '呼噜呼噜～被摸头啦！翻开书本的那一刻就已经胜过昨天的犹豫喵！',
+      '摸摸头元气回满！盘捻两圈绿檀南红手串，心神立刻澄明喵✨！',
+      '高数卡壳很正常，收入错题笼里慢慢拆解就好喵👾！',
+      '有借必有贷，付出必留痕，小猫在草稿纸角替你盖朵梅花印喵🐾！',
+      '今天也很稳健喵！不跟外界卷焦虑，只按自己的星轨前行～',
+      '远山与梧桐已在前方静候，一步一印稳稳走过去喵🌿！'
     ],
     feed: [
-      '嗷呜一口炫掉小鱼干！亲密度飙升，哈基米把肚皮翻给你揉喵🐟！',
-      '嘎嘣脆的小鱼干最香啦！今天一定保佑你刷题手感丝滑如风喵✨！',
-      '谢谢绿老头投喂！吃饱喝足继续替你守着 450 分金线阵地喵🛡️！',
-      '小鱼干入账，快乐翻倍！哈基米给你送上双倍呼噜治愈波喵💛！',
-      '囤货玻璃罐又立功啦，等买上大平层我们还要建三层猫爬架喵🏠！'
+      '嗷呜一口吃掉小鱼干！亲密度飙升，小猫把肚皮翻给你揉喵🐟！',
+      '酥脆的小鱼干最香啦！保佑你今天落笔生锋、刷题丝滑如风喵✨！',
+      '谢谢投喂！吃饱喝足继续替你守望 450 金线阵地喵🛡️！',
+      '小鱼干入账，快乐加倍！送上双倍呼噜治愈波喵💛！',
+      '囤货玻璃罐又立功啦，等扩建大平层还要摆上三层猫爬架喵🏠！'
     ]
   };
 
@@ -1294,17 +1812,8 @@
     </svg>`;
   }
 
-  function renderHeroCombatSvg(stage, isFocusing = false) {
-    const base = renderHeroSvg(stage);
-    if (!isFocusing) return base;
-    // 专注战斗态：追加手绘挥笔破甲弧光与墨绿星芒
-    const slash = `
-      <g class="rpg-combat-slash">
-        <path d="M98 22 C116 36, 120 62, 104 82" stroke="#E5B95C" stroke-width="3.2" stroke-linecap="round" stroke-dasharray="10 5"/>
-        <path d="M106 32 C121 44, 123 64, 111 78" stroke="#1E523D" stroke-width="2" stroke-linecap="round"/>
-        <polygon points="116,18 118,23 123,23 119,26 120,31 116,28 112,31 113,26 109,23 114,23" fill="#F6D169" stroke="#18221D" stroke-width="1"/>
-      </g></svg>`;
-    return base.replace('</svg>', slash).replace('class="rpg-hero-svg"', 'class="rpg-hero-svg is-fighting"');
+  function renderHeroCombatSvg(tierOrStage, isFocusing = false) {
+    return renderHeroSvg(tierOrStage, { isFighting: !!isFocusing });
   }
 
   function renderTargetMonsterSvg(target) {
@@ -1413,6 +1922,7 @@
     SKILL_TREE_LINES,
     FOCUS_STELE_TEXT,
     FOCUS_STELE_NOTE,
+    TAVERN_ACCOUNTS_DEFAULT,
     TAVERN_SIDE_QUESTS_DEFAULT,
     HOUSE_TIERS,
     WALLPAPER_STYLES,
@@ -1423,6 +1933,8 @@
     WEATHER_PRESETS,
     renderWeatherWindowSvg,
     BLIND_BOX_POOL,
+    JIQIMAO_ASSET_BASES,
+    HERO_INDOOR_POSES,
     HAJIMI_MOOD_META,
     renderHajimiSvg,
     HAJIMI_QUOTES,
