@@ -63,6 +63,9 @@
     ['pay', '支付账户余额', 'cash'],
     ['payfund', '支付账户现金管理', 'cash'],
     ['broker', '证券冷备', 'cash'],
+    ['bybit', 'Bybit 白币卡', 'cash'],
+    ['boc', '中国银行 · 万事达', 'cash'],
+    ['cmb', '招商银行 · 万事达', 'cash'],
     ['restricted', '可退押金', 'restricted'],
     ['debt', '信用 / 借款负债', 'liability'],
     ['card', '亲情卡（独立）', 'external']
@@ -648,7 +651,7 @@
     const pos = idList => sum(idList.map(k => Math.max(0, b[k] || 0)));
     const buckets = [
       { key: 'deposit', label: '稳健定存', amount: pos(['deposit', 'workreserve']), colorKey: 'accent' },
-      { key: 'liquid', label: '流动应急', amount: pos(['bank', 'cashfund', 'cashpending', 'work', 'pay', 'payfund', 'broker']), colorKey: 'wood' },
+      { key: 'liquid', label: '流动应急', amount: pos(['bank', 'cashfund', 'cashpending', 'work', 'pay', 'payfund', 'broker', 'bybit', 'boc', 'cmb']), colorKey: 'wood' },
       { key: 'wallet', label: '日常钱包', amount: pos(['wallet', 'walletfund']), colorKey: 'ochre' },
       { key: 'invest', label: '长期基金', amount: pos(['fund', 'fundpending']), colorKey: 'seal' },
       { key: 'restricted', label: '可退押金', amount: pos(['restricted']), colorKey: 'info' }
@@ -821,6 +824,9 @@
     if (/工行|工商银行|icbc|个人收入/i.test(probe)) return 'work';
     if (/余额宝/.test(probe)) return 'payfund';
     if (/支付宝|alipay/i.test(probe)) return 'pay';
+    if (/bybit|白币/i.test(probe)) return 'bybit';
+    if (/中行|中国银行|boc/i.test(probe)) return 'boc';
+    if (/招行|招商银行|cmb/i.test(probe)) return 'cmb';
     if (/证券|券商/.test(probe)) return 'broker';
     if (/押金/.test(probe)) return 'restricted';
     if (/负债|借款|花呗|白条|信用卡/.test(probe)) return 'debt';

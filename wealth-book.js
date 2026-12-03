@@ -929,7 +929,7 @@
 2. 未明说日期时按 referenceDate 解析（支持今天/昨天/前天/X月X日）。
 3. 账户映射（仅允许使用这些 ID：${JSON.stringify(Object.fromEntries(s.accounts.map(a => [a.id, a.name])))}）：
    - 说“微信”或“零钱通”一律映射为 walletfund（仅明确说“微信零钱”才用 wallet）。
-   - 说“建行/建设银行”映射为 bank；“工行/工商银行”映射为 work；“支付宝”映射为 pay；“余额宝”映射为 payfund。
+   - 说“建行/建设银行”映射为 bank；“工行/工商银行”映射为 work；“支付宝”映射为 pay；“余额宝”映射为 payfund；“白币/Bybit”映射为 bybit；“中行/中国银行”映射为 boc；“招行/招商银行”映射为 cmb。
    - 日常消费未提付款方式时，默认用 ${defAcc}。
    - “亲情卡”一律用 type="card"（退款用 card_refund）且 account="card"，bucket="none"。
    - “母亲/妈妈生活费”用 type="family", account="bank"；“父亲/爸爸生活费”用 type="family", account="work"（仅当明说已归集/转建行时才额外生成 transfer）。
