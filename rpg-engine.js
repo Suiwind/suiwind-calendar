@@ -41,6 +41,24 @@
     let rainTapBufs = [];
     let rainDropTimerA = null;
     let rainDropTimerB = null;
+    let rainAudio = null;
+    let fireAudio = null;
+    function ensureRainAudio() {
+      if (!rainAudio) {
+        rainAudio = new Audio('assets/audio/rain.mp3');
+        rainAudio.loop = true;
+        rainAudio.preload = 'auto';
+      }
+      return rainAudio;
+    }
+    function ensureFireAudio() {
+      if (!fireAudio) {
+        fireAudio = new Audio('assets/audio/fire.mp3');
+        fireAudio.loop = true;
+        fireAudio.preload = 'auto';
+      }
+      return fireAudio;
+    }
     let crackleTimer = null;
     let suspendTimer = null;
     let vols = { rain: 45, fire: 35, wind: 25 };
@@ -422,15 +440,32 @@
       const r = active ? vols.rain / 100 : 0;
       const f = active ? vols.fire / 100 : 0;
       const w = active ? vols.wind / 100 : 0;
-      // 远景雨雾底声压低至原 0.62 的 ~15%（0.092），彻底告别沙沙底噪；檐下青瓦雨滴作主角
-      nodes.rainMistGain.gain.setTargetAtTime(r * 0.092, t, 0.08);
-      nodes.rainDropMasterGain.gain.setTargetAtTime(r * 0.90, t, 0.08);
-      nodes.fireGain.gain.setTargetAtTime(f * 0.68, t, 0.08);
+      // 雨声改用真实环境录音 assets/audio/rain.mp3，静音原合成雨轨
+      nodes.rainMistGain.gain.setTargetAtTime(0, t, 0.08);
+      nodes.rainDropMasterGain.gain.setTargetAtTime(0, t, 0.08);
+      if (active && vols.rain > 0) {
+        const ra = ensureRainAudio();
+        ra.volume = Math.max(0, Math.min(1, r * 0.85));
+        ra.play().catch(() => {});
+      } else if (rainAudio) {
+        rainAudio.pause();
+      }
+      // 篝火改用真实环境录音 assets/audio/fire.mp3，静音原合成火轨
+      nodes.fireGain.gain.setTargetAtTime(0, t, 0.08);
+      if (active && vols.fire > 0) {
+        const fa = ensureFireAudio();
+        fa.volume = Math.max(0, Math.min(1, f * 0.85));
+        fa.play().catch(() => {});
+      } else if (fireAudio) {
+        fireAudio.pause();
+      }
       nodes.windGain.gain.setTargetAtTime(w * 0.44, t, 0.10);
     }
 
     function smoothStop() {
       playing = false;
+      if (rainAudio) rainAudio.pause();
+      if (fireAudio) fireAudio.pause();
       clearTimeout(rainDropTimerA);
       clearTimeout(rainDropTimerB);
       clearTimeout(crackleTimer);
