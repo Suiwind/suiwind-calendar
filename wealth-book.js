@@ -1288,6 +1288,7 @@
            ${group('微信 · 日常钱包', ['wallet', 'walletfund'], 'wallet')}
            ${group('支付宝 · 长期投资', ['fund', 'fundpending', 'pay', 'payfund'], 'chart')}
            ${group('证券 · 冷备', ['broker'], 'shield')}
+           ${group('外卡 · 万事达与白币', ['bybit', 'boc', 'cmb'], 'card')}
            <div class="sz-group">
              <h3>${icon('card')}<span>独立核算</span></h3>
              ${accountRow(acc('restricted'))}
