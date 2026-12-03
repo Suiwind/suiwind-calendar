@@ -32,25 +32,19 @@
     return Math.min(100, Math.max(minVisible, +raw.toFixed(1)));
   };
 
-  /* ===== 纯离线 Web Audio 多轨声学白噪音引擎（真实雨声 + 壁炉炭火爆裂 + 林间微风） ===== */
+  /* ===== 纯离线 Web Audio 多轨声学白噪音引擎（檐下青瓦滴雨 + 壁炉炭火爆裂 + 林间微风） ===== */
   const WhiteNoise = (() => {
     let ctx = null;
     let masterGain = null;
     let playing = false;
     let nodes = {};
-    let rainDropTimer = null;
+    let rainTapBufs = [];
+    let rainDropTimerA = null;
+    let rainDropTimerB = null;
     let crackleTimer = null;
     let suspendTimer = null;
     let vols = { rain: 45, fire: 35, wind: 25 };
     let mutedBySetting = false;
-
-    function createWhiteBuffer(audioCtx) {
-      const len = audioCtx.sampleRate * 4;
-      const buf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
-      const out = buf.getChannelData(0);
-      for (let i = 0; i < len; i++) out[i] = Math.random() * 2 - 1;
-      return buf;
-    }
 
     function createPinkBuffer(audioCtx) {
       const len = audioCtx.sampleRate * 4;
@@ -84,6 +78,40 @@
       return buf;
     }
 
+    function createRainTapBuffers(audioCtx) {
+      const pool = [];
+      const len = Math.max(64, Math.floor(audioCtx.sampleRate * 0.008)); // 严格 8ms 瓦片瞬态脉冲
+      for (let k = 0; k < 6; k++) {
+        const buf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+        const out = buf.getChannelData(0);
+        for (let i = 0; i < len; i++) {
+          const attack = Math.min(1, i / Math.max(4, len * 0.08));
+          const decay = Math.exp(-i / (len * 0.24));
+          out[i] = (Math.random() * 2 - 1) * attack * decay;
+        }
+        pool.push(buf);
+      }
+      return pool;
+    }
+
+    function createRainReverbImpulse(audioCtx) {
+      const dur = 0.55;
+      const len = Math.floor(audioCtx.sampleRate * dur);
+      const buf = audioCtx.createBuffer(2, len, audioCtx.sampleRate);
+      for (let ch = 0; ch < 2; ch++) {
+        const d = buf.getChannelData(ch);
+        let lp = 0;
+        for (let i = 0; i < len; i++) {
+          const t = i / len;
+          const env = Math.pow(1 - t, 2.8) * (0.28 + 0.72 * Math.exp(-t * 5.2));
+          const raw = (Math.random() * 2 - 1) * env;
+          lp = lp * 0.80 + raw * 0.20; // 柔和低通尾音，去金属感与高频毛刺
+          d[i] = lp * 0.55;
+        }
+      }
+      return buf;
+    }
+
     function ensureGraph() {
       if (ctx) return true;
       const AC = global.AudioContext || global.webkitAudioContext;
@@ -93,50 +121,66 @@
       masterGain.gain.setValueAtTime(0.0001, ctx.currentTime);
       masterGain.connect(ctx.destination);
 
-      const whiteBuf = createWhiteBuffer(ctx);
       const pinkBuf = createPinkBuffer(ctx);
       const brownBuf = createBrownBuffer(ctx);
+      rainTapBufs = createRainTapBuffers(ctx);
 
-      /* --- 1. 真实雨声轨：室外雨幕(800-1600Hz粉噪) + 檐下雨丝(3200-5200Hz白噪+慢LFO) --- */
-      const rainMidSrc = ctx.createBufferSource();
-      rainMidSrc.buffer = pinkBuf;
-      rainMidSrc.loop = true;
-      const rainMidBp = ctx.createBiquadFilter();
-      rainMidBp.type = 'bandpass';
-      rainMidBp.frequency.value = 1150;
-      rainMidBp.Q.value = 0.85;
-      const rainMidGain = ctx.createGain();
-      rainMidGain.gain.value = 0;
-      rainMidSrc.connect(rainMidBp);
-      rainMidBp.connect(rainMidGain);
-      rainMidGain.connect(masterGain);
+      /* --- 1. 清透檐下滴雨轨：极柔和远景雨雾底声(450Hz低通粉噪, ~15%超低增益) + 独立青瓦滴雨总线与淡淡庭院混响 --- */
+      const rainMistSrc = ctx.createBufferSource();
+      rainMistSrc.buffer = pinkBuf;
+      rainMistSrc.loop = true;
+      const rainMistLp = ctx.createBiquadFilter();
+      rainMistLp.type = 'lowpass';
+      rainMistLp.frequency.value = 450;
+      rainMistLp.Q.value = 0.65;
+      const rainMistGain = ctx.createGain();
+      rainMistGain.gain.value = 0;
+      rainMistSrc.connect(rainMistLp);
+      rainMistLp.connect(rainMistGain);
+      rainMistGain.connect(masterGain);
+      rainMistSrc.start();
 
-      const rainEaveSrc = ctx.createBufferSource();
-      rainEaveSrc.buffer = whiteBuf;
-      rainEaveSrc.loop = true;
-      const rainEaveBp = ctx.createBiquadFilter();
-      rainEaveBp.type = 'bandpass';
-      rainEaveBp.frequency.value = 4100;
-      rainEaveBp.Q.value = 1.15;
-      const rainEaveLfo = ctx.createOscillator();
-      rainEaveLfo.type = 'sine';
-      rainEaveLfo.frequency.value = 0.14;
-      const rainEaveLfoGain = ctx.createGain();
-      rainEaveLfoGain.gain.value = 0.16;
-      const rainEaveMod = ctx.createGain();
-      rainEaveMod.gain.value = 0.84;
-      rainEaveLfo.connect(rainEaveLfoGain);
-      rainEaveLfoGain.connect(rainEaveMod.gain);
-      const rainEaveGain = ctx.createGain();
-      rainEaveGain.gain.value = 0;
-      rainEaveSrc.connect(rainEaveBp);
-      rainEaveBp.connect(rainEaveMod);
-      rainEaveMod.connect(rainEaveGain);
-      rainEaveGain.connect(masterGain);
+      // 雨滴汇总母线（干声 + 淡淡檐下柔和尾音混响 -> 受 rain 滑块统一平滑控制）
+      const rainDropBus = ctx.createGain();
+      rainDropBus.gain.value = 1;
+      const rainDropMasterGain = ctx.createGain();
+      rainDropMasterGain.gain.value = 0;
+      const rainDryGain = ctx.createGain();
+      rainDryGain.gain.value = 0.92;
+      rainDropBus.connect(rainDryGain);
+      rainDryGain.connect(rainDropMasterGain);
 
-      rainMidSrc.start();
-      rainEaveSrc.start();
-      rainEaveLfo.start();
+      try {
+        const rainConv = ctx.createConvolver();
+        rainConv.buffer = createRainReverbImpulse(ctx);
+        const rainWetLp = ctx.createBiquadFilter();
+        rainWetLp.type = 'lowpass';
+        rainWetLp.frequency.value = 2100;
+        rainWetLp.Q.value = 0.7;
+        const rainWetGain = ctx.createGain();
+        rainWetGain.gain.value = 0.28;
+        rainDropBus.connect(rainConv);
+        rainConv.connect(rainWetLp);
+        rainWetLp.connect(rainWetGain);
+        rainWetGain.connect(rainDropMasterGain);
+      } catch {
+        const rainDelay = ctx.createDelay(0.4);
+        rainDelay.delayTime.value = 0.095;
+        const rainFb = ctx.createGain();
+        rainFb.gain.value = 0.22;
+        const rainWetLp = ctx.createBiquadFilter();
+        rainWetLp.type = 'lowpass';
+        rainWetLp.frequency.value = 1800;
+        const rainWetGain = ctx.createGain();
+        rainWetGain.gain.value = 0.22;
+        rainDropBus.connect(rainDelay);
+        rainDelay.connect(rainWetLp);
+        rainWetLp.connect(rainFb);
+        rainFb.connect(rainDelay);
+        rainWetLp.connect(rainWetGain);
+        rainWetGain.connect(rainDropMasterGain);
+      }
+      rainDropMasterGain.connect(masterGain);
 
       /* --- 2. 真实壁炉炭火轨：温暖低频炉火底噪(85-150Hz低通+柔和起伏) --- */
       const fireSrc = ctx.createBufferSource();
@@ -195,43 +239,122 @@
       lfoFreq.start();
       lfoAmp.start();
 
-      nodes = { rainMidGain, rainEaveGain, fireGain, windGain };
+      nodes = { rainMistGain, rainDropBus, rainDropMasterGain, fireGain, windGain };
       return true;
     }
 
-    function scheduleRainDrops() {
-      clearTimeout(rainDropTimer);
+    function triggerEaveDrop(kind = 'main', offsetSec = 0, panOverride = null) {
+      if (!ctx || !nodes.rainDropBus) return;
+      const t0 = ctx.currentTime + Math.max(0, offsetSec);
+      const isFine = kind === 'fine';
+      const isEcho = kind === 'trail';
+
+      // 左右声道轻微自然分布（StereoPanner，旧内核自动回退直连）
+      let dropOut = nodes.rainDropBus;
+      if (typeof ctx.createStereoPanner === 'function') {
+        const panner = ctx.createStereoPanner();
+        const panVal = panOverride !== null
+          ? clamp(panOverride, -0.75, 0.75)
+          : (Math.random() * 2 - 1) * (isFine ? 0.72 : 0.56);
+        panner.pan.setValueAtTime(panVal, t0);
+        panner.connect(nodes.rainDropBus);
+        dropOut = panner;
+      }
+
+      // 1) 清脆水滴音头：18ms–35ms 正弦/三角波快速音高上滑（模拟水珠嘀嗒/叮咚）
+      const dur = 0.018 + Math.random() * 0.017;
+      const osc = ctx.createOscillator();
+      const useTri = Math.random() < 0.24;
+      osc.type = useTri ? 'triangle' : 'sine';
+
+      const baseFreq = isFine
+        ? (1080 + Math.random() * 340) // 细珠：约 1080-1420Hz 起
+        : isEcho
+          ? (980 + Math.random() * 360)
+          : (760 + Math.random() * 320); // 檐下饱满水珠：约 760-1080Hz 起（含 900Hz 典型频段）
+      const glideRatio = isFine
+        ? (1.72 + Math.random() * 0.26) // 滑向约 1900-2600Hz（含 1200->2200Hz）
+        : (1.72 + Math.random() * 0.25); // 滑向约 1350-2000Hz（含 900->1650Hz）
+      const endFreq = Math.min(3200, baseFreq * glideRatio);
+
+      osc.frequency.setValueAtTime(baseFreq, t0);
+      osc.frequency.exponentialRampToValueAtTime(endFreq, t0 + dur);
+
+      const dropPeak = isFine
+        ? (0.024 + Math.random() * 0.034)
+        : isEcho
+          ? (0.028 + Math.random() * 0.032)
+          : (0.048 + Math.random() * 0.056);
+
+      const oscGain = ctx.createGain();
+      oscGain.gain.setValueAtTime(0.0001, t0);
+      oscGain.gain.linearRampToValueAtTime(dropPeak, t0 + 0.0022);
+      oscGain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur + 0.014);
+
+      if (useTri) {
+        const triLp = ctx.createBiquadFilter();
+        triLp.type = 'lowpass';
+        triLp.frequency.setValueAtTime(3400, t0);
+        osc.connect(triLp);
+        triLp.connect(oscGain);
+      } else {
+        osc.connect(oscGain);
+      }
+      oscGain.connect(dropOut);
+      osc.start(t0);
+      osc.stop(t0 + dur + 0.022);
+
+      // 2) 青瓦轻敲共鸣：8ms 极短带通滤波瞬态脉冲（1400–2400Hz）
+      if (rainTapBufs.length) {
+        const tapSrc = ctx.createBufferSource();
+        tapSrc.buffer = rainTapBufs[Math.floor(Math.random() * rainTapBufs.length)];
+        const tapBp = ctx.createBiquadFilter();
+        tapBp.type = 'bandpass';
+        tapBp.frequency.setValueAtTime(1400 + Math.random() * 1000, t0);
+        tapBp.Q.setValueAtTime(3.2 + Math.random() * 2.2, t0);
+        const tapGain = ctx.createGain();
+        const tapAmp = (isFine ? 0.14 : isEcho ? 0.16 : 0.22) * (0.7 + Math.random() * 0.65);
+        tapGain.gain.setValueAtTime(tapAmp, t0);
+        tapSrc.connect(tapBp);
+        tapBp.connect(tapGain);
+        tapGain.connect(dropOut);
+        tapSrc.start(t0);
+      }
+    }
+
+    function scheduleRainDropsA() {
+      clearTimeout(rainDropTimerA);
       if (!playing || mutedBySetting || !ctx) return;
-      const delay = 60 + Math.random() * 120;
-      rainDropTimer = setTimeout(() => {
-        if (playing && !mutedBySetting && ctx && ctx.state === 'running' && vols.rain > 2) {
+      // 声部 A（主檐青瓦水珠）：150ms–420ms 不规则节拍，偶发顺瓦滑落成串 2 滴水珠
+      const delay = 150 + Math.random() * 270;
+      rainDropTimerA = setTimeout(() => {
+        if (playing && !mutedBySetting && ctx && ctx.state === 'running' && vols.rain > 1) {
           try {
-            const count = Math.random() < 0.35 ? 2 : 1;
-            for (let k = 0; k < count; k++) {
-              const dur = 0.005 + Math.random() * 0.009;
-              const len = Math.max(24, Math.floor(ctx.sampleRate * dur));
-              const b = ctx.createBuffer(1, len, ctx.sampleRate);
-              const d = b.getChannelData(0);
-              for (let i = 0; i < len; i++) {
-                const env = Math.exp(-i / (len * 0.22));
-                d[i] = (Math.random() * 2 - 1) * env;
-              }
-              const src = ctx.createBufferSource();
-              src.buffer = b;
-              const bp = ctx.createBiquadFilter();
-              bp.type = 'bandpass';
-              bp.frequency.value = 2200 + Math.random() * 4300;
-              bp.Q.value = 4.2 + Math.random() * 3.0;
-              const g = ctx.createGain();
-              g.gain.value = (vols.rain / 100) * (0.045 + Math.random() * 0.075);
-              src.connect(bp);
-              bp.connect(g);
-              g.connect(masterGain);
-              src.start(ctx.currentTime + k * (0.018 + Math.random() * 0.025));
+            const basePan = (Math.random() * 2 - 1) * 0.58;
+            triggerEaveDrop('main', 0, basePan);
+            if (Math.random() < 0.30) {
+              triggerEaveDrop('trail', 0.065 + Math.random() * 0.06, basePan + (Math.random() - 0.5) * 0.16);
             }
           } catch {}
         }
-        scheduleRainDrops();
+        scheduleRainDropsA();
+      }, delay);
+    }
+
+    function scheduleRainDropsB() {
+      clearTimeout(rainDropTimerB);
+      if (!playing || mutedBySetting || !ctx) return;
+      // 声部 B（侧檐细碎雨珠）：90ms–380ms 交错触发，带自然疏密留白
+      const delay = 90 + Math.random() * 290;
+      rainDropTimerB = setTimeout(() => {
+        if (playing && !mutedBySetting && ctx && ctx.state === 'running' && vols.rain > 1) {
+          try {
+            if (Math.random() > 0.24) {
+              triggerEaveDrop('fine', 0);
+            }
+          } catch {}
+        }
+        scheduleRainDropsB();
       }, delay);
     }
 
@@ -293,21 +416,23 @@
     }
 
     function syncChannelGains() {
-      if (!ctx || !nodes.rainMidGain) return;
+      if (!ctx || !nodes.rainMistGain) return;
       const active = playing && !mutedBySetting;
       const t = ctx.currentTime;
       const r = active ? vols.rain / 100 : 0;
       const f = active ? vols.fire / 100 : 0;
       const w = active ? vols.wind / 100 : 0;
-      nodes.rainMidGain.gain.setTargetAtTime(r * 0.62, t, 0.08);
-      nodes.rainEaveGain.gain.setTargetAtTime(r * 0.048, t, 0.08);
+      // 远景雨雾底声压低至原 0.62 的 ~15%（0.092），彻底告别沙沙底噪；檐下青瓦雨滴作主角
+      nodes.rainMistGain.gain.setTargetAtTime(r * 0.092, t, 0.08);
+      nodes.rainDropMasterGain.gain.setTargetAtTime(r * 0.90, t, 0.08);
       nodes.fireGain.gain.setTargetAtTime(f * 0.68, t, 0.08);
       nodes.windGain.gain.setTargetAtTime(w * 0.44, t, 0.10);
     }
 
     function smoothStop() {
       playing = false;
-      clearTimeout(rainDropTimer);
+      clearTimeout(rainDropTimerA);
+      clearTimeout(rainDropTimerB);
       clearTimeout(crackleTimer);
       clearTimeout(suspendTimer);
       if (!ctx || !masterGain) return;
@@ -356,7 +481,8 @@
         masterGain.gain.cancelScheduledValues(t);
         masterGain.gain.setTargetAtTime(0.84, t, 0.16);
         syncChannelGains();
-        scheduleRainDrops();
+        scheduleRainDropsA();
+        scheduleRainDropsB();
         scheduleCrackle();
         return true;
       },

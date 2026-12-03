@@ -16,29 +16,29 @@
     {
       minLv: 1, tier: 1, id: 'lv-01', stage: 1,
       title: '初入青冥',
-      weaponName: '百乐 S20 红木笔 · 素雅学院服',
-      outfitNote: '素雅青墨学院常服，右手执百乐 S20 红木笔，左手腕佩绿檀南红手串，轻装启程。',
+      weaponName: '百乐 S20 红木笔 · 学院立领短外套',
+      outfitNote: '墨绿香槟金滚边学院风立领短外套配修身炭黑长裤，右手执百乐 S20 红木笔，左手腕佩绿檀南红手串，轻装启程。',
       desc: '青冥初启，落笔有声，一切笃定皆从第一页草稿开始。'
     },
     {
       minLv: 5, tier: 2, id: 'lv-05', stage: 1,
       title: '执笔问道',
       weaponName: '墨绿短斗篷 · 笔尖初辉',
-      outfitNote: '解锁墨绿镶金短斗篷，红木笔尖凝起清浅金芒，行止渐具锋芒。',
+      outfitNote: '解锁墨绿镶金利落短斗篷，红木笔尖凝起清浅金芒，行止渐具锋芒。',
       desc: '把散落的光阴收拢笔端，于寂静处问出自己的节奏。'
     },
     {
       minLv: 10, tier: 3, id: 'lv-10', stage: 1,
       title: '明心见微',
       weaponName: '鎏金领徽 · 木火手串微光',
-      outfitNote: '领口缀香槟鎏金徽饰，左手绿檀南红手串浮现温润木火微光环。',
+      outfitNote: '领口缀香槟鎏金领徽，左手绿檀南红手串浮现温润木火微光环。',
       desc: '心神澄明，洞见细微，有借必有贷，心境亦如账目清朗。'
     },
     {
       minLv: 16, tier: 4, id: 'lv-16', stage: 2,
       title: '破妄行者',
       weaponName: '鎏金肩章风衣 · 银翠笔弧',
-      outfitNote: '换装剪裁利落的祖母绿鎏金肩章修身风衣，笔锋挥洒银翠破妄光弧。',
+      outfitNote: '换装剪裁利落的墨绿鎏金肩章修身长风衣，笔锋挥洒银翠破妄光弧。',
       desc: '斩断多余焦虑与杂念，笔锋所至之处，迷雾自散。'
     },
     {
@@ -51,8 +51,8 @@
     {
       minLv: 31, tier: 6, id: 'lv-31', stage: 2,
       title: '衡理执掌',
-      weaponName: '祖母绿礼服 · 鎏金衡理徽',
-      outfitNote: '进阶祖母绿金线高定礼服，胸前与侧畔浮现衡理菱金徽记。',
+      weaponName: '墨绿高定风衣 · 鎏金衡理徽',
+      outfitNote: '进阶祖母绿金线滚边高定修身风衣与金扣短靴，胸前与衣摆浮现衡理菱金徽记。',
       desc: '会计、财管与法理三环相扣，胸中自有衡平万物的尺规。'
     },
     {
@@ -66,21 +66,21 @@
       minLv: 51, tier: 8, id: 'lv-51', stage: 3,
       title: '玄枢镇岳',
       weaponName: '古金符文光轮 · 玄玉肩饰',
-      outfitNote: '背后初成缓缓旋转的古金符文光轮，肩饰玄玉金纹，稳如泰山。',
+      outfitNote: '背后初成缓缓旋转的古金符文光轮，肩饰玄玉金纹，翠瞳泛起微金星芒。',
       desc: '以定力镇守核心壁垒，理论与实务双核交融，波澜不惊。'
     },
     {
       minLv: 63, tier: 9, id: 'lv-63', stage: 3,
       title: '青云破壁',
-      weaponName: '鎏金发冠 · 翠金星河拖尾',
-      outfitNote: '发间加冕精致鎏金月桂发冠，身后流转翠金星河光带拖尾。',
+      weaponName: '鎏金月桂冠 · 翠金星河拖尾',
+      outfitNote: '短发间加冕精致鎏金月桂轻冠，身后流转翠金星河光带拖尾。',
       desc: '目光越过录取金线，每一笔长久积累都在此刻汇成青云。'
     },
     {
       minLv: 75, tier: 10, id: 'lv-75', stage: 3,
       title: '玉京大司命',
-      weaponName: '光羽星辰 · 玉京礼冕长袍',
-      outfitNote: '舒展半透明洁白鎏金双翼光羽，星辰点缀长袍衣袂，仪态清贵。',
+      weaponName: '光羽星辰 · 玉京星冕长风衣',
+      outfitNote: '舒展半透明洁白鎏金双翼光羽，星辰点缀修身风衣衣袂，眼底浮现鎏金星芒。',
       desc: '自持节律、掌管此间秩序，秦淮灯火与远山正为你而亮。'
     },
     {
@@ -94,7 +94,7 @@
       minLv: 96, tier: 12, id: 'lv-96', stage: 3,
       title: '此间主宰 · 万星朝宗',
       weaponName: '鎏金王冠 · 悬空赤金圣笔 · 日冕星环',
-      outfitNote: '终极神阶形态：鎏金王冠、神性金瞳高光、拖地星穹流光大氅、悬空绽放赤金光芒的圣化百乐 S20 红木笔、宏大旋转日冕星环与漂浮翡翠晶体光晕。',
+      outfitNote: '终极神阶形态：鎏金王冠、翠瞳眼底鎏金星芒、拖地星穹流光大氅、悬空绽放赤金光芒的圣化百乐 S20 红木笔、宏大旋转日冕星环与漂浮翡翠晶体光晕。',
       desc: '生命如暗室，不妨我明写春诗。万星朝宗，此间由你主宰。'
     }
   ];
@@ -118,6 +118,7 @@
   function renderHeroSvg(tierOrStage = 1, opts = {}) {
     const tier = resolveHeroTier(tierOrStage);
     const isDivine = tier >= 12;
+    const isHighStar = tier >= 8;
     const isAvatar = !!opts.avatarOnly;
     const isFighting = !!opts.isFighting;
     const p = `ch${++heroSvgUid}_`;
@@ -125,14 +126,14 @@
 
     // 1. 地面光影与高阶脚下星阵
     const groundLayer = `
-      <ellipse cx="110" cy="218" rx="${tier >= 12 ? 62 : tier >= 7 ? 48 : 38}" ry="${tier >= 12 ? 10 : 7}" fill="url(#${p}shadow)"/>
+      <ellipse cx="110" cy="219" rx="${tier >= 12 ? 62 : tier >= 7 ? 48 : 38}" ry="${tier >= 12 ? 10 : 7}" fill="url(#${p}shadow)"/>
       ${tier >= 8 ? `
-        <g class="rpg-chibi-aura-pulse" opacity="${isDivine ? 0.9 : 0.52}">
-          <ellipse cx="110" cy="217" rx="${isDivine ? 68 : 48}" ry="${isDivine ? 13 : 9}" fill="none" stroke="url(#${p}gold)" stroke-width="${isDivine ? 1.8 : 1.3}" stroke-dasharray="${isDivine ? '8 4 2 4' : '6 5'}"/>
-          ${tier >= 11 ? `<ellipse cx="110" cy="217" rx="${isDivine ? 54 : 37}" ry="${isDivine ? 9 : 6.5}" fill="none" stroke="#8CE0B8" stroke-width="1.1" stroke-opacity="0.75"/>` : ''}
+        <g class="rpg-chibi-aura-pulse" opacity="${isDivine ? 0.92 : 0.56}">
+          <ellipse cx="110" cy="218" rx="${isDivine ? 68 : 48}" ry="${isDivine ? 13 : 9}" fill="none" stroke="url(#${p}gold)" stroke-width="${isDivine ? 1.8 : 1.3}" stroke-dasharray="${isDivine ? '8 4 2 4' : '6 5'}"/>
+          ${tier >= 11 ? `<ellipse cx="110" cy="218" rx="${isDivine ? 54 : 37}" ry="${isDivine ? 9 : 6.5}" fill="none" stroke="#8CE0B8" stroke-width="1.1" stroke-opacity="0.78"/>` : ''}
         </g>` : ''}`;
 
-    // 2. 背后星环 / 日冕 / 古金符文轮 / 光羽 / 星河拖尾
+    // 2. 背后日冕 / 古金符文光轮 / 光羽双翼 / 星河拖尾 / 倾斜星轨后段
     const divineBackdrop = isDivine ? `
       <circle cx="110" cy="116" r="94" fill="url(#${p}divineGlow)" class="rpg-chibi-aura-pulse"/>
       <g class="rpg-chibi-corona-spin">
@@ -171,233 +172,294 @@
       </g>` : '';
 
     const lightWings = tier >= 10 ? `
-      <g class="rpg-chibi-wing-float" opacity="${isDivine ? 0.95 : 0.84}">
-        <path d="M90 132 C62 110 34 108 24 128 C38 134 52 134 62 138 C42 142 30 152 34 162 C52 162 72 152 88 144 Z" fill="url(#${p}wing)" stroke="#DFC078" stroke-width="1.25" stroke-linejoin="round"/>
-        <path d="M84 140 C58 128 40 132 34 143" stroke="#FFF9E6" stroke-width="1.1" stroke-linecap="round" opacity="0.85"/>
-        <path d="M130 132 C158 110 186 108 196 128 C182 134 168 134 158 138 C178 142 190 152 186 162 C168 162 148 152 132 144 Z" fill="url(#${p}wing)" stroke="#DFC078" stroke-width="1.25" stroke-linejoin="round"/>
-        <path d="M136 140 C162 128 180 132 186 143" stroke="#FFF9E6" stroke-width="1.1" stroke-linecap="round" opacity="0.85"/>
+      <g class="rpg-chibi-wing-float" opacity="${isDivine ? 0.94 : 0.84}">
+        <path d="M90 132 L62 111 L25 117 L48 131 L30 144 L56 146 L42 159 L86 145 Z" fill="url(#${p}wing)" stroke="#DFC078" stroke-width="1.25" stroke-linejoin="round"/>
+        <path d="M84 139 L40 124 M80 143 L44 143" stroke="#FFF9E6" stroke-width="1.05" stroke-linecap="round" opacity="0.85"/>
+        <path d="M130 132 L158 111 L195 117 L172 131 L190 144 L164 146 L178 159 L134 145 Z" fill="url(#${p}wing)" stroke="#DFC078" stroke-width="1.25" stroke-linejoin="round"/>
+        <path d="M136 139 L180 124 M140 143 L176 143" stroke="#FFF9E6" stroke-width="1.05" stroke-linecap="round" opacity="0.85"/>
       </g>` : '';
 
     const starRibbonBack = tier >= 9 ? `
       <g class="rpg-chibi-ribbon-float">
-        <path d="M48 188 C28 162 36 130 68 138 C98 146 134 126 162 144 C188 160 192 186 174 202" fill="none" stroke="url(#${p}starRibbon)" stroke-width="${isDivine ? 8 : 6}" stroke-linecap="round" opacity="${isDivine ? 0.85 : 0.65}"/>
-        <path d="M48 188 C28 162 36 130 68 138 C98 146 134 126 162 144 C188 160 192 186 174 202" fill="none" stroke="#FFF7D4" stroke-width="1.3" stroke-dasharray="3 8" stroke-linecap="round"/>
+        <path d="M46 188 C28 162 36 130 68 138 C98 146 134 126 162 144 C188 160 192 186 174 202" fill="none" stroke="url(#${p}starRibbon)" stroke-width="${isDivine ? 7.5 : 5.5}" stroke-linecap="round" opacity="${isDivine ? 0.84 : 0.64}"/>
+        <path d="M46 188 C28 162 36 130 68 138 C98 146 134 126 162 144 C188 160 192 186 174 202" fill="none" stroke="#FFF7D4" stroke-width="1.25" stroke-dasharray="3 8" stroke-linecap="round"/>
       </g>` : '';
 
     const orbitBack = tier >= 5 ? `
       <path d="M38 148 A78 26 -16 0 1 182 118" fill="none" stroke="url(#${p}gold)" stroke-width="${isDivine ? 2 : 1.5}" stroke-opacity="0.72" stroke-dasharray="${tier >= 7 ? 'none' : '6 4'}"/>` : '';
 
-    // 3. 背后披风 / 大氅（阶数逐级拉长华丽化）
+    // 3. 背后披风 / 长风衣后摆 / 星穹大氅（英挺利落剪裁，随 12 阶进化）
     let backCloak = '';
     if (isDivine) {
       backCloak = `
         <g class="rpg-chibi-cloak">
-          <path d="M74 134 C54 148 40 184 36 216 C64 224 156 224 184 216 C180 184 166 148 146 134 Z" fill="url(#${p}starCloak)" stroke="#1B2823" stroke-width="2" stroke-linejoin="round"/>
-          <path d="M44 212 C74 219 146 219 176 212" fill="none" stroke="url(#${p}goldBright)" stroke-width="3.2" stroke-linecap="round"/>
+          <path d="M78 134 L54 156 L36 214 L74 218 L110 212 L146 218 L184 214 L166 156 L142 134 Z" fill="url(#${p}starCloak)" stroke="#17221E" stroke-width="2" stroke-linejoin="round"/>
+          <path d="M42 210 L75 214 L110 208 L145 214 L178 210" fill="none" stroke="url(#${p}goldBright)" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
           <g fill="#FFF5C8" opacity="0.88">
-            <circle cx="62" cy="186" r="1.6"/><circle cx="76" cy="202" r="1.2"/><circle cx="152" cy="182" r="1.7"/>
-            <circle cx="164" cy="198" r="1.3"/><circle cx="52" cy="198" r="1.1"/><circle cx="142" cy="204" r="1.2"/>
-            <path d="M68 176 L70 180 L74 182 L70 184 L68 188 L66 184 L62 182 L66 180 Z" fill="#F9DF8B" opacity="0.85"/>
-            <path d="M156 190 L157.5 193 L160.5 194.5 L157.5 196 L156 199 L154.5 196 L151.5 194.5 L154.5 193 Z" fill="#9EE6C3" opacity="0.9"/>
+            <circle cx="62" cy="186" r="1.5"/><circle cx="74" cy="202" r="1.2"/><circle cx="152" cy="182" r="1.6"/>
+            <circle cx="164" cy="198" r="1.2"/><circle cx="52" cy="198" r="1.1"/><circle cx="144" cy="204" r="1.2"/>
+            <path d="M68 175 L70 179 L74 181 L70 183 L68 187 L66 183 L62 181 L66 179 Z" fill="#F9DF8B" opacity="0.88"/>
+            <path d="M156 189 L157.5 192 L160.5 193.5 L157.5 195 L156 198 L154.5 195 L151.5 193.5 L154.5 192 Z" fill="#9EE6C3" opacity="0.9"/>
           </g>
         </g>`;
     } else if (tier >= 7) {
       backCloak = `
         <g class="rpg-chibi-cloak">
-          <path d="M76 136 C60 150 50 182 48 208 C72 214 148 214 172 208 C170 182 160 150 144 136 Z" fill="url(#${p}cloak)" stroke="#1B2823" stroke-width="1.9" stroke-linejoin="round"/>
-          <path d="M54 203 C78 209 142 209 166 203" fill="none" stroke="url(#${p}gold)" stroke-width="2.4" stroke-linecap="round"/>
+          <path d="M80 135 L60 156 L48 206 L78 202 L110 208 L142 202 L172 206 L160 156 L140 135 Z" fill="url(#${p}cloak)" stroke="#17221E" stroke-width="1.9" stroke-linejoin="round"/>
+          <path d="M53 201 L79 198 L110 203 L141 198 L167 201" fill="none" stroke="url(#${p}gold)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
         </g>`;
     } else if (tier >= 4) {
       backCloak = `
-        <path d="M80 138 C68 154 62 178 62 196 C80 200 140 200 158 196 C158 178 152 154 140 138 Z" fill="url(#${p}emeraldDeep)" stroke="#1B2823" stroke-width="1.8" stroke-linejoin="round"/>`;
+        <path d="M84 148 L74 196 L94 193 L110 197 L126 193 L146 196 L136 148 Z" fill="url(#${p}emeraldDeep)" stroke="#17221E" stroke-width="1.7" stroke-linejoin="round"/>
+        <line x1="110" y1="176" x2="110" y2="196" stroke="#11271E" stroke-width="1.3"/>`;
     } else if (tier >= 2) {
       backCloak = `
-        <path d="M78 134 C66 144 62 162 66 172 C82 176 138 176 154 172 C158 162 154 144 142 134 Z" fill="url(#${p}emeraldDeep)" stroke="#1B2823" stroke-width="1.8" stroke-linejoin="round"/>
-        <path d="M68 168 C84 172 136 172 152 168" fill="none" stroke="url(#${p}gold)" stroke-width="1.6" stroke-linecap="round"/>`;
+        <path d="M82 134 L66 150 L62 167 L84 163 L110 168 L136 163 L158 167 L154 150 L138 134 Z" fill="url(#${p}emeraldDeep)" stroke="#17221E" stroke-width="1.7" stroke-linejoin="round"/>
+        <path d="M66 163 L85 159.5 L110 164 L135 159.5 L154 163" fill="none" stroke="url(#${p}gold)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>`;
     }
 
-    // 4. 飘逸层次黑发（后发层）
+    // 4. 少年清爽短黑发（后发层：严禁长发，耳后与后颈利落收短在肩颈以上）
     const backHair = `
-      <path d="M68 88 C60 108 60 132 68 148 C72 142 75 136 78 132 L142 132 C145 136 148 142 152 148 C160 132 160 108 152 88 C146 60 130 48 110 48 C90 48 74 60 68 88 Z" fill="url(#${p}hair)" stroke="#181C21" stroke-width="2" stroke-linejoin="round"/>
-      ${tier >= 7 ? `
-        <path d="M66 122 C54 134 52 146 58 156 C66 150 70 142 74 134" fill="url(#${p}hair)" stroke="#181C21" stroke-width="1.7" stroke-linejoin="round"/>
-        <path d="M154 122 C166 134 168 146 162 156 C154 150 150 142 146 134" fill="url(#${p}hair)" stroke="#181C21" stroke-width="1.7" stroke-linejoin="round"/>` : ''}`;
+      <path d="M73 94 C70 68 84 46 110 46 C136 46 150 68 147 94 C147 103 145 110 140 116 L136 121 L128 118 H92 L84 121 L80 116 C75 110 73 103 73 94 Z" fill="url(#${p}hair)" stroke="#161A20" stroke-width="1.9" stroke-linejoin="round"/>
+      <!-- 后颈极短少年碎发尖（绝不过颈） -->
+      <path d="M77 109 L73 115 L81 116 Z M143 109 L147 115 L139 116 Z" fill="url(#${p}hair)" stroke="#161A20" stroke-width="1.3" stroke-linejoin="round"/>`;
 
-    // 5. 腿部、靴履与 12 阶渐变高定立体服饰
-    const shoesColor = tier >= 6 ? '#1A3E2F' : '#28332D';
+    // 5. 修身深墨绿/炭黑长裤 + 短靴 + 墨绿鎏金学院立领短外套 / 敞开式修身长风衣（绝无百褶裙）
+    const bootFill = tier >= 6 ? '#172E26' : '#1E2524';
+    const isLongCoat = tier >= 4;
     const outfitLayer = `
-      <!-- 双腿与鞋靴 -->
-      <path d="M97 188 V204 M123 188 V204" stroke="#F8DEC9" stroke-width="9" stroke-linecap="round"/>
-      <path d="M93 188 V202 M101 188 V202 M119 188 V202 M127 188 V202" stroke="#1E2522" stroke-width="1.5"/>
-      <path d="M89 202 C89 198 103 198 104 204 V212 C104 214 88 214 88 210 Z" fill="${shoesColor}" stroke="#1B2420" stroke-width="1.8" stroke-linejoin="round"/>
-      <path d="M116 204 C117 198 131 198 131 202 L132 210 C132 214 116 214 116 212 Z" fill="${shoesColor}" stroke="#1B2420" stroke-width="1.8" stroke-linejoin="round"/>
-      ${tier >= 6 ? `<path d="M91 204 H102 M118 204 H129" stroke="#E5C068" stroke-width="1.6" stroke-linecap="round"/>` : ''}
+      <!-- 修身深墨绿/炭黑长裤（左右裤管分明，挺拔少年比例） -->
+      <path d="M90 169 H130 L127.5 202 H114 L111 180 H109 L106 202 H92.5 Z" fill="url(#${p}trousers)" stroke="#151B19" stroke-width="1.85" stroke-linejoin="round"/>
+      <!-- 裤缝立体折线与微光 -->
+      <path d="M99 178 V199 M121 178 V199" stroke="#364C45" stroke-width="1.15" stroke-linecap="round" opacity="0.62"/>
+      <path d="M94.5 191 H103.5 M116.5 191 H125.5" stroke="#101514" stroke-width="1.05" stroke-linecap="round" opacity="0.5"/>
+      ${tier >= 6 ? `<path d="M92.5 177 L93.5 198 M127.5 177 L126.5 198" stroke="url(#${p}gold)" stroke-width="1.1" opacity="0.72"/>` : ''}
 
-      <!-- 内搭象牙白百褶裙/礼袍下摆 -->
-      <path d="M84 168 L78 194 C94 199 126 199 142 194 L136 168 Z" fill="url(#${p}cream)" stroke="#1B2420" stroke-width="1.8" stroke-linejoin="round"/>
-      <path d="M94 174 L91 195 M110 174 V196 M126 174 L129 195" stroke="#D5C8AC" stroke-width="1.3"/>
-      ${tier >= 6 ? `<path d="M80 190 C96 194 124 194 140 190" fill="none" stroke="url(#${p}gold)" stroke-width="1.8"/>` : ''}
+      <!-- 利落短靴（炭黑/墨绿短靴 + 鞋底层次 + 金扣点缀） -->
+      <path d="M91.5 199 H107 V212.5 C107 215.8 103.5 216.8 96.5 216.8 C90 216.8 87 215.2 87 212.5 C87 209.2 89.5 207.2 91.5 205 Z" fill="${bootFill}" stroke="#151B19" stroke-width="1.8" stroke-linejoin="round"/>
+      <path d="M113 199 H128.5 V205 C130.5 207.2 133 209.2 133 212.5 C133 215.2 130 216.8 123.5 216.8 C116.5 216.8 113 215.8 113 212.5 Z" fill="${bootFill}" stroke="#151B19" stroke-width="1.8" stroke-linejoin="round"/>
+      <!-- 短靴靴口、鞋带与鞋底线 -->
+      <path d="M91.5 201.5 H106.8 M113.2 201.5 H128.5" stroke="${tier >= 6 ? '#E6C26B' : '#40544C'}" stroke-width="1.4" stroke-linecap="round"/>
+      <path d="M95 206 H103 M95 209 H102 M117 206 H125 M118 209 H125" stroke="${tier >= 4 ? '#E8C56E' : '#859690'}" stroke-width="1.15" stroke-linecap="round"/>
+      <path d="M88 213.5 C92 215.4 103 215.4 106.5 213.6 M113.5 213.6 C117 215.4 128 215.4 132 213.5" stroke="#0E1211" stroke-width="1.4" stroke-linecap="round"/>
 
-      <!-- 主体祖母绿香槟金立体上装 -->
-      <path d="M86 134 C86 130 134 130 134 134 L142 178 C128 184 92 184 78 178 Z" fill="url(#${p}emeraldCoat)" stroke="#1B2420" stroke-width="1.9" stroke-linejoin="round"/>
-      <!-- 内衬象牙白立领与胸前衣襟 -->
-      <polygon points="101,132 119,132 114,162 106,162" fill="#FCF8EE" stroke="#1B2420" stroke-width="1.4" stroke-linejoin="round"/>
-      <path d="M101 132 L92 146 L104 152 M119 132 L128 146 L116 152" fill="${tier >= 6 ? '#174232' : '#245843'}" stroke="#1B2420" stroke-width="1.5" stroke-linejoin="round"/>
-      ${tier >= 6 ? `<path d="M95 144 L104 150 M125 144 L116 150 M84 174 C98 179 122 179 136 174" fill="none" stroke="url(#${p}goldBright)" stroke-width="1.7" stroke-linecap="round"/>` : ''}
+      <!-- 内搭象牙白挺括衬衫 + 墨绿金纹学院领带 -->
+      <polygon points="101,133 119,133 116.5,170 103.5,170" fill="url(#${p}cream)" stroke="#17221E" stroke-width="1.35" stroke-linejoin="round"/>
+      <path d="M107.6 139.5 L110 142.8 L112.4 139.5 L113.2 159.5 L110 164.5 L106.8 159.5 Z" fill="#174534" stroke="#17221E" stroke-width="1.15" stroke-linejoin="round"/>
+      <path d="M108 147.5 L112.3 145.5 M107.6 153.5 L112.6 151.5" stroke="#E8C46A" stroke-width="1.1" stroke-linecap="round"/>
 
-      <!-- 鎏金肩章（Lv.16+ 破妄行者起） -->
-      ${tier >= 4 ? `
-        <path d="M80 136 C82 131 94 130 98 134 L94 141 C88 140 82 140 80 136 Z" fill="url(#${p}goldBright)" stroke="#1B2420" stroke-width="1.3"/>
-        <path d="M140 136 C138 131 126 130 122 134 L126 141 C132 140 138 140 140 136 Z" fill="url(#${p}goldBright)" stroke="#1B2420" stroke-width="1.3"/>` : ''}
+      <!-- 少年束腰皮带与香槟金扣 -->
+      <path d="M90 169.5 H130" stroke="#14231D" stroke-width="4.6" stroke-linecap="round"/>
+      <path d="M91 169.5 H129" stroke="url(#${p}gold)" stroke-width="1.15" stroke-linecap="round" opacity="0.72"/>
+      <rect x="106.2" y="166.6" width="7.6" height="5.8" rx="1.3" fill="url(#${p}goldBright)" stroke="#17221E" stroke-width="1.1"/>
 
-      <!-- 领结 / 鎏金胸针 / 终极星盘圣徽 -->
-      ${isDivine ? `
-        <polygon points="110,136 116,144 110,152 104,144" fill="#63D49E" stroke="#F8DE84" stroke-width="1.6"/>
-        <circle cx="110" cy="144" r="2.2" fill="#FFFDF0"/>
-      ` : tier >= 3 ? `
-        <path d="M102 141 L110 145 L118 141 L114 149 L110 146 L106 149 Z" fill="url(#${p}goldBright)" stroke="#1B2420" stroke-width="1.2" stroke-linejoin="round"/>
-        <circle cx="110" cy="144" r="2.6" fill="#46A879" stroke="#1B2420" stroke-width="1"/>
+      <!-- 学院风短款立领外套（1-3阶） / 敞开式修身长风衣（4-12阶，前襟左右帅气分开露出长裤） -->
+      ${isLongCoat ? `
+        <!-- 左长风衣前襟与敞开下摆 -->
+        <path d="M87 135 C92 133 99 133 103.5 135 L105 170 L97 171 L90 197 L75 193 C79 180 83 168 85 154 C85.5 146 86 140 87 135 Z" fill="url(#${p}emeraldCoat)" stroke="#17221E" stroke-width="1.85" stroke-linejoin="round"/>
+        <!-- 右长风衣前襟与敞开下摆 -->
+        <path d="M133 135 C128 133 121 133 116.5 135 L115 170 L123 171 L130 197 L145 193 C141 180 137 168 135 154 C134.5 146 134 140 133 135 Z" fill="url(#${p}emeraldCoat)" stroke="#17221E" stroke-width="1.85" stroke-linejoin="round"/>
+        <!-- 香槟鎏金滚边与翻领折线 -->
+        <path d="M103 137 L104.2 169.5 L96.8 171 L89.5 195.2 L77 191.8 M117 137 L115.8 169.5 L123.2 171 L130.5 195.2 L143 191.8" fill="none" stroke="url(#${p}goldBright)" stroke-width="${tier >= 6 ? 1.75 : 1.35}" stroke-linecap="round" stroke-linejoin="round"/>
+        <!-- 帅气双排扣与胸前翻领 -->
+        <path d="M101 135 L92 146 L103 151 M119 135 L128 146 L117 151" fill="${tier >= 6 ? '#143C2E' : '#1E4E3B'}" stroke="#17221E" stroke-width="1.4" stroke-linejoin="round"/>
+        <circle cx="99.5" cy="155" r="1.45" fill="#F2D17B"/><circle cx="99.5" cy="162.5" r="1.45" fill="#F2D17B"/>
+        <circle cx="120.5" cy="155" r="1.45" fill="#F2D17B"/><circle cx="120.5" cy="162.5" r="1.45" fill="#F2D17B"/>
+        ${tier >= 6 ? `
+          <!-- 衡理菱金风衣摆纹 -->
+          <polygon points="84,185 87.5,188.5 84,192 80.5,188.5" fill="#F4D37B" opacity="0.9"/>
+          <polygon points="136,185 139.5,188.5 136,192 132.5,188.5" fill="#F4D37B" opacity="0.9"/>` : ''}
+        ${tier >= 10 ? `
+          <!-- 玉京星辰点缀风衣衣袂 -->
+          <circle cx="84" cy="176" r="1.15" fill="#FFF4BF"/><circle cx="136" cy="176" r="1.15" fill="#FFF4BF"/>
+          <circle cx="88" cy="182" r="0.95" fill="#9EE6C3"/><circle cx="132" cy="182" r="0.95" fill="#9EE6C3"/>` : ''}
       ` : `
-        <path d="M103 140 L110 144 L117 140 L115 147 L110 145 L105 147 Z" fill="#D9B464" stroke="#1B2420" stroke-width="1.2" stroke-linejoin="round"/>
+        <!-- 1-3阶：墨绿香槟金滚边学院风短款立领外套 -->
+        <path d="M87 135 C92 133 99 133 103.5 135 L105 172 L86.5 171 C85.5 160 85.8 146 87 135 Z" fill="url(#${p}emeraldCoat)" stroke="#17221E" stroke-width="1.85" stroke-linejoin="round"/>
+        <path d="M133 135 C128 133 121 133 116.5 135 L115 172 L133.5 171 C134.5 160 134.2 146 133 135 Z" fill="url(#${p}emeraldCoat)" stroke="#17221E" stroke-width="1.85" stroke-linejoin="round"/>
+        <!-- 香槟金滚边 -->
+        <path d="M103 137 L104.2 170.5 L88 169.8 M117 137 L115.8 170.5 L132 169.8" fill="none" stroke="url(#${p}gold)" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M101 135 L93 145 L103 149.5 M119 135 L127 145 L117 149.5" fill="#1D4B39" stroke="#17221E" stroke-width="1.35" stroke-linejoin="round"/>
+        <circle cx="99.5" cy="155" r="1.35" fill="#EFC96E"/><circle cx="99.5" cy="162.5" r="1.35" fill="#EFC96E"/>
+        <circle cx="120.5" cy="155" r="1.35" fill="#EFC96E"/><circle cx="120.5" cy="162.5" r="1.35" fill="#EFC96E"/>
       `}
 
-      <!-- 腰带与金扣 -->
-      <path d="M82 167 Q110 173 138 167" fill="none" stroke="#17382B" stroke-width="5.2" stroke-linecap="round"/>
-      <path d="M82 167 Q110 173 138 167" fill="none" stroke="url(#${p}gold)" stroke-width="1.6" stroke-linecap="round"/>
-      <rect x="106" y="164" width="8" height="7" rx="1.8" fill="url(#${p}goldBright)" stroke="#1B2420" stroke-width="1.2"/>`;
+      <!-- 挺拔学院立领（香槟鎏金滚边） -->
+      <path d="M98.5 128 L104.5 139 L94 137 L96 128 Z" fill="url(#${p}emeraldDeep)" stroke="#17221E" stroke-width="1.45" stroke-linejoin="round"/>
+      <path d="M121.5 128 L115.5 139 L126 137 L124 128 Z" fill="url(#${p}emeraldDeep)" stroke="#17221E" stroke-width="1.45" stroke-linejoin="round"/>
+      <path d="M97 129.5 L103.5 137.8 M123 129.5 L116.5 137.8" stroke="url(#${p}goldBright)" stroke-width="1.2" stroke-linecap="round"/>
 
-    // 6. 左手与「绿檀南红手串」细节
+      <!-- 鎏金肩章（Lv.16+ 破妄行者起）与玄玉肩饰（Lv.51+） -->
+      ${tier >= 4 ? `
+        <path d="M80.5 136 C82.5 131.5 93 130.8 97.5 134 L94.5 140.2 C88.5 139.8 82.5 139.5 80.5 136 Z" fill="url(#${p}goldBright)" stroke="#17221E" stroke-width="1.25"/>
+        <path d="M139.5 136 C137.5 131.5 127 130.8 122.5 134 L125.5 140.2 C131.5 139.8 137.5 139.5 139.5 136 Z" fill="url(#${p}goldBright)" stroke="#17221E" stroke-width="1.25"/>
+        ${tier >= 8 ? `
+          <polygon points="88,133.5 92.5,136.2 88,139 83.5,136.2" fill="#32996E" stroke="#FFF4C2" stroke-width="0.8"/>
+          <polygon points="132,133.5 136.5,136.2 132,139 127.5,136.2" fill="#32996E" stroke="#FFF4C2" stroke-width="0.8"/>` : ''}` : ''}
+
+      <!-- 领徽 / 领针 / 终极星盘圣徽 -->
+      ${isDivine ? `
+        <polygon points="110,136.5 115.5,143.5 110,150.5 104.5,143.5" fill="#52D196" stroke="#F8DE84" stroke-width="1.5"/>
+        <circle cx="110" cy="143.5" r="2.1" fill="#FFFDF0"/>
+      ` : tier >= 3 ? `
+        <polygon points="110,138.5 114.2,143 110,147.5 105.8,143" fill="url(#${p}goldBright)" stroke="#17221E" stroke-width="1.1"/>
+        <circle cx="110" cy="143" r="1.9" fill="#3CA475"/>
+      ` : `
+        <rect x="108" y="140.5" width="4" height="4" rx="0.8" transform="rotate(45 110 142.5)" fill="#E3BE68" stroke="#17221E" stroke-width="1"/>
+      `}`;
+
+    // 6. 左手与清晰可见的「绿檀南红手串」
     const leftArmLayer = `
       <g class="rpg-chibi-left-arm">
-        <path d="M86 140 C74 148 70 160 75 170 C79 173 86 170 87 164 C88 158 90 150 92 146" fill="url(#${p}emeraldCoat)" stroke="#1B2420" stroke-width="1.8" stroke-linejoin="round"/>
-        <!-- 精致袖口金边 -->
-        <path d="M72 163 Q79 167 86 163" fill="none" stroke="#FCF8EE" stroke-width="3" stroke-linecap="round"/>
-        <!-- 小手 -->
-        <circle cx="78" cy="171" r="5.4" fill="#FFEBD9" stroke="#1B2420" stroke-width="1.6"/>
-        <!-- 绿檀南红手串（绿檀木珠 + 南红主珠高光） -->
+        <path d="M87 139 C76.5 146 72.5 155.5 75.2 164.2 L83.8 162 C84 155.8 86.8 149.2 90 144.8 Z" fill="url(#${p}emeraldCoat)" stroke="#17221E" stroke-width="1.75" stroke-linejoin="round"/>
+        <!-- 香槟金袖口滚边与白色衬衫袖边（留出清晰手腕位置展示手串） -->
+        <path d="M74.8 161.5 Q79.5 164 84.2 160.8" fill="none" stroke="url(#${p}gold)" stroke-width="1.6" stroke-linecap="round"/>
+        <path d="M75.8 164.2 Q79.8 166.2 83.8 163.5" fill="none" stroke="#FCF8EE" stroke-width="2.2" stroke-linecap="round"/>
+        <!-- 露出的少年手腕与手掌 -->
+        <path d="M77.4 164.5 L77.6 170.5 H83.2 L82.8 164.2 Z" fill="#FBE2CE" stroke="#17221E" stroke-width="1.25"/>
+        <path d="M75.4 171.2 C75.2 168.4 84.2 168.2 84.8 171.6 C85.3 174.8 82.8 177.2 79.8 177.2 C76.8 177.2 75.5 174.6 75.4 171.2 Z" fill="#FFEBD9" stroke="#17221E" stroke-width="1.55" stroke-linejoin="round"/>
+        <!-- 清晰可见的绿檀南红手串（绿檀木珠 + 鎏金隔珠 + 朱红南红主珠） -->
         <g>
-          ${tier >= 3 ? `<circle cx="78.5" cy="166.5" r="8.2" fill="none" stroke="#E8845B" stroke-width="1.1" stroke-opacity="0.65" stroke-dasharray="2.5 2"/>` : ''}
-          <circle cx="73.2" cy="166.2" r="2.2" fill="#3B5F44" stroke="#1B2420" stroke-width="0.9"/>
-          <circle cx="76.2" cy="167.8" r="2.2" fill="#2A4633" stroke="#1B2420" stroke-width="0.9"/>
-          <circle cx="79.8" cy="167.9" r="2.6" fill="#C93B2B" stroke="#1B2420" stroke-width="0.95"/>
-          <circle cx="79.2" cy="167.1" r="0.8" fill="#FFD6CC"/>
-          <circle cx="83.0" cy="166.4" r="2.2" fill="#3B5F44" stroke="#1B2420" stroke-width="0.9"/>
+          ${tier >= 3 ? `<circle cx="80.2" cy="167.4" r="8.6" fill="none" stroke="#EB8A5E" stroke-width="1.15" stroke-opacity="0.72" stroke-dasharray="2.5 2"/>` : ''}
+          <circle cx="74.6" cy="166.6" r="2.25" fill="#355F44" stroke="#17221E" stroke-width="0.9"/>
+          <circle cx="77.2" cy="168.2" r="1.2" fill="#F0CA6E" stroke="#17221E" stroke-width="0.65"/>
+          <circle cx="80.2" cy="168.5" r="2.8" fill="#CF3827" stroke="#17221E" stroke-width="0.95"/>
+          <circle cx="79.4" cy="167.5" r="0.88" fill="#FFD9CF"/>
+          <circle cx="83.1" cy="168.0" r="1.2" fill="#F0CA6E" stroke="#17221E" stroke-width="0.65"/>
+          <circle cx="85.4" cy="166.4" r="2.2" fill="#2A4D38" stroke="#17221E" stroke-width="0.9"/>
         </g>
       </g>`;
 
     // 7. 右手与标志性「深红木杆百乐 S20 红木笔」
     const penSvg = `
       <!-- 经典深红木杆百乐 S20 机械笔 -->
-      <g class="${isDivine ? 'rpg-chibi-pen-float' : 'rpg-hero-weapon'}" transform="${isDivine ? 'translate(168, 126) rotate(22)' : 'translate(154, 146) rotate(32)'}">
+      <g class="${isDivine ? 'rpg-chibi-pen-float' : 'rpg-hero-weapon'}" transform="${isDivine ? 'translate(168, 126) rotate(22)' : 'translate(152, 148) rotate(28)'}">
         ${isDivine ? `
           <ellipse cx="0" cy="-6" rx="14" ry="38" fill="url(#${p}sacredPenGlow)" opacity="0.82"/>
           <path d="M-12 -32 L0 -46 L12 -32" fill="none" stroke="#FFE394" stroke-width="1.6" stroke-linecap="round"/>` : ''}
         ${tier >= 7 && !isDivine ? `<ellipse cx="0" cy="-12" rx="11" ry="22" fill="none" stroke="#6ED2A0" stroke-width="1.3" stroke-dasharray="6 4" opacity="0.85"/>` : ''}
         ${tier >= 4 ? `<path d="M-9 -24 C-16 -10 -12 8 -4 16" fill="none" stroke="${isDivine ? '#F9D672' : '#85DFB3'}" stroke-width="1.8" stroke-linecap="round" opacity="0.82"/>` : ''}
         <!-- 拉丝银按帽 -->
-        <rect x="-2.4" y="21" width="4.8" height="6.5" rx="1.4" fill="url(#${p}silver)" stroke="#1B2420" stroke-width="1.1"/>
+        <rect x="-2.4" y="21" width="4.8" height="6.5" rx="1.4" fill="url(#${p}silver)" stroke="#17221E" stroke-width="1.1"/>
         <!-- S20 深红桦木微收腰笔杆 -->
-        <path d="M-3.5 21 C-4.3 10 -2.6 0 -3.2 -10 L-3.6 -22 H3.6 L3.2 -10 C2.6 0 4.3 10 3.5 21 Z" fill="url(#${p}s20Wood)" stroke="#1B2420" stroke-width="1.35" stroke-linejoin="round"/>
+        <path d="M-3.5 21 C-4.3 10 -2.6 0 -3.2 -10 L-3.6 -22 H3.6 L3.2 -10 C2.6 0 4.3 10 3.5 21 Z" fill="url(#${p}s20Wood)" stroke="#17221E" stroke-width="1.35" stroke-linejoin="round"/>
         <!-- 木纹高光 -->
-        <path d="M-1.2 18 C-1.6 8 -0.8 -2 -1.2 -18" stroke="#DE7A68" stroke-width="0.9" stroke-opacity="0.65" stroke-linecap="round"/>
+        <path d="M-1.2 18 C-1.6 8 -0.8 -2 -1.2 -18" stroke="#E3816E" stroke-width="0.95" stroke-opacity="0.72" stroke-linecap="round"/>
         <!-- 经典拉丝银中环 -->
-        <rect x="-3.4" y="-2" width="6.8" height="2.6" rx="0.6" fill="url(#${p}silver)" stroke="#1B2420" stroke-width="0.8"/>
+        <rect x="-3.4" y="-2" width="6.8" height="2.6" rx="0.6" fill="url(#${p}silver)" stroke="#17221E" stroke-width="0.8"/>
         <!-- 金属笔夹 -->
         <path d="M3.4 18 H5.8 V3.5 L3.6 5.5" fill="none" stroke="#D9E2E0" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
         <!-- 拉丝银锥形笔尖 + 0.5 针管护芯头 -->
-        <polygon points="-3.4,-22 3.4,-22 1.1,-32 -1.1,-32" fill="url(#${p}silver)" stroke="#1B2420" stroke-width="1.15" stroke-linejoin="round"/>
-        <line x1="0" y1="-32" x2="0" y2="-38.5" stroke="#242C29" stroke-width="1.35" stroke-linecap="round"/>
+        <polygon points="-3.4,-22 3.4,-22 1.1,-32 -1.1,-32" fill="url(#${p}silver)" stroke="#17221E" stroke-width="1.15" stroke-linejoin="round"/>
+        <line x1="0" y1="-32" x2="0" y2="-38.5" stroke="#222B28" stroke-width="1.35" stroke-linecap="round"/>
         ${tier >= 2 ? `<circle cx="0" cy="-39.5" r="${isDivine ? 4.2 : 2.3}" fill="${isDivine ? '#FFF5BE' : '#F6D67A'}" opacity="0.95"/>` : ''}
         ${isDivine ? `<path d="M0 -49 L1.8 -41.5 L9 -39.5 L1.8 -37.5 L0 -30 L-1.8 -37.5 L-9 -39.5 L-1.8 -41.5 Z" fill="#FFE99B"/>` : ''}
       </g>`;
 
     const rightArmLayer = `
       <g class="rpg-chibi-right-arm">
-        <path d="M134 140 C145 146 150 156 146 166 C142 170 136 168 134 162 C132 156 130 150 128 146" fill="url(#${p}emeraldCoat)" stroke="#1B2420" stroke-width="1.8" stroke-linejoin="round"/>
-        <path d="M135 161 Q141 165 147 161" fill="none" stroke="#FCF8EE" stroke-width="3" stroke-linecap="round"/>
-        <circle cx="143" cy="166" r="5.4" fill="#FFEBD9" stroke="#1B2420" stroke-width="1.6"/>
+        <path d="M133 139 C143.5 145 148 154 145.5 163.5 L136.8 161.2 C136.5 155 133.5 149 130 144.8 Z" fill="url(#${p}emeraldCoat)" stroke="#17221E" stroke-width="1.75" stroke-linejoin="round"/>
+        <path d="M136.5 160 Q141 163 145.8 160.2" fill="none" stroke="url(#${p}gold)" stroke-width="1.6" stroke-linecap="round"/>
+        <path d="M136.5 162.8 Q141 165.4 145.6 162.8" fill="none" stroke="#FCF8EE" stroke-width="2.2" stroke-linecap="round"/>
       </g>
-      ${penSvg}`;
+      ${penSvg}
+      <!-- 右手握住 S20 笔杆 -->
+      <path d="M138.2 166.5 C138.2 163 147.2 163 147.6 166.8 C148 170.2 145.5 172.8 142.5 172.6 C139.6 172.4 138.2 169.8 138.2 166.5 Z" fill="#FFEBD9" stroke="#17221E" stroke-width="1.55" stroke-linejoin="round"/>`;
 
-    // 8. 二次元 Q 版脸部、清透多层次高光眼瞳与飘逸黑发前刘海
-    const eyeGradId = isDivine ? `${p}eyeDivine` : `${p}eyeJade`;
+    // 8. 清秀帅气的二次元 Q 版少年头部（短黑发微碎刘海 + 小呆毛 + 翠绿/墨绿眼瞳 + 温暖克制微笑）
+    const eyeGradId = isHighStar ? `${p}eyeJadeStar` : `${p}eyeJade`;
+    const avatarBustSnippet = isAvatar ? `
+      <path d="M84 144 L90 132 L110 135 L130 132 L136 144 Z" fill="url(#${p}emeraldCoat)" stroke="#17221E" stroke-width="1.7" stroke-linejoin="round"/>
+      <polygon points="102,132 118,132 115,144 105,144" fill="#FCF8EE" stroke="#17221E" stroke-width="1.2"/>
+      <path d="M107.8 137 L110 139.5 L112.2 137 L112.6 144 H107.4 Z" fill="#174534"/>
+      <path d="M98.5 128 L104.5 138 L94 136 L96 128 Z M121.5 128 L115.5 138 L126 136 L124 128 Z" fill="url(#${p}emeraldDeep)" stroke="#17221E" stroke-width="1.4" stroke-linejoin="round"/>` : '';
+
     const headLayer = `
-      <!-- 脖颈与柔和投影 -->
-      <rect x="104" y="123" width="12" height="12" rx="5" fill="#F6D5BE" stroke="#1B2420" stroke-width="1.4"/>
-      <!-- 小巧耳朵 -->
-      <circle cx="74" cy="103" r="6" fill="#FFEBD9" stroke="#1B2420" stroke-width="1.6"/>
-      <circle cx="146" cy="103" r="6" fill="#FFEBD9" stroke="#1B2420" stroke-width="1.6"/>
-      <!-- 圆润可爱的 Q 版头型 -->
-      <path d="M74 96 C74 68 88 54 110 54 C132 54 146 68 146 96 C146 118 131 130 110 131 C89 130 74 118 74 96 Z" fill="url(#${p}skin)" stroke="#1F1C1D" stroke-width="2"/>
+      <!-- 脖颈与柔和下颌阴影 -->
+      <rect x="104.5" y="122" width="11" height="12.5" rx="4.5" fill="#F5D3BC" stroke="#17221E" stroke-width="1.35"/>
+      <path d="M105.5 126 Q110 130 114.5 126" fill="none" stroke="#E4B89E" stroke-width="2" opacity="0.7"/>
+      ${avatarBustSnippet}
 
-      <!-- 淡淡桃粉红晕 -->
-      <ellipse cx="86" cy="111" rx="7.5" ry="4" fill="#F49A93" fill-opacity="0.34"/>
-      <ellipse cx="134" cy="111" rx="7.5" ry="4" fill="#F49A93" fill-opacity="0.34"/>
-      <path d="M83 111 L85 109 M87 111 L89 109 M131 111 L133 109 M135 111 L137 109" stroke="#E97E78" stroke-width="0.9" stroke-opacity="0.45" stroke-linecap="round"/>
+      <!-- 干净露出的少年双耳（耳侧绝无长鬓发遮挡） -->
+      <ellipse cx="75.5" cy="101.5" rx="4.8" ry="6.2" fill="#FFEBD9" stroke="#17221E" stroke-width="1.55"/>
+      <path d="M74.8 98.8 Q73.2 101.5 75.2 104" stroke="#DBA891" stroke-width="1.1" stroke-linecap="round"/>
+      <ellipse cx="144.5" cy="101.5" rx="4.8" ry="6.2" fill="#FFEBD9" stroke="#17221E" stroke-width="1.55"/>
+      <path d="M145.2 98.8 Q146.8 101.5 144.8 104" stroke="#DBA891" stroke-width="1.1" stroke-linecap="round"/>
 
-      <!-- 清透有神动漫双瞳 -->
+      <!-- 清秀利落的二次元 Q 版少年脸型（微收下颌） -->
+      <path d="M77 92 C77 67 90 54 110 54 C130 54 143 67 143 92 C143 111 131 124 114 127.6 C111.5 128.2 108.5 128.2 106 127.6 C89 124 77 111 77 92 Z" fill="url(#${p}skin)" stroke="#1B1B1D" stroke-width="1.95"/>
+
+      <!-- 极淡自然少年暖晕（无夸张少女腮红） -->
+      <ellipse cx="87.5" cy="109.5" rx="5.2" ry="2.4" fill="#EDA194" fill-opacity="0.16"/>
+      <ellipse cx="132.5" cy="109.5" rx="5.2" ry="2.4" fill="#EDA194" fill-opacity="0.16"/>
+
+      <!-- 清澈坚定的翠绿/墨绿二次元少年眼瞳（居中于 y=100 配合眨眼动效；高阶眼底带鎏金星芒） -->
       <g class="rpg-chibi-eyes">
         <!-- 左眼 -->
-        <ellipse cx="94" cy="100" rx="8.6" ry="9.8" fill="#FFFFFF"/>
-        <ellipse cx="94.5" cy="101.2" rx="6.6" ry="7.9" fill="url(#${eyeGradId})"/>
-        <ellipse cx="94.5" cy="101.8" rx="3.2" ry="3.8" fill="${isDivine ? '#5E3407' : '#0E261C'}"/>
-        <!-- 虹膜底部清透反光月牙 -->
-        <path d="M90 105.5 Q94.5 109 99 105.5" fill="none" stroke="${isDivine ? '#FFF8CE' : '#A9F2CF'}" stroke-width="1.8" stroke-linecap="round" opacity="0.88"/>
-        <!-- 双层高光点（神阶叠加星芒十字） -->
-        <circle cx="91.4" cy="97.2" r="2.4" fill="#FFFFFF"/>
-        <circle cx="97.6" cy="104.2" r="1.15" fill="#FFFFFF"/>
-        ${isDivine ? `<path d="M94.5 98.4 L95.3 101 L97.8 101.8 L95.3 102.6 L94.5 105.2 L93.7 102.6 L91.2 101.8 L93.7 101 Z" fill="#FFF7C4"/>` : ''}
-        <!-- 灵动上睫毛弧 -->
-        <path d="M84.5 95.5 C88 89.2 98.5 89.2 102.5 94.8" fill="none" stroke="#181C21" stroke-width="2.7" stroke-linecap="round"/>
-        <path d="M84.2 95.5 L82 93.4" stroke="#181C21" stroke-width="1.6" stroke-linecap="round"/>
+        <path d="M85.2 98.2 Q94 93.4 102.6 97.6 Q102 105.4 94.5 106.4 Q86.6 105.4 85.2 98.2 Z" fill="#FFFFFF"/>
+        <ellipse cx="94.8" cy="100.4" rx="5.6" ry="6.2" fill="url(#${eyeGradId})"/>
+        <ellipse cx="94.8" cy="100.8" rx="2.6" ry="3.0" fill="#0B2218"/>
+        <!-- 虹膜底部清透反光 -->
+        <path d="M90.8 103.8 Q94.8 106.6 98.8 103.8" fill="none" stroke="${isHighStar ? '#FFE799' : '#9CF0C8'}" stroke-width="1.65" stroke-linecap="round" opacity="0.9"/>
+        <!-- 清晰双高光 -->
+        <circle cx="92.2" cy="97.6" r="1.85" fill="#FFFFFF"/>
+        <circle cx="97.6" cy="102.8" r="0.95" fill="#FFFFFF"/>
+        <!-- 高阶形态眼底鎏金星芒 -->
+        ${tier >= 10 ? `<path d="M94.8 100.6 L95.5 102.8 L97.8 103.5 L95.5 104.2 L94.8 106.4 L94.1 104.2 L91.8 103.5 L94.1 102.8 Z" fill="#FFF3AE"/>` : tier >= 8 ? `<circle cx="94.8" cy="104.1" r="1.35" fill="#FFE692"/>` : ''}
+        <!-- 少年英气上眼睑与双眼皮折痕（无翘睫毛） -->
+        <path d="M84.2 97.2 C87.8 92.6 98.6 92.6 103.2 96.8" fill="none" stroke="#161A20" stroke-width="2.65" stroke-linecap="round"/>
+        <path d="M87.5 91.8 Q94.5 89.8 101 92" fill="none" stroke="#6B544B" stroke-width="0.95" stroke-linecap="round" opacity="0.58"/>
+        <path d="M88.5 105.8 Q94.5 107.2 100.2 105.5" fill="none" stroke="#2D3532" stroke-width="1.0" stroke-linecap="round" opacity="0.45"/>
 
         <!-- 右眼 -->
-        <ellipse cx="126" cy="100" rx="8.6" ry="9.8" fill="#FFFFFF"/>
-        <ellipse cx="125.5" cy="101.2" rx="6.6" ry="7.9" fill="url(#${eyeGradId})"/>
-        <ellipse cx="125.5" cy="101.8" rx="3.2" ry="3.8" fill="${isDivine ? '#5E3407' : '#0E261C'}"/>
-        <path d="M121 105.5 Q125.5 109 130 105.5" fill="none" stroke="${isDivine ? '#FFF8CE' : '#A9F2CF'}" stroke-width="1.8" stroke-linecap="round" opacity="0.88"/>
-        <circle cx="122.4" cy="97.2" r="2.4" fill="#FFFFFF"/>
-        <circle cx="128.6" cy="104.2" r="1.15" fill="#FFFFFF"/>
-        ${isDivine ? `<path d="M125.5 98.4 L126.3 101 L128.8 101.8 L126.3 102.6 L125.5 105.2 L124.7 102.6 L122.2 101.8 L124.7 101 Z" fill="#FFF7C4"/>` : ''}
-        <path d="M117.5 94.8 C121.5 89.2 132 89.2 135.5 95.5" fill="none" stroke="#181C21" stroke-width="2.7" stroke-linecap="round"/>
-        <path d="M135.8 95.5 L138 93.4" stroke="#181C21" stroke-width="1.6" stroke-linecap="round"/>
+        <path d="M134.8 98.2 Q126 93.4 117.4 97.6 Q118 105.4 125.5 106.4 Q133.4 105.4 134.8 98.2 Z" fill="#FFFFFF"/>
+        <ellipse cx="125.2" cy="100.4" rx="5.6" ry="6.2" fill="url(#${eyeGradId})"/>
+        <ellipse cx="125.2" cy="100.8" rx="2.6" ry="3.0" fill="#0B2218"/>
+        <path d="M121.2 103.8 Q125.2 106.6 129.2 103.8" fill="none" stroke="${isHighStar ? '#FFE799' : '#9CF0C8'}" stroke-width="1.65" stroke-linecap="round" opacity="0.9"/>
+        <circle cx="122.6" cy="97.6" r="1.85" fill="#FFFFFF"/>
+        <circle cx="128.0" cy="102.8" r="0.95" fill="#FFFFFF"/>
+        ${tier >= 10 ? `<path d="M125.2 100.6 L125.9 102.8 L128.2 103.5 L125.9 104.2 L125.2 106.4 L124.5 104.2 L122.2 103.5 L124.5 102.8 Z" fill="#FFF3AE"/>` : tier >= 8 ? `<circle cx="125.2" cy="104.1" r="1.35" fill="#FFE692"/>` : ''}
+        <path d="M116.8 96.8 C121.4 92.6 132.2 92.6 135.8 97.2" fill="none" stroke="#161A20" stroke-width="2.65" stroke-linecap="round"/>
+        <path d="M119 92 Q125.5 89.8 132.5 91.8" fill="none" stroke="#6B544B" stroke-width="0.95" stroke-linecap="round" opacity="0.58"/>
+        <path d="M119.8 105.5 Q125.5 107.2 131.5 105.8" fill="none" stroke="#2D3532" stroke-width="1.0" stroke-linecap="round" opacity="0.45"/>
       </g>
 
-      <!-- 眉眼与温雅自信浅笑 -->
-      <path d="M87 86.5 Q94 84 100 86.2 M120 86.2 Q126 84 133 86.5" fill="none" stroke="#252B33" stroke-width="1.6" stroke-linecap="round"/>
-      <circle cx="110" cy="108.5" r="0.95" fill="#D59A84"/>
-      <path d="M104.5 115.2 Q110 119.5 115.5 115.2" fill="none" stroke="#8C4A42" stroke-width="1.8" stroke-linecap="round"/>
+      <!-- 挺拔英气的少年眉、鼻尖与温暖克制的微笑 -->
+      <path d="M86 86.6 Q94.5 84.4 102 86.8 M118 86.8 Q125.5 84.4 134 86.6" fill="none" stroke="#1C222A" stroke-width="1.95" stroke-linecap="round"/>
+      <path d="M109.6 106.5 L110.3 108.3" stroke="#CFA08B" stroke-width="1.25" stroke-linecap="round"/>
+      <path d="M104.8 115.4 Q110.4 118.8 116 114.6" fill="none" stroke="#7D4940" stroke-width="1.75" stroke-linecap="round"/>
 
-      <!-- 层次飘逸黑发（前刘海 + 两侧修饰鬓发 + 天使环发丝高光） -->
-      <path d="M72 95 C68 68 84 48 110 48 C136 48 152 68 148 95 C144 82 138 74 132 71 C133 78 131 86 126 91 C124 81 120 74 114 70 C114 79 111 87 106 93 C103 84 101 76 96 71 C94 79 90 86 84 91 C83 82 81 76 77 73 C75 80 74 87 72 95 Z" fill="url(#${p}hair)" stroke="#181C21" stroke-width="1.9" stroke-linejoin="round"/>
-      <!-- 垂落两侧鬓发 -->
-      <path d="M73 84 C68 102 68 122 76 135 C79 124 79 108 81 94 Z" fill="url(#${p}hair)" stroke="#181C21" stroke-width="1.7" stroke-linejoin="round"/>
-      <path d="M147 84 C152 102 152 122 144 135 C141 124 141 108 139 94 Z" fill="url(#${p}hair)" stroke="#181C21" stroke-width="1.7" stroke-linejoin="round"/>
-      <!-- 头顶灵动小翘发 -->
-      <path d="M108 49 C106 39 116 36 121 43 C116 43 113 46 112 49 Z" fill="#1F2630" stroke="#181C21" stroke-width="1.4" stroke-linejoin="round"/>
-      <!-- 动漫天使环发丝高光 -->
-      <path d="M84 67 Q95 61 105 66 M115 66 Q125 61 136 67" fill="none" stroke="${isDivine ? '#F7E1A3' : '#7BA69A'}" stroke-width="2.3" stroke-linecap="round" opacity="0.58"/>`;
+      <!-- 清爽利落短黑发（前微碎刘海 + 极短干净耳侧鬓角 + 灵动小呆毛） -->
+      <path d="M74 96 C70.5 72 82.5 47 110 47 C137.5 47 149.5 72 146 96 C144 88.5 142 82.5 139 78 L138 91.5 L134 77.5 C130 83.5 126 88.5 122 92 L123 76 C117 83 112 88.5 107.2 92.8 L108.2 75 C102.2 82 97.2 87.5 92.2 91 L94 76 C89 82 85 87 81 91 L82 79 C78 84 76 89.5 74 96 Z" fill="url(#${p}hair)" stroke="#161A20" stroke-width="1.85" stroke-linejoin="round"/>
+      <!-- 贴合耳前的极短少年鬓角（止于耳中，耳侧绝对干净） -->
+      <path d="M74.5 84 C73.5 90.5 74.5 96.5 77.5 101.8 C79 96.2 79.4 90.5 80 84.8 Z" fill="url(#${p}hair)" stroke="#161A20" stroke-width="1.4" stroke-linejoin="round"/>
+      <path d="M145.5 84 C146.5 90.5 145.5 96.5 142.5 101.8 C141 96.2 140.6 90.5 140 84.8 Z" fill="url(#${p}hair)" stroke="#161A20" stroke-width="1.4" stroke-linejoin="round"/>
+      <!-- 头顶一根灵动小呆毛 -->
+      <path d="M107.5 48 C104.5 37 114.5 32 122.5 38.8 C116.8 38.6 113.2 42.4 112.5 48 Z" fill="#1C232D" stroke="#161A20" stroke-width="1.45" stroke-linejoin="round"/>
+      <!-- 清爽少年发丝切面高光与层次发丝线 -->
+      <path d="M84 68 L93 63.5 L99 66.5 L90 71 Z M115 65 L125 63 L133 68.5 L123 70 Z" fill="${tier >= 10 ? '#F2D99B' : '#6D958B'}" opacity="0.46"/>
+      <path d="M95 57 Q98 65 96 73 M123 56 Q122 65 124 74" fill="none" stroke="#364252" stroke-width="1.05" stroke-linecap="round" opacity="0.58"/>`;
 
-    // 9. 发冠 / 终极鎏金王冠
+    // 9. 鎏金月桂轻冠（9-11阶） / 终极鎏金王冠（12阶）
     let crownLayer = '';
     if (isDivine) {
       crownLayer = `
         <g class="rpg-chibi-crown">
-          <path d="M86 55 L91 34 L102 46 L110 26 L118 46 L129 34 L134 55 Q110 61 86 55 Z" fill="url(#${p}goldBright)" stroke="#5E4010" stroke-width="1.6" stroke-linejoin="round"/>
-          <polygon points="110,36 114,44 110,51 106,44" fill="#4BD398" stroke="#FFF8D2" stroke-width="1"/>
-          <circle cx="91" cy="33" r="2.2" fill="#FFF7D0"/><circle cx="110" cy="24.5" r="2.8" fill="#FFF7D0"/><circle cx="129" cy="33" r="2.2" fill="#FFF7D0"/>
-          <ellipse cx="110" cy="20" rx="22" ry="4.5" fill="none" stroke="#FFE79B" stroke-width="1.4" opacity="0.88"/>
+          <path d="M87 53 L92 34 L102 45 L110 28 L118 45 L128 34 L133 53 Q110 58 87 53 Z" fill="url(#${p}goldBright)" stroke="#5E4010" stroke-width="1.55" stroke-linejoin="round"/>
+          <polygon points="110,36 113.8,43.5 110,50 106.2,43.5" fill="#46CE92" stroke="#FFF8D2" stroke-width="1"/>
+          <circle cx="92" cy="33" r="2.1" fill="#FFF7D0"/><circle cx="110" cy="26.5" r="2.7" fill="#FFF7D0"/><circle cx="128" cy="33" r="2.1" fill="#FFF7D0"/>
+          <ellipse cx="110" cy="21" rx="22" ry="4.4" fill="none" stroke="#FFE79B" stroke-width="1.4" opacity="0.88"/>
         </g>`;
     } else if (tier >= 9) {
       crownLayer = `
         <g class="rpg-chibi-crown">
-          <path d="M90 54 C96 46 104 44 110 42 C116 44 124 46 130 54" fill="none" stroke="url(#${p}goldBright)" stroke-width="2.6" stroke-linecap="round"/>
-          <path d="M95 51 L91 44 M102 47 L100 40 M118 47 L120 40 M125 51 L129 44" stroke="#F4D37B" stroke-width="1.7" stroke-linecap="round"/>
-          <polygon points="110,38 113.5,45 110,50 106.5,45" fill="#54C18E" stroke="#5E4010" stroke-width="1.1"/>
+          <path d="M89 54 C96 47 104 44.5 110 43 C116 44.5 124 47 131 54" fill="none" stroke="url(#${p}goldBright)" stroke-width="2.5" stroke-linecap="round"/>
+          <path d="M94 51 L90 44 M101 47.5 L99 40.5 M119 47.5 L121 40.5 M126 51 L130 44" stroke="#F4D37B" stroke-width="1.65" stroke-linecap="round"/>
+          <polygon points="110,38.5 113.4,45 110,50 106.6,45" fill="#4DC08B" stroke="#5E4010" stroke-width="1.05"/>
         </g>`;
     }
 
-    // 10. 前景环绕星轨、漂浮翡翠晶体与星辰光晕
+    // 10. 前景环绕星轨、漂浮翡翠棱晶与星辰光晕
     const orbitFront = tier >= 5 ? `
       <g class="rpg-chibi-orbit-float">
         <path d="M182 118 A78 26 -16 0 1 38 148" fill="none" stroke="url(#${p}goldBright)" stroke-width="${isDivine ? 2.2 : 1.7}" stroke-linecap="round"/>
@@ -436,7 +498,7 @@
     const vb = isAvatar ? '56 32 108 108' : '0 0 220 240';
     const cls = `rpg-hero-svg rpg-chibi-tier-${tier}${isDivine ? ' is-divine' : ''}${isFighting ? ' is-fighting' : ''}`;
 
-    return `<svg class="${cls}" viewBox="${vb}" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="${titleMeta.title} · 二次元 Q 版角色建模">
+    return `<svg class="${cls}" viewBox="${vb}" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="${titleMeta.title} · 二次元 Q 版少年建模">
       <defs>
         <radialGradient id="${p}shadow" cx="50%" cy="50%" r="50%">
           <stop offset="0%" stop-color="${isDivine ? '#B0873A' : '#1B4B38'}" stop-opacity="0.30"/>
@@ -450,32 +512,37 @@
         <linearGradient id="${p}skin" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0%" stop-color="#FFF7EE"/>
           <stop offset="72%" stop-color="#FFEAD7"/>
-          <stop offset="100%" stop-color="#F8D8C1"/>
+          <stop offset="100%" stop-color="#F7D6BF"/>
         </linearGradient>
         <linearGradient id="${p}hair" x1="0" y1="0" x2="0.4" y2="1">
-          <stop offset="0%" stop-color="#2D3744"/>
-          <stop offset="55%" stop-color="#1B212A"/>
-          <stop offset="100%" stop-color="#12161D"/>
+          <stop offset="0%" stop-color="#2B3442"/>
+          <stop offset="55%" stop-color="#192029"/>
+          <stop offset="100%" stop-color="#11151C"/>
         </linearGradient>
         <linearGradient id="${p}eyeJade" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="#123A2B"/>
-          <stop offset="52%" stop-color="#287D5B"/>
-          <stop offset="88%" stop-color="#69C598"/>
-          <stop offset="100%" stop-color="#ECD38E"/>
+          <stop offset="0%" stop-color="#0E3426"/>
+          <stop offset="50%" stop-color="#217252"/>
+          <stop offset="88%" stop-color="#58BE8F"/>
+          <stop offset="100%" stop-color="#A8EDC9"/>
         </linearGradient>
-        <linearGradient id="${p}eyeDivine" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="#8A520E"/>
-          <stop offset="48%" stop-color="#E7B339"/>
-          <stop offset="86%" stop-color="#FCE07A"/>
-          <stop offset="100%" stop-color="#FFFBE0"/>
+        <linearGradient id="${p}eyeJadeStar" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#0D3426"/>
+          <stop offset="46%" stop-color="#237B58"/>
+          <stop offset="78%" stop-color="#5EC893"/>
+          <stop offset="100%" stop-color="#F7DA7E"/>
+        </linearGradient>
+        <linearGradient id="${p}trousers" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#23302D"/>
+          <stop offset="55%" stop-color="#182220"/>
+          <stop offset="100%" stop-color="#111817"/>
         </linearGradient>
         <linearGradient id="${p}emeraldCoat" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stop-color="${isDivine ? '#1B5A42' : '#26614A'}"/>
-          <stop offset="100%" stop-color="${isDivine ? '#0E3527' : '#163E2E'}"/>
+          <stop offset="0%" stop-color="${isDivine ? '#1B5A42' : '#245E48'}"/>
+          <stop offset="100%" stop-color="${isDivine ? '#0E3527' : '#153C2D'}"/>
         </linearGradient>
         <linearGradient id="${p}emeraldDeep" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="#1E503C"/>
-          <stop offset="100%" stop-color="#102F23"/>
+          <stop offset="0%" stop-color="#1C4C39"/>
+          <stop offset="100%" stop-color="#0F2D21"/>
         </linearGradient>
         <linearGradient id="${p}cloak" x1="0" y1="0" x2="1" y2="1">
           <stop offset="0%" stop-color="#205C49"/>
@@ -488,8 +555,8 @@
           <stop offset="100%" stop-color="#0B1B2A"/>
         </linearGradient>
         <linearGradient id="${p}cream" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="#FCF8EE"/>
-          <stop offset="100%" stop-color="#EAE0CA"/>
+          <stop offset="0%" stop-color="#FDFBF4"/>
+          <stop offset="100%" stop-color="#ECE4D2"/>
         </linearGradient>
         <linearGradient id="${p}gold" x1="0" y1="0" x2="1" y2="1">
           <stop offset="0%" stop-color="#F2D27A"/>
@@ -518,7 +585,7 @@
         </linearGradient>
         <linearGradient id="${p}s20Wood" x1="0" y1="0" x2="1" y2="0">
           <stop offset="0%" stop-color="#681915"/>
-          <stop offset="45%" stop-color="#A63228"/>
+          <stop offset="45%" stop-color="#A83328"/>
           <stop offset="100%" stop-color="#58120F"/>
         </linearGradient>
         <linearGradient id="${p}silver" x1="0" y1="0" x2="1" y2="0">

@@ -3973,6 +3973,9 @@ html[data-style] .top .actions .btn.primary,
 
 /* D. 两栏布局 */
 .layout { grid-template-columns: minmax(0, 1fr) clamp(360px, 30vw, 420px); gap: 24px; }
+@media (max-width: 1060px) {
+  .layout { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+}
 @media (min-width: 1280px) {
   .layout { align-items: stretch; }
   .side { max-height: none; }
@@ -4042,7 +4045,7 @@ html[data-style] .top .actions .btn.primary,
     grid-template-columns: minmax(0, 1fr) auto;
     grid-template-areas: "brand utils" "nav nav";
     row-gap: 10px;
-    padding: max(10px, env(safe-area-inset-top)) 16px 8px;
+    padding: max(10px, env(safe-area-inset-top)) 14px 8px;
   }
   .top .actions { display: contents; }
   .brand-wrap { grid-area: brand; }
@@ -4051,27 +4054,52 @@ html[data-style] .top .actions .btn.primary,
     grid-area: nav;
     flex-wrap: nowrap;
     overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-x;
     scroll-snap-type: x proximity;
     scrollbar-width: none;
-    margin: 0 -16px;
-    padding: 0 16px 2px;
-    mask-image: linear-gradient(90deg, transparent 0, #000 14px, #000 calc(100% - 28px), transparent);
+    margin: 0 -14px;
+    padding: 0 14px 2px;
+    mask-image: linear-gradient(90deg, transparent 0, #000 12px, #000 calc(100% - 24px), transparent);
+    -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 12px, #000 calc(100% - 24px), transparent);
   }
   .top .nav-scroll > .btn { flex: none; scroll-snap-align: start; }
   .poetic-sub { display: none; }
 
+  html[data-style] .app,
   .app {
-    border-radius: 20px 20px 0 0;
-    padding: 16px 12px calc(28px + env(safe-area-inset-bottom));
+    border-radius: 18px 18px 0 0;
+    padding: 14px 10px calc(28px + env(safe-area-inset-bottom));
     margin: 0;
   }
-  .layout { gap: 12px; }
-  .panel { padding: 16px; border-radius: 14px; }
+  .layout { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .panel { padding: 14px; border-radius: 14px; width: 100%; }
+  .panel.calendar { padding: 14px 10px 12px; }
 }
 @media (min-width: 481px) and (max-width: 720px) {
   .day { min-height: 76px; padding: 7px 6px; }
   .day-badge { font-size: 10.5px; padding: 0 4px; }
   .day-badge.weeknum { display: none; }
+}
+@media (max-width: 480px) {
+  html[data-style] .app,
+  .app {
+    padding: 12px 8px calc(26px + env(safe-area-inset-bottom));
+  }
+  .panel.calendar { padding: 12px 8px 10px; }
+  .calhead { gap: 8px 6px; margin-bottom: 10px; }
+  .cal-month-title { font-size: 24px; }
+  .year-select { padding: 4px 4px; font-size: 15px; }
+  .week { padding: 8px 0; }
+  .week div { font-size: 11px; letter-spacing: 0.08em; }
+  .day {
+    min-height: 58px;
+    padding: 6px 2px 10px;
+    grid-template-rows: 24px auto 8px;
+  }
+  .cal-footer { margin-top: 12px; padding-top: 10px; gap: 6px 10px; }
+  .legend { gap: 6px 10px; }
+  .hero-day { font-size: 44px; }
 }
 @media (max-width: 480px) and (min-height: 780px) {
   .day { min-height: 64px; }
@@ -4085,7 +4113,10 @@ html[data-style] .top .actions .btn.primary,
   .btn { min-height: var(--hit-min); }
   .btn.sm { min-height: 36px; padding: 0 12px; }
   .btn.icon-only, .btn.sm.icon-only { width: var(--hit-min); height: var(--hit-min); }
-  .top .actions .btn { height: 36px; }
+  .top .actions .btn { height: 34px; min-height: 34px; }
+  .top .nav-utils .btn.icon-only { width: 34px; height: 34px; min-height: 34px; }
+  .cal-nav .btn.sm { height: 34px; min-height: 34px; padding: 0 10px; }
+  .cal-nav .btn.sm.icon-only { width: 34px; height: 34px; min-height: 34px; }
   .side-tab-btn { min-height: var(--hit); }
   .schedule-item .x { opacity: 0.72; min-width: var(--hit-min); min-height: var(--hit-min); }
 }
@@ -4248,4 +4279,22 @@ html[data-style][data-theme="dark"] .top .actions .more-menu-dropdown .btn.more-
 .deadline-collapse[open] > summary .collapse-caret {
   transform: rotate(90deg);
   color: var(--accent);
+}
+
+/* 4. 手机端（小米 15 等 <=480px）已过日期角标与底条精调，避免与底部日程标记重叠 */
+@media (max-width: 480px) {
+  .day.past:not(.other)::before {
+    border-top-width: 6px;
+    border-right-width: 6px;
+  }
+  .day.past:not(.other)::after {
+    left: 22%;
+    right: 22%;
+    height: 2.5px;
+  }
+  .day.past.has-footprint:not(.other)::after {
+    left: 18%;
+    right: 18%;
+    height: 3px;
+  }
 }
