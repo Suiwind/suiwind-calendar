@@ -65,11 +65,14 @@
 #wealthPage .sz-scroll {
   flex: 1;
   overflow-y: auto;
+  overflow-x: hidden;
   overscroll-behavior: contain;
   padding: 22px 24px max(36px, env(safe-area-inset-bottom));
 }
 #wealthPage .sz-content {
+  width: 100%;
   max-width: 992px;
+  min-width: 0;
   margin: auto;
   display: grid;
   gap: 16px;
@@ -865,6 +868,14 @@ html[data-style^="emerald"] #wealthPage .sz-dialog {
   #wealthPage .sz-fieldgrid { grid-template-columns: 1fr; }
 }
 @media (max-width: 650px) {
+  #wealthPage .sz-donut-wrap {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+    justify-items: center;
+  }
+  #wealthPage .sz-donut-box { width: 168px; height: 168px; }
+  #wealthPage .sz-legend { width: 100%; }
+  #wealthPage .sz-legend-row { column-gap: 8px; }
   #wealthPage .sz-hero-foot {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 10px 12px;
