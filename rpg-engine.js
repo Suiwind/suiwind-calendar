@@ -1723,7 +1723,7 @@
         <div class="rpg-hud-hero-pill" data-rpg-act="open-modal" data-modal="bag" data-subtab="titles" title="查看 12 阶称号图鉴与建模预览台">
           <div class="rpg-hud-mini-ava">${DATA.renderHeroSvg(derived.lvInfo.tier, { avatarOnly: true })}</div>
           <div class="rpg-hud-hero-meta">
-            <div class="rpg-hud-lv-line">${isCottage ? `🏡 小屋 · ${esc(tier.name.replace(/^Lv\d\s*/, ''))}` : `Lv.${derived.lvInfo.level} ${esc(derived.lvInfo.title)}`}</div>
+            <div class="rpg-hud-lv-line">${isCottage ? `🏠 ${esc(tier.name.replace(/^Lv\d\s*/, ''))}` : `Lv.${derived.lvInfo.level} ${esc(derived.lvInfo.title)}`}</div>
             <div class="rpg-hud-micro-bars">
               <div class="rpg-hud-bar-item" title="正向生命 ${derived.hp}/${derived.maxHp}${hasShield ? `（含护盾 +${derived.shieldToday}）` : ''}">
                 <span class="rpg-micro-bar hp ${hasShield ? 'has-shield' : ''}"><i style="width:${hpPct}%"></i></span>
@@ -2558,6 +2558,7 @@
       // ESC 优先仅关闭内层 RPG 弹窗，保持全屏游戏舞台不退出
       document.addEventListener('keydown', e => {
         if (e.key === 'Escape' && ui.activeModal && modal.classList.contains('show')) {
+          e.preventDefault();
           e.stopImmediatePropagation();
           closeSubModal();
         }

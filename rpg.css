@@ -22,7 +22,7 @@
   display: flex;
   flex-direction: column;
   border-radius: 20px;
-  background: transparent;
+  background: var(--rpg-paper, #F7F3E7);
 }
 
 #learningClassicHead[hidden],
@@ -652,6 +652,7 @@
   display: flex;
   flex-direction: column;
   overflow: hidden;
+  background: var(--rpg-paper);
 }
 
 /* 上半部墙面（左侧荣誉墙 + 中央巨型全景观雨落地窗 + 右侧壁炉角） */
@@ -1941,9 +1942,9 @@
 .rpg-mode-card small { font-size: 11px; color: var(--rpg-ink-3); }
 
 /* 三核拼接血条 + 450 金线 */
-.rpg-trinity-track-wrap { position: relative; margin: 22px 0 10px; }
-.rpg-trinity-track-wrap.compact { margin: 20px 0 4px; }
-.rpg-trinity-track-wrap.compact .rpg-gold-line-tag { top: -19px; font-size: 10px; padding: 0 5px; }
+.rpg-trinity-track-wrap { position: relative; margin: 24px 0 10px; }
+.rpg-trinity-track-wrap.compact { margin: 24px 0 4px; }
+.rpg-trinity-track-wrap.compact .rpg-gold-line-tag { top: -22px; font-size: 10px; padding: 0 5px; }
 .rpg-trinity-track {
   height: 18px;
   border-radius: 999px;
@@ -1961,8 +1962,8 @@
 .rpg-gold-line {
   position: absolute;
   left: 90%;
-  top: -5px;
-  bottom: -5px;
+  top: -3px;
+  bottom: -3px;
   width: 2.5px;
   background: var(--rpg-gold-bright);
   box-shadow: 0 0 8px var(--rpg-gold-bright);
@@ -1971,7 +1972,7 @@
 .rpg-gold-line-tag {
   position: absolute;
   right: 0;
-  top: -21px;
+  top: -24px;
   white-space: nowrap;
   font-size: 10.5px;
   font-weight: 700;
@@ -2095,16 +2096,17 @@
     border: 0;
   }
 
-  .rpg-top-hud { top: 8px; left: 8px; right: 8px; gap: 6px; }
-  .rpg-hud-hero-pill { max-width: 56%; padding: 3px 9px 3px 4px; gap: 6px; }
-  .rpg-hud-mini-ava { width: 28px; height: 28px; }
-  .rpg-hud-lv-line { font-size: 11.5px; }
-  .rpg-hud-micro-bars { gap: 6px; }
+  .rpg-top-hud { top: 8px; left: 8px; right: 8px; gap: 5px; }
+  .rpg-hud-hero-pill { flex: 1 1 auto; max-width: none; padding: 3px 8px 3px 4px; gap: 5px; }
+  .rpg-hud-scene-title { display: none; }
+  .rpg-hud-mini-ava { width: 26px; height: 26px; }
+  .rpg-hud-lv-line { font-size: 11px; }
+  .rpg-hud-micro-bars { gap: 5px; }
   .rpg-hud-bar-num { display: none; }
-  .rpg-micro-bar { min-width: 54px; width: 54px; height: 7px; }
-  .rpg-hud-right-group { padding: 3px 5px 3px 8px; gap: 4px; }
-  .rpg-hud-res { font-size: 11.5px; }
-  .rpg-hud-btn { height: 28px; padding: 0 7px; font-size: 11.5px; }
+  .rpg-micro-bar { min-width: 46px; width: 46px; height: 6px; }
+  .rpg-hud-right-group { flex: 0 0 auto; padding: 3px 4px 3px 6px; gap: 3px; }
+  .rpg-hud-res { font-size: 11px; }
+  .rpg-hud-btn { height: 26px; padding: 0 5px; font-size: 11px; }
   .rpg-hud-btn .hide-xs { display: none; }
 
   .rpg-arena-actors { inset: 66px 3% 84px; padding-bottom: 18px; gap: 6px; }
@@ -2118,22 +2120,24 @@
   .rpg-monster-plate { padding: 6px 8px; }
   .rpg-monster-plate-head { font-size: 11.5px; }
   .rpg-stage-monster-wrap { width: 126px; }
-  .rpg-tavern-bubble { right: 10px; bottom: 82px; padding: 5px 10px; font-size: 11.5px; }
+  .rpg-tavern-bubble { top: 54px; right: 10px; bottom: auto; padding: 5px 10px; font-size: 11.5px; }
 
-  .rpg-cottage-wall-full { flex: 0 0 42%; padding: 52px 8px 8px; gap: 6px; }
+  .rpg-cottage-wall-full { flex: 0 0 39%; padding: 52px 8px 8px; gap: 6px; }
   .rpg-cottage-window-area.is-panoramic-hero { flex: 1 1 auto; min-width: 0; }
-  .rpg-window-frame.is-giant { height: clamp(112px, 21vh, 164px); }
-  .rpg-wall-trophy-rack { max-width: 30%; }
+  .rpg-window-frame.is-giant { height: clamp(106px, 19vh, 154px); }
+  .rpg-wall-trophy-rack { max-width: 36%; }
+  .rpg-cottage-wall-full .rpg-hotspot-label { font-size: 10px; padding: 1px 6px; white-space: nowrap; }
   .rpg-wall-hearth-spot { display: none; }
-  .rpg-cottage-floor-full { padding: 10px 8px 86px; }
+  .rpg-cottage-floor-full { padding: 14px 8px 92px; align-items: flex-start; }
   .rpg-cottage-hero { left: 56%; bottom: 200px; }
   .rpg-cottage-hero.pose-window { left: 56%; bottom: 212px; }
   .rpg-cottage-hero.pose-desk   { left: 32%; bottom: 162px; }
   .rpg-cottage-hero.pose-hearth { left: 72%; bottom: 196px; }
   .rpg-cottage-hero .rpg-hero-svg { width: 80px; }
-  .rpg-room-hajimi { left: 8px; bottom: 80px; }
-  .rpg-jiqimao-wrap.is-stage { width: 92px; height: 92px; }
-  .rpg-hajimi-svg { width: 78px; }
+  .rpg-room-hajimi { left: 8px; bottom: 72px; max-width: 146px; }
+  .rpg-hajimi-float-bubble { max-width: 140px; font-size: 10.5px; padding: 4px 7px; }
+  .rpg-jiqimao-wrap.is-stage { width: 84px; height: 84px; }
+  .rpg-hajimi-svg { width: 72px; }
 
   .rpg-bottom-dock {
     left: 8px;

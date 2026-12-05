@@ -810,7 +810,11 @@ function renderSide() {
 
 function setSideTab(tab) {
   activeSideTab = tab;
-  document.querySelectorAll('[data-side-tab]').forEach(b => b.classList.toggle('active', b.dataset.sideTab === tab));
+  document.querySelectorAll('[data-side-tab]').forEach(b => {
+    const on = b.dataset.sideTab === tab;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-selected', String(on));
+  });
   $('#sidePaneSchedule').classList.toggle('active', tab === 'schedule');
   $('#sidePaneTasks').classList.toggle('active', tab === 'tasks');
   $('#sidePaneReflect').classList.toggle('active', tab === 'reflect');
@@ -1567,6 +1571,7 @@ function toggleStyleMenu(anchorBtn) {
   const wasOpen = !pop.hidden && pop._anchor === anchorBtn;
   closeStyleMenu();
   if (wasOpen || !anchorBtn) return;
+  setMoreMenuOpen(false);
   syncStyleControls();
   pop._anchor = anchorBtn;
   pop.hidden = false;
@@ -1631,6 +1636,7 @@ function setupSW() {
 function setMoreMenuOpen(open) {
   const dd = $('#moreMenuDropdown'), btn = $('#moreMenuBtn');
   if (!dd) return;
+  if (open) closeStyleMenu();
   dd.classList.toggle('open', open);
   if (btn) btn.setAttribute('aria-expanded', open ? 'true' : 'false');
 }
@@ -1641,7 +1647,7 @@ function bindEvents() {
     if (!e.target.closest('#styleMenuPopover') && !e.target.closest('#styleSwitchBtn') && !e.target.closest('#szStyleBtn')) closeStyleMenu();
   });
   document.addEventListener('keydown', e => {
-    if (e.key === 'Escape') {
+    if (e.key === 'Escape' && !e.defaultPrevented) {
       closeStyleMenu();
       setMoreMenuOpen(false);
       ['learningModal', 'reviewModal', 'cloudModal', 'scheduleModal', 'repeatActionModal', 'modal', 'aiModal'].forEach(id => $('#' + id)?.classList.remove('show'));

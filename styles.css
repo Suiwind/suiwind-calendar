@@ -1393,18 +1393,19 @@ textarea { min-height: 84px; resize: vertical; line-height: 1.68; }
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
-  transition: opacity var(--dur-3) var(--ease), visibility 0s linear var(--dur-3);
+  transition: opacity 120ms var(--ease), visibility 0s linear 120ms;
 }
 .modal.show {
   opacity: 1;
   visibility: visible;
   pointer-events: auto;
-  transition: opacity var(--dur-3) var(--ease), visibility 0s linear 0s;
+  transition: opacity 120ms var(--ease), visibility 0s linear 0s;
 }
 #aiModal { z-index: 140; }
 .modalbox {
   width: min(560px, 100%);
   background: var(--surface);
+  isolation: isolate;
   border-radius: var(--r-modal);
   padding: 24px 28px;
   max-height: 90vh;
@@ -3321,7 +3322,7 @@ textarea { min-height: 84px; resize: vertical; line-height: 1.68; }
   .xlr-page .xlr-head-inner{flex-wrap:nowrap;align-items:center;gap:10px}
   .xlr-page .xlr-head-inner>:first-child{min-width:0}
   .xlr-page .xlr-title{font-size:21px}
-  .xlr-page .xlr-subtitle{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .xlr-page .xlr-subtitle{white-space:normal;font-size:11.5px;line-height:1.4}
   .xlr-page .xlr-actions{flex:none}
   .xlr-page .xlr-main{gap:14px}
 
@@ -3386,7 +3387,7 @@ textarea { min-height: 84px; resize: vertical; line-height: 1.68; }
   .xlr-page .xlr-school-sub{display:none}
   .xlr-page .xlr-school-btn{align-items:center;padding:9px 4px}
   .xlr-page .xlr-school-name{font-size:13.5px;letter-spacing:.04em}
-  .xlr-page .xlr-question-row{grid-template-columns:minmax(0,1fr) 104px}
+  .xlr-page .xlr-question-row{grid-template-columns:minmax(0,1fr)}
   .xlr-page .xlr-cols-2{grid-template-columns:minmax(0,1fr)}
   .xlr-page #xlrPanelNumber .xlr-input-grid:has(#xlrNumShichenWrap:not([hidden])){grid-template-columns:repeat(2,minmax(0,1fr))}
   .xlr-page #xlrNumShichenWrap{grid-column:1 / -1}
@@ -3802,7 +3803,7 @@ html[data-style^="emerald"] :is(.top h1, .xlr-title, .bazi-title) {
 html[data-style^="emerald"] :is(.poetic-sub, .xlr-subtitle, .bazi-subtitle) {
   color: #CBB282;
 }
-html[data-style^="emerald"] .top .version {
+html[data-style^="emerald"] :is(.top, .xlr-head, .bazi-head) .version {
   color: #D6B87A;
   border-color: rgba(214, 184, 122, 0.42);
   background: rgba(255, 248, 224, 0.06);
@@ -3939,8 +3940,8 @@ html[data-style] .top h1,
 .top h1 { color: var(--chrome-fg); }
 html[data-style] .poetic-sub,
 .poetic-sub { color: var(--chrome-fg-2); }
-html[data-style] .top .version,
-.top .version { color: var(--chrome-fg-2); border-color: var(--chrome-line); }
+html[data-style] :is(.top, .xlr-head, .bazi-head) .version,
+:is(.top, .xlr-head, .bazi-head) .version { color: var(--chrome-fg-2); border-color: var(--chrome-line); }
 html[data-style] .top .actions .btn:not(.primary),
 .top .actions .btn:not(.primary) {
   background: transparent;
@@ -4060,10 +4061,10 @@ html[data-style] .top .actions .btn.primary,
     scrollbar-width: none;
     margin: 0 -14px;
     padding: 0 14px 2px;
-    mask-image: linear-gradient(90deg, transparent 0, #000 12px, #000 calc(100% - 24px), transparent);
-    -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 12px, #000 calc(100% - 24px), transparent);
+    mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 20px), transparent);
+    -webkit-mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 20px), transparent);
   }
-  .top .nav-scroll > .btn { flex: none; scroll-snap-align: start; }
+  .top .nav-scroll > .btn { flex: none; scroll-snap-align: start; padding: 0 10px; }
   .poetic-sub { display: none; }
 
   html[data-style] .app,
@@ -4082,6 +4083,13 @@ html[data-style] .top .actions .btn.primary,
   .day-badge.weeknum { display: none; }
 }
 @media (max-width: 480px) {
+  .top h1 { font-size: 19px; white-space: nowrap; letter-spacing: 0.03em; }
+  .brand-row { gap: 6px; }
+  .top .version { font-size: 9.5px; padding: 2px 5px; }
+  .top .nav-utils { gap: 5px; }
+  .top .nav-utils .style-pill-btn { padding: 0 8px; font-size: 11.5px; }
+  .top .nav-scroll { gap: 4px; padding-right: 12px; }
+  .top .nav-scroll > .btn { padding: 0 8px; font-size: 11.5px; height: 30px; }
   html[data-style] .app,
   .app {
     padding: 12px 8px calc(26px + env(safe-area-inset-bottom));
@@ -4098,7 +4106,8 @@ html[data-style] .top .actions .btn.primary,
     grid-template-rows: 24px auto 8px;
   }
   .cal-footer { margin-top: 12px; padding-top: 10px; gap: 6px 10px; }
-  .legend { gap: 6px 10px; }
+  .legend { gap: 5px 8px; font-size: 11px; }
+  .legend-sep { display: none; }
   .hero-day { font-size: 44px; }
 }
 @media (max-width: 480px) and (min-height: 780px) {
