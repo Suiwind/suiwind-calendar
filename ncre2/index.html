@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-style="emerald" data-theme="light">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>WPS备考 · NCRE 67 (2027)</title>
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <script>
+    (function () {
+      try {
+        var root = document.documentElement;
+        var params = new URLSearchParams(location.search);
+        if (params.get('embed') === '1' || (window.parent && window.parent !== window)) {
+          root.classList.add('is-embed');
+        }
+        var pDoc = (window.parent && window.parent !== window) ? window.parent.document.documentElement : null;
+        var style = (pDoc && pDoc.getAttribute('data-style')) || localStorage.getItem('zx_style') || 'emerald';
+        if (style !== 'emerald' && style !== 'emerald-soft' && style !== 'ink') style = 'emerald';
+        var theme = (pDoc && pDoc.getAttribute('data-theme')) || (localStorage.getItem('zx_theme') === 'dark' ? 'dark' : 'light');
+        root.setAttribute('data-style', style);
+        root.setAttribute('data-theme', theme);
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="stylesheet" href="./styles/app.css?v=432" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Desktop Sidebar -->
+    <aside class="sidebar" aria-label="WPS备考导航">
+      <div class="brand">
+        <div class="brand-badge">NCRE 67 · 2027</div>
+        <h1>WPS 备考</h1>
+        <p class="brand-sub">真题精练 · 48h 二刷 · 云端自动同步</p>
+      </div>
+
+      <nav class="side-nav" id="sideNav">
+        <button class="nav-btn active" data-tab="dashboard">
+          <span class="nav-ico" aria-hidden="true">◎</span>
+          <span>今日驾驶舱</span>
+        </button>
+        <button class="nav-btn" data-tab="mcq">
+          <span class="nav-ico" aria-hidden="true">✎</span>
+          <span>选择题特训</span>
+          <span class="nav-pill" id="navWrongBadge" hidden>0</span>
+        </button>
+        <button class="nav-btn" data-tab="practice">
+          <span class="nav-ico" aria-hidden="true">↺</span>
+          <span>真题二刷 & 验卷</span>
+          <span class="nav-pill" id="navReviewBadge" hidden>0</span>
+        </button>
+        <button class="nav-btn" data-tab="reference">
+          <span class="nav-ico" aria-hidden="true">▤</span>
+          <span>速查宝典 & 错题</span>
+        </button>
+        <button class="nav-btn" data-tab="exam">
+          <span class="nav-ico" aria-hidden="true">⏱</span>
+          <span>考场计时 & 模考</span>
+        </button>
+      </nav>
+
+      <div class="side-footer">
+        <div class="sync-chip" id="sideSyncChip" role="status">
+          <span class="dot"></span>
+          <span class="sync-chip-text">仅本地</span>
+        </div>
+        <div class="side-actions">
+          <button class="btn btn-soft btn-sm" id="openSyncBtnDesktop">云同步 / 日历联动</button>
+          <button class="btn btn-ghost btn-sm" id="themeToggleDesktop" title="切换深浅色">深/浅</button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Area -->
+    <div class="main-wrap">
+      <!-- Standalone Mobile Sticky Top Bar (auto-hidden when embedded in Calendar) -->
+      <header class="mobile-topbar">
+        <div class="mobile-brand">
+          <strong>WPS 备考</strong>
+          <span class="sync-chip-inline" id="mobileSyncChip">仅本地</span>
+        </div>
+        <div class="mobile-top-actions">
+          <button class="btn btn-soft btn-xs" id="openSyncBtnMobile">同步/资源</button>
+          <button class="btn btn-ghost btn-xs" id="themeToggleMobile" aria-label="切换主题">◐</button>
+        </div>
+      </header>
+
+      <main class="content" id="appContent"></main>
+    </div>
+
+    <!-- Mobile Bottom Tab Bar -->
+    <nav class="mobile-tabbar" id="mobileTabbar" aria-label="移动端导航">
+      <button class="tab-btn active" data-tab="dashboard">
+        <span class="tab-ico">◎</span>
+        <span>今日</span>
+      </button>
+      <button class="tab-btn" data-tab="mcq">
+        <span class="tab-ico">✎</span>
+        <span>选择</span>
+        <span class="tab-dot" id="mobWrongDot" hidden></span>
+      </button>
+      <button class="tab-btn" data-tab="practice">
+        <span class="tab-ico">↺</span>
+        <span>二刷</span>
+        <span class="tab-dot" id="mobReviewDot" hidden></span>
+      </button>
+      <button class="tab-btn" data-tab="reference">
+        <span class="tab-ico">▤</span>
+        <span>宝典</span>
+      </button>
+      <button class="tab-btn" data-tab="exam">
+        <span class="tab-ico">⏱</span>
+        <span>模考</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Modal Host -->
+  <div class="modal-backdrop" id="modalBackdrop" hidden>
+    <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <div class="modal-head">
+        <h3 id="modalTitle">窗口</h3>
+        <button class="btn btn-ghost btn-xs" id="modalCloseBtn" aria-label="关闭">✕</button>
+      </div>
+      <div class="modal-body" id="modalBody"></div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <script type="module" src="./js/app.js?v=432"></script>
+</body>
+</html>

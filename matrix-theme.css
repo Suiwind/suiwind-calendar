@@ -1,0 +1,111 @@
+/* ===== V3.7 锦账高定 · 矩阵工作台主题覆盖层 ===== */
+:root {
+  --mx-canvas: #F2EEE4;
+  --mx-surface: #FFFDF8;
+  --mx-inset: #F4F0E7;
+  --mx-line: rgba(28, 33, 30, 0.10);
+  --mx-ink-1: #1C211E;
+  --mx-ink-2: #474C46;
+  --mx-ink-3: #666960;
+  --mx-accent: #2C4A3C;
+  --mx-accent-hover: #233D31;
+  --mx-accent-wash: #E6ECE7;
+  --mx-ring: rgba(44, 74, 60, 0.22);
+  --mx-gold: #B08A4A;
+  --mx-seal: #A8432F;
+}
+
+html[data-theme="dark"] {
+  --mx-canvas: #121412;
+  --mx-surface: #202320;
+  --mx-inset: #1A1C1A;
+  --mx-line: rgba(236, 232, 222, 0.10);
+  --mx-ink-1: #ECE8DE;
+  --mx-ink-2: #C2BEB3;
+  --mx-ink-3: #8D8A80;
+  --mx-accent: #A3C4AE;
+  --mx-accent-hover: #B6D3BF;
+  --mx-accent-wash: #1E2A23;
+}
+
+body.bg-stone-100 {
+  background: var(--mx-canvas);
+}
+
+/* EXPORT_GUARD: 排除 .aspect-[3/4] 卡片预览/导出根节点及其后代 */
+#root .bg-white:not(.aspect-\[3\/4\] *) {
+  background-color: var(--mx-surface);
+}
+#root :is(.bg-stone-50, .bg-stone-50\/70, .bg-stone-50\/80, .bg-\[\#FAF7F0\]):not(.aspect-\[3\/4\] *) {
+  background-color: var(--mx-inset);
+}
+#root :is(.border-stone-100, .border-stone-200, .border-stone-200\/70, .border-stone-200\/80, .border-stone-200\/90, .border-stone-300) {
+  border-color: var(--mx-line);
+}
+#root :is(.text-stone-900, .text-stone-800) {
+  color: var(--mx-ink-1);
+}
+#root :is(.text-stone-700, .text-stone-600) {
+  color: var(--mx-ink-2);
+}
+#root :is(.text-stone-500, .text-stone-400) {
+  color: var(--mx-ink-3);
+}
+#root :is(.bg-stone-900, .bg-emerald-700, .bg-\[\#1B615A\]) {
+  background-color: var(--mx-accent);
+}
+#root :is(.hover\:bg-stone-800, .hover\:bg-emerald-800):hover {
+  background-color: var(--mx-accent-hover);
+}
+#root .text-\[\#1B615A\] {
+  color: var(--mx-accent);
+}
+#root .bg-\[\#E4F2F0\] {
+  background-color: var(--mx-accent-wash);
+}
+#root .text-\[\#9C4D2D\] {
+  color: var(--mx-seal);
+}
+#root :is(input, textarea, select):focus {
+  --tw-ring-color: var(--mx-ring);
+  border-color: var(--mx-accent);
+}
+#root .text-\[10px\] {
+  font-size: 11px;
+}
+#root .shadow-sm {
+  box-shadow: none;
+}
+#root .shadow-md {
+  box-shadow: 0 1px 2px rgba(28, 33, 30, 0.05), 0 14px 32px -18px rgba(40, 30, 15, 0.28);
+}
+
+/* C. 排版减负 */
+#root .max-w-\[1640px\] {
+  max-width: 1440px;
+}
+#root .rounded-2xl .rounded-xl.border {
+  border-color: transparent;
+  background: var(--mx-inset);
+}
+#root :is(input, textarea, select) {
+  min-height: 40px;
+  border-radius: 8px;
+}
+#root textarea {
+  line-height: 1.75;
+}
+#root .lg\:sticky {
+  max-height: calc(100dvh - 32px);
+  overflow: auto;
+}
+#root .flex.flex-wrap:has(> button:nth-child(6)) {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+}
+#root .flex.flex-wrap:has(> button:nth-child(6)) > button {
+  flex: none;
+  scroll-snap-align: start;
+}

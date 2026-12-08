@@ -1,0 +1,5 @@
+本地私密文件_勿传GitHub/
+*.private.json
+*.bundle
+.env
+.env.*
