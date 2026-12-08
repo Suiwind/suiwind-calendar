@@ -1,4 +1,4 @@
-const CACHE = 'suiwind-calendar-v432';
+const CACHE = 'suiwind-calendar-v433';
 const FONT_CACHE = 'suiwind-fonts-v414';
 const CORE = [
   './',
@@ -21,11 +21,11 @@ const CORE = [
   './bazi-hepan-v5.html?v=432',
   './xiaoliuren.js?v=432',
   './matrix-page.js?v=432',
-  './ncre-page.js?v=432',
+  './ncre-page.js?v=433',
   './ncre2/index.html',
   './ncre2/icon.svg',
-  './ncre2/styles/app.css?v=432',
-  './ncre2/js/app.js?v=432',
+  './ncre2/styles/app.css?v=433',
+  './ncre2/js/app.js?v=433',
   './ncre2/js/store.js',
   './ncre2/js/data/roadmap.js',
   './ncre2/js/data/mcq-bank.js',

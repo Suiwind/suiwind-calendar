@@ -153,6 +153,64 @@ function getCurrentPhase() {
   return phases.find((p) => today >= p.startDate && today <= p.endDate) || phases[0];
 }
 
+function getPaceMode() {
+  const m = store.state.meta?.paceMode;
+  return m === 'easy' || m === 'sprint' ? m : 'normal';
+}
+
+function isRestedToday() {
+  return store.state.meta?.restedDate === todayIso();
+}
+
+function computeMsPace() {
+  const { msSets } = getEffectiveNcre();
+  if (!msSets || msSets.length === 0) {
+    return { total: 0, doneCount: 0, remaining: [], nextSet: null, paceText: '', active: false, msSets: [] };
+  }
+  const today = todayIso();
+  const doneCount = msSets.filter((s) => store.state.sets[s.id]?.done).length;
+  const remaining = msSets.filter((s) => !store.state.sets[s.id]?.done);
+  const daysToExam1 = Math.max(1, daysBetween('2026-12-21'));
+  const daysToExam2 = Math.max(1, daysBetween('2026-12-28'));
+  const targetDays = today <= '2026-12-21' ? daysToExam1 : daysToExam2;
+  const effectiveDays = isRestedToday() ? Math.max(1, targetDays - 1) : targetDays;
+  const perSetDays = remaining.length > 0 ? Math.max(1, Math.floor(effectiveDays / remaining.length)) : 0;
+  const paceText =
+    remaining.length === 0
+      ? '期末套题已全部完成！考前按错题本复盘即可'
+      : perSetDays >= 2
+      ? `剩余 ${remaining.length} 套 · 约每 ${perSetDays} 天做 1 套即可，完全不用天天做`
+      : `剩余 ${remaining.length} 套 · 约 ${effectiveDays} 天内消化，做不完优先挑高频函数/透视表套`;
+  return {
+    total: msSets.length,
+    doneCount,
+    remaining,
+    nextSet: remaining[0] || null,
+    paceText,
+    active: today <= '2026-12-28',
+    msSets,
+  };
+}
+
+function computeWpsPace() {
+  const today = todayIso();
+  const total = WPS_SETS.length;
+  const pass2DoneCount = WPS_SETS.filter((s) =>
+    SET_MODULES.every((m) => store.state.sets[s.id]?.[m.key]?.pass2Done)
+  ).length;
+  const remaining = total - pass2DoneCount;
+  const startRef = today > '2027-01-02' ? today : '2027-01-02';
+  const rawDays = Math.max(1, Math.round((new Date('2027-03-20T12:00:00') - new Date(`${startRef}T12:00:00`)) / 86400000));
+  const cnyBuffer = today <= '2027-02-05' ? 8 : today <= '2027-02-12' ? Math.max(0, daysBetween('2027-02-13')) : 0;
+  const effectiveDays = Math.max(1, rawDays - cnyBuffer - (isRestedToday() ? 1 : 0));
+  const perSetDays = remaining > 0 ? (effectiveDays / remaining).toFixed(1) : '0';
+  const paceText =
+    remaining === 0
+      ? '15 套真题二刷已全部通关！'
+      : `剩余 ${remaining} 套（已扣春节 8 天缓冲）· 平均每 ${perSetDays} 天吃透 1 套就稳冲 80+`;
+  return { total, pass2DoneCount, remaining, paceText };
+}
+
 function syncStyleAndThemeFromCalendar() {
   const root = document.documentElement;
   try {
@@ -245,42 +303,73 @@ function renderDashboard() {
   const dueReady = dueList.filter((d) => d.ready);
   const pendingPhaseTasks = allTasks.filter((t) => t.phaseId === currentPhase.id && !store.state.tasks[t.id]?.done);
 
+  const paceMode = getPaceMode();
+  const rested = isRestedToday();
+  const msPace = computeMsPace();
+  const wpsPace = computeWpsPace();
+
   const recommended = [];
-  if (dueReady.length > 0) {
+  if (rested) {
     recommended.push({
-      badge: '48h二刷到期',
-      badgeCls: 'badge-amber',
-      title: `脱视频独立二刷：${dueReady[0].setTitle} · ${dueReady[0].modLabel}`,
-      sub: '48 小时记忆临界点已到，不看视频独立做完才算真拿分',
-      actionLabel: '去二刷',
+      badge: '今日已无痛顺延',
+      badgeCls: 'badge-success',
+      title: '今天好好休息，剩余任务已自动平摊到后续天数',
+      sub: '实在想动一下，睡前用手机看 3–5 道选择题就好，不刷也完全没关系',
+      actionLabel: '看 5 题',
     });
-  }
-  if (wrongList.length > 0) {
+  } else if (paceMode === 'easy') {
     recommended.push({
-      badge: `待清错题 ${wrongList.length} 道`,
-      badgeCls: 'badge-danger',
-      title: '手机速刷选择题错题池（连对 2 次自动移出）',
-      sub: '利用碎片时间把公共基础与 WPS 盲区彻底消灭',
-      actionLabel: '刷错题',
+      badge: '轻装模式',
+      badgeCls: 'badge-primary',
+      title: wrongList.length > 0 ? `只清 ${Math.min(5, wrongList.length)} 道错题即可` : '手机速刷 5 道真题选择题（3 分钟）',
+      sub: '忙碌日不开电脑、不做整套题，保持不断线就是胜利',
+      actionLabel: '去刷 5 题',
     });
   } else {
-    recommended.push({
-      badge: '每日 5 分钟',
-      badgeCls: 'badge-primary',
-      title: '刷 10 道计算机二级真题选择题',
-      sub: '12月先攻公共基础（二叉树/队列/数据库），1月起加 WPS 专项',
-      actionLabel: '开始速刷',
-    });
-  }
-  if (pendingPhaseTasks.length > 0) {
-    const nextTask = pendingPhaseTasks[0];
-    recommended.push({
-      badge: currentPhase.code + '阶段主线',
-      badgeCls: 'badge-primary',
-      title: `${nextTask.date} · ${nextTask.title}`,
-      sub: nextTask.note || currentPhase.strategyTip,
-      actionLabel: store.state.tasks[nextTask.id]?.done ? '已完成' : '打卡完成',
-    });
+    if (dueReady.length > 0) {
+      recommended.push({
+        badge: '48h二刷到期',
+        badgeCls: 'badge-amber',
+        title: `脱视频独立二刷：${dueReady[0].setTitle} · ${dueReady[0].modLabel}`,
+        sub: '48 小时记忆临界点已到，不看视频独立做完才算真拿分',
+        actionLabel: '去二刷',
+      });
+    }
+    if (msPace.active && msPace.nextSet) {
+      recommended.push({
+        badge: '下一套期末题',
+        badgeCls: 'badge-primary',
+        title: `只需看这一套：${msPace.nextSet.title}`,
+        sub: `${msPace.nextSet.focus}（做完点右侧打卡，自动算下一套）`,
+        actionLabel: '打卡完成',
+      });
+    } else if (wrongList.length > 0) {
+      recommended.push({
+        badge: `待清错题 ${wrongList.length} 道`,
+        badgeCls: 'badge-danger',
+        title: '手机速刷选择题错题池（连对 2 次自动移出）',
+        sub: '利用碎片时间把公共基础与 WPS 盲区彻底消灭',
+        actionLabel: '刷错题',
+      });
+    } else {
+      recommended.push({
+        badge: '每日 5 分钟',
+        badgeCls: 'badge-primary',
+        title: '刷 10 道计算机二级真题选择题',
+        sub: '12月先攻公共基础（二叉树/队列/数据库），1月起加 WPS 专项',
+        actionLabel: '开始速刷',
+      });
+    }
+    if (pendingPhaseTasks.length > 0 && recommended.length < 3) {
+      const nextTask = pendingPhaseTasks[0];
+      recommended.push({
+        badge: currentPhase.code + '阶段主线',
+        badgeCls: 'badge-primary',
+        title: `${nextTask.date} · ${nextTask.title}`,
+        sub: nextTask.note || currentPhase.strategyTip,
+        actionLabel: store.state.tasks[nextTask.id]?.done ? '已完成' : '打卡完成',
+      });
+    }
   }
 
   const { milestones, regWindow, targetBreakdown, phases } = getEffectiveNcre();
@@ -331,9 +420,69 @@ function renderDashboard() {
       </div>
     </div>
 
+    <div class="card pace-card">
+      <div class="card-head">
+        <div>
+          <h3 class="card-title">防焦虑 · 动态配速卡</h3>
+          <span class="muted">不锁死日期、不堆积逾期，按今天真实精力动态排布</span>
+        </div>
+        <button class="btn btn-sm ${rested ? 'btn-primary' : 'btn-amber'}" id="toggleRestTodayBtn">
+          ${rested ? '✓ 今日已顺延（点此恢复）' : '今天没空，无痛顺延'}
+        </button>
+      </div>
+
+      <div class="seg-bar pace-pills">
+        <button class="seg-btn ${paceMode === 'easy' ? 'active' : ''}" data-pace-mode="easy">今天很忙(轻装)</button>
+        <button class="seg-btn ${paceMode === 'normal' ? 'active' : ''}" data-pace-mode="normal">正常节奏</button>
+        <button class="seg-btn ${paceMode === 'sprint' ? 'active' : ''}" data-pace-mode="sprint">有空冲刺</button>
+      </div>
+
+      <div class="pace-summary-grid" style="${msPace.total === 0 ? 'grid-template-columns:1fr;' : ''}">
+        ${
+          msPace.total > 0
+            ? `<div class="pace-box">
+                <div class="pace-box-head">
+                  <strong>期末 MS Excel 专项套题</strong>
+                  <span class="badge badge-primary">${msPace.doneCount} / ${msPace.total}</span>
+                </div>
+                <div class="muted" style="margin:4px 0 8px;">${esc(msPace.paceText)}</div>
+                <div class="ms-pill-grid">
+                  ${msPace.msSets
+                    .map((s) => {
+                      const done = Boolean(store.state.sets[s.id]?.done);
+                      const isNext = !done && msPace.nextSet?.id === s.id;
+                      const num = s.id.replace('ms', '');
+                      return `<button type="button" class="ms-pill ${done ? 'done' : isNext ? 'next' : ''}" data-ms-pill="${esc(s.id)}" title="${esc(s.title)}：${esc(s.focus)}">${done ? '✓' : ''}${esc(num)}</button>`;
+                    })
+                    .join('')}
+                </div>
+              </div>`
+            : ''
+        }
+
+        <div class="pace-box">
+          <div class="pace-box-head">
+            <strong>二级 WPS 真题 1–15 套</strong>
+            <span class="badge badge-primary">${wpsPace.pass2DoneCount} / ${wpsPace.total}</span>
+          </div>
+          <div class="muted" style="margin:4px 0 6px;">${esc(wpsPace.paceText)}</div>
+          <div class="progress-track" style="margin-bottom:8px;"><div class="progress-fill" style="width:${Math.round((wpsPace.pass2DoneCount / wpsPace.total) * 100)}%"></div></div>
+          <div class="ms-pill-grid">
+            ${WPS_SETS.map((s, idx) => {
+              const rec = store.state.sets[s.id] || {};
+              const p2All = SET_MODULES.every((m) => rec[m.key]?.pass2Done);
+              const p1Any = SET_MODULES.some((m) => rec[m.key]?.pass1At);
+              const num = String(idx + 1).padStart(2, '0');
+              return `<button type="button" class="ms-pill ${p2All ? 'done' : p1Any ? 'next' : ''}" data-go-wps-set="${esc(s.id)}" title="${esc(s.title)}：${esc(s.focus)}">${p2All ? '✓' : ''}${num}</button>`;
+            }).join('')}
+          </div>
+        </div>
+      </div>
+    </div>
+
     <div class="card">
       <div class="card-head">
-        <h3 class="card-title">今日推荐 3 件事</h3>
+        <h3 class="card-title">${rested ? '今日已开启防焦虑模式' : '今日推荐'}</h3>
         <span class="badge badge-primary">${esc(currentPhase.title)}</span>
       </div>
       <div>
@@ -1261,6 +1410,42 @@ function render() {
 function bindViewEvents() {
   document.getElementById('openSyncBtnInline')?.addEventListener('click', openSyncModal);
 
+  document.getElementById('toggleRestTodayBtn')?.addEventListener('click', () => {
+    const today = todayIso();
+    store.mutate((s, now) => {
+      s.meta.restedDate = s.meta.restedDate === today ? '' : today;
+      s.meta.updatedAt = now;
+    });
+    showToast(isRestedToday() ? '今天安心休息，剩余套题已自动重新平摊！' : '已恢复今日正常推进');
+  });
+
+  document.querySelectorAll('[data-pace-mode]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const mode = btn.dataset.paceMode;
+      store.mutate((s, now) => {
+        s.meta.paceMode = mode;
+        s.meta.updatedAt = now;
+      });
+    });
+  });
+
+  document.querySelectorAll('[data-ms-pill]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const id = btn.dataset.msPill;
+      store.mutate((s, now) => {
+        const prev = s.sets[id] || {};
+        s.sets[id] = { ...prev, done: !prev.done, updatedAt: now };
+      });
+    });
+  });
+
+  document.querySelectorAll('[data-go-wps-set]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      ui.practiceSub = 'wps';
+      setActiveTab('practice');
+    });
+  });
+
   document.getElementById('toggleRegBtn')?.addEventListener('click', () => {
     store.mutate((s, now) => {
       s.meta.registered = !s.meta.registered;
@@ -1301,7 +1486,17 @@ function bindViewEvents() {
   document.querySelectorAll('[data-rec-idx]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const idx = Number(btn.dataset.recIdx);
+      const rested = isRestedToday();
+      const paceMode = getPaceMode();
+      if (rested || paceMode === 'easy') {
+        ui.mcqMode = getWrongQuestions().length > 0 ? 'wrong' : 'daily10';
+        startMcqSession();
+        setActiveTab('mcq');
+        return;
+      }
+
       const dueReady = getDueSecondPassItems().filter((d) => d.ready);
+      const msPace = computeMsPace();
       const wrongList = getWrongQuestions();
       const currentPhase = getCurrentPhase();
       const allTasks = getAllTasksFlat();
@@ -1309,7 +1504,15 @@ function bindViewEvents() {
 
       const actions = [];
       if (dueReady.length > 0) actions.push(() => setActiveTab('practice'));
-      if (wrongList.length > 0) {
+      if (msPace.active && msPace.nextSet) {
+        actions.push(() => {
+          const id = msPace.nextSet.id;
+          store.mutate((s, now) => {
+            s.sets[id] = { ...(s.sets[id] || {}), done: true, updatedAt: now };
+          });
+          showToast(`已完成 ${msPace.nextSet.title}，配速已自动重算！`);
+        });
+      } else if (wrongList.length > 0) {
         actions.push(() => {
           ui.mcqMode = 'wrong';
           startMcqSession();
@@ -1322,7 +1525,7 @@ function bindViewEvents() {
           setActiveTab('mcq');
         });
       }
-      if (pending.length > 0) {
+      if (pending.length > 0 && actions.length < 3) {
         actions.push(() => {
           store.mutate((s, now) => {
             s.tasks[pending[0].id] = { done: true, updatedAt: now };
