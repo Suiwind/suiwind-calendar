@@ -13,7 +13,7 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/source-serif-4@5/600.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/noto-serif-sc@5/600.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/noto-serif-sc@5/700.css">
-<link rel="stylesheet" href="./styles.css?v=432">
+<link rel="stylesheet" href="./styles.css?v=434">
 <link rel="stylesheet" href="./wealth-book.css?v=432">
 <link rel="stylesheet" href="./rpg.css?v=432">
 <script>
@@ -1003,9 +1003,32 @@
       <h2>纪念日管理</h2>
       <button class="x" id="cancelA" type="button" aria-label="关闭"><svg class="ico" aria-hidden="true"><use href="#i-x"/></svg></button>
     </div>
-    <div class="grid-2">
+    <div class="anniv-form">
       <input class="full" id="aName" type="text" autocomplete="off" placeholder="名称，例如：生日 / 重要节点">
-      <input class="full" id="aDate" type="date">
+      <div class="anniv-cal-bar">
+        <div class="anniv-cal-switch" role="tablist" aria-label="历法选择">
+          <button type="button" class="btn sm active" id="aCalSolar" data-acal="solar" role="tab" aria-selected="true">公历</button>
+          <button type="button" class="btn sm" id="aCalLunar" data-acal="lunar" role="tab" aria-selected="false">农历</button>
+        </div>
+        <span class="anniv-preview" id="aDatePreview" aria-live="polite"></span>
+      </div>
+      <div id="aSolarFields">
+        <input class="full" id="aDate" type="date">
+      </div>
+      <div id="aLunarFields" class="anniv-lunar-grid" hidden>
+        <div class="anniv-field" id="aLunarYearWrap" hidden>
+          <select id="aLunarYear" aria-label="农历年份"></select>
+        </div>
+        <div class="anniv-field">
+          <select id="aLunarMonth" aria-label="农历月份"></select>
+        </div>
+        <div class="anniv-field">
+          <select id="aLunarDay" aria-label="农历日期"></select>
+        </div>
+        <label class="small inline-check-label anniv-leap-check" id="aLunarLeapWrap">
+          <input id="aLunarLeap" type="checkbox" class="checkbox-auto"> 闰月
+        </label>
+      </div>
     </div>
     <div class="row-spread mt-10">
       <label class="small inline-check-label">
@@ -1114,7 +1137,7 @@
 <script defer src="./rpg-data.js?v=432"></script>
 <script defer src="./rpg-engine.js?v=432"></script>
 <script defer src="./wealth-core.js?v=432"></script>
-<script defer src="./app.js?v=432"></script>
+<script defer src="./app.js?v=434"></script>
 <script defer src="./bazi-hepan.js?v=432"></script>
 <script defer src="./xiaoliuren.js?v=432"></script>
 <script defer src="./matrix-page.js?v=432"></script>

@@ -4445,3 +4445,89 @@ html[data-style][data-theme="dark"] .top .actions .more-menu-dropdown .btn.more-
     height: 3px;
   }
 }
+
+/* 5. 纪念日弹窗公历/农历切换与预览 */
+.anniv-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.anniv-form [hidden] {
+  display: none !important;
+}
+.anniv-cal-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.anniv-cal-switch {
+  display: inline-flex;
+  gap: 6px;
+}
+.anniv-cal-switch .btn.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
+html[data-style^="emerald"] .anniv-cal-switch .btn.active {
+  background: linear-gradient(135deg, #1E5740 0%, #103527 100%);
+  border-color: #C8A86B;
+  color: #F7F2E4;
+}
+html[data-style^="emerald"][data-theme="dark"] .anniv-cal-switch .btn.active {
+  background: linear-gradient(135deg, #276E52 0%, #154432 100%);
+  border-color: #D6B87A;
+}
+.anniv-preview {
+  font-size: 12px;
+  color: var(--text-3);
+  font-variant-numeric: tabular-nums;
+}
+.anniv-preview.is-warn {
+  color: var(--seal);
+  font-weight: 500;
+}
+.anniv-lunar-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  gap: 8px;
+  align-items: center;
+}
+.anniv-lunar-grid.has-year {
+  grid-template-columns: 1.15fr 0.95fr 0.95fr auto;
+}
+.anniv-field select {
+  width: 100%;
+}
+.anniv-leap-check {
+  white-space: nowrap;
+  padding: 0 4px;
+}
+.anniv-tag-lunar {
+  display: inline-flex;
+  align-items: center;
+  margin-left: 6px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 500;
+  color: var(--seal);
+  background: var(--seal-wash);
+  border: 1px solid color-mix(in srgb, var(--seal) 28%, transparent);
+  vertical-align: middle;
+}
+#annivManage .log-row-3col > div:first-child {
+  min-width: 0;
+}
+@media (max-width: 720px) {
+  .anniv-lunar-grid,
+  .anniv-lunar-grid.has-year {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  #aLunarYearWrap,
+  .anniv-leap-check {
+    grid-column: 1 / -1;
+  }
+}
