@@ -16,6 +16,7 @@
 <link rel="stylesheet" href="./styles.css?v=434">
 <link rel="stylesheet" href="./wealth-book.css?v=432">
 <link rel="stylesheet" href="./rpg.css?v=432">
+<link rel="stylesheet" href="./aesthetic-polish.css?v=435">
 <script>
 (function(){
   try{
@@ -1146,14 +1147,6 @@
 <section id="wealthPage" hidden aria-label="锦账 · 私人清册" aria-hidden="true">
   <header class="sz-head"><div class="sz-head-inner"><div><h1>锦账</h1></div><div class="sz-head-right"><button class="btn sm style-pill-btn" id="szStyleBtn" type="button" aria-haspopup="menu" aria-expanded="false" title="切换视觉风格（Alt+Shift+G 秒切墨本/祖母绿）"><i class="style-dot" aria-hidden="true"></i><span id="szStyleLabel">祖母绿</span><span class="style-caret" aria-hidden="true">▾</span></button><button class="btn sm ghost" id="szSettings" type="button">设置</button><button class="btn primary" id="szClose" type="button">返回日历</button></div></div>
   <nav class="sz-tabs" role="tablist" aria-label="锦账导航"><button class="sz-tab" role="tab" aria-selected="true" data-sz-tab="record">记账</button><button class="sz-tab" role="tab" aria-selected="false" data-sz-tab="assets">盘子</button><button class="sz-tab" role="tab" aria-selected="false" data-sz-tab="review">复盘</button></nav></header>
-
-<div class="profile-import-bar" id="profileImportBar" role="status">
-  <span>尚未载入专属隐私档案（RPG / 课程 / 八字设定），导入一次即可自动同步到全部设备。</span>
-  <div class="flex-gap-sm">
-    <button class="btn sm primary" id="barImportProfileBtn" type="button">导入专属档案</button>
-    <button class="btn sm ghost" id="barDismissProfileBtn" type="button">稍后</button>
-  </div>
-</div>
   <div class="sz-scroll"><main id="szContent" class="sz-content"></main></div><dialog class="sz-dialog" id="szDialog" aria-label="锦账操作"></dialog><input type="file" id="szImport" hidden accept=".json,application/json">
 </section>
 </body>
