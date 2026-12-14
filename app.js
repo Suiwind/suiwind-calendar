@@ -314,6 +314,7 @@ let activeReviewType = 'week';
 let editingCountdownId = '';
 let timerInterval = null;
 let pendingRecurring = null;
+let pendingEditTask = null;
 
 /* ===== 私密课表系统 ===== */
 function scheduleProfile() {
@@ -441,6 +442,36 @@ const finItem = d => (D.FINANCE_PLAN || []).find(x => x.originalDay === Number(d
 const mathItem = d => (D.MATH_PLAN || []).find(x => x.day === Number(d));
 const mathDur = x => (x?.lectures || []).reduce((s, l) => s + durSec(l.duration), 0);
 
+let _ncreActivityCache = null;
+function buildNcreActivityIndex() {
+  const map = {};
+  const s = rawGet('ncre2Wps', null);
+  if (!s || typeof s !== 'object') return map;
+  const add = (ts, kind) => {
+    const n = Number(ts);
+    if (!Number.isFinite(n) || n <= 0) return;
+    const dk = bjDateKey(new Date(n));
+    if (!dateOk(dk)) return;
+    if (!map[dk]) map[dk] = { tasks: 0, sets: 0, mcq: 0, mocks: 0 };
+    map[dk][kind] += 1;
+  };
+  Object.values(s.tasks || {}).forEach(v => { if (v && !v.deleted && v.done) add(v.updatedAt, 'tasks'); });
+  Object.values(s.sets || {}).forEach(v => { if (v && !v.deleted && (v.done || v.redo)) add(v.updatedAt, 'sets'); });
+  Object.values(s.mcq || {}).forEach(v => { if (v && !v.deleted && Number(v.attempts || 0) > 0) add(v.updatedAt, 'mcq'); });
+  Object.values(s.mocks || {}).forEach(v => { if (v && !v.deleted) add(v.updatedAt, 'mocks'); });
+  return map;
+}
+function ncreCompletionsOn(k, idx = _ncreActivityCache || buildNcreActivityIndex()) {
+  const rec = idx?.[k];
+  if (!rec) return [];
+  const parts = [];
+  if (rec.tasks) parts.push(`${rec.tasks}项任务`);
+  if (rec.sets) parts.push(`${rec.sets}套真题`);
+  if (rec.mcq) parts.push(`${rec.mcq}道选择`);
+  if (rec.mocks) parts.push(`${rec.mocks}次模考`);
+  return parts.length ? [`WPS备考 · ${parts.join(' / ')}`] : [];
+}
+
 function completionsOn(k) {
   const out = [];
   (D.FINANCE_EXEC_ORDER || []).forEach(d => { if (entryDate(LS.finance.completions[String(d)]) === k) out.push(`财经 · ${finItem(d)?.title || 'Day ' + d}`); });
@@ -451,6 +482,9 @@ function completionsOn(k) {
       if (!out.includes(lbl)) out.push(lbl);
     });
   }
+  ncreCompletionsOn(k).forEach(lbl => {
+    if (!out.includes(lbl)) out.push(lbl);
+  });
   return out;
 }
 
@@ -658,6 +692,7 @@ const annivOn = d => A.filter(a => {
   return m === d.getMonth() && day === d.getDate();
 });
 const deadlineOn = d => DG.filter(g => g.dueDate === fmt(d));
+const deadlineDoneOn = k => DG.some(g => g && g.done && ((g.completedAt ? bjDateKey(g.completedAt) : g.dueDate) === k));
 function occurs(rule, d) {
   const st = parse(rule.startDate), cur = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 12), k = fmt(cur);
   if (cur < st || (rule.endDate && cur > parse(rule.endDate)) || (rule.skipDates || []).includes(k)) return false;
@@ -713,6 +748,8 @@ function renderCal(animate = false) {
   const f = new Date(y, m, 1, 12), off = (f.getDay() + 6) % 7, start = new Date(y, m, 1 - off, 12);
 
   let monthTotal = 0, monthDone = 0;
+  _ncreActivityCache = buildNcreActivityIndex();
+  try {
   for (let i = 0; i < 42; i++) {
     const d = new Date(start); d.setDate(start.getDate() + i);
     const k = fmt(d), li = lunar(d), h = H[k], an = annivOn(d), ddl = deadlineOn(d), cds = countdownsOn(d);
@@ -736,7 +773,7 @@ function renderCal(animate = false) {
     const rel = dayDiff(d, td);
     const isOther = d.getMonth() !== m;
     const isWeekend = d.getDay() === 0 || d.getDay() === 6;
-    const hasFootprint = rel < 0 && !isOther && (learned || reflected || done > 0);
+    const hasFootprint = rel < 0 && !isOther && (learned || reflected || done > 0 || deadlineDoneOn(k));
     const b = document.createElement('button');
     b.type = 'button';
     b.dataset.date = k;
@@ -755,6 +792,7 @@ function renderCal(animate = false) {
     b.onclick = () => { sel = new Date(d); renderCal(); renderSide(); };
     g.appendChild(b);
   }
+  } finally { _ncreActivityCache = null; }
   $('#monthProgressText').textContent = monthTotal ? `本月任务 ${monthDone} / ${monthTotal}（${Math.round(monthDone / monthTotal * 100)}%）` : '本月暂无任务';
 }
 
@@ -802,6 +840,51 @@ function renderTodayFocus() {
   $('#focusOpenCottage').onclick = () => openLearning('cottage');
 }
 
+const REPEAT_LABELS = { daily: '每天重复', weekly: '每周重复', monthly: '每月重复' };
+
+function syncTaskEditRepeatUI() {
+  const repEl = $('#editTaskRepeat');
+  const rangeWrap = $('#editTaskDateRangeWrap');
+  const hintEl = $('#editTaskHistoryHint');
+  if (!repEl || !rangeWrap || !hintEl || !pendingEditTask) return;
+  const rep = repEl.value;
+  const isRec = !!pendingEditTask.recurring;
+  const noneOpt = repEl.querySelector('option[value="none"]');
+  if (noneOpt) noneOpt.disabled = isRec;
+  rangeWrap.hidden = rep === 'none';
+  if (isRec) {
+    const rule = RT.find(x => x.id === pendingEditTask.id);
+    const doneN = (rule?.doneDates || []).length;
+    hintEl.textContent = doneN
+      ? `将完整保留已有的 ${doneN} 天历史完成记录与日历足迹；把开始日期往前调即可补齐之前的日子。如需停止重复，请点删除图标选「从这一天起结束重复」。`
+      : '把开始日期往前调即可补齐之前的日子；如需停止重复，请点删除图标选「从这一天起结束重复」。';
+  } else if (rep !== 'none') {
+    if ($('#editTaskStart') && !$('#editTaskStart').value) $('#editTaskStart').value = pendingEditTask.dateKey;
+    hintEl.textContent = '将升级为重复任务，并保留该任务在当天的完成状态。';
+  } else {
+    hintEl.textContent = `单次任务（${pendingEditTask.dateKey}）；如需改为每天/每周重复，可直接切换上方「重复方式」。`;
+  }
+}
+
+function openTaskEditModal(task, dateObj) {
+  const dk = fmt(dateObj);
+  const src = task.recurring ? RT.find(x => x.id === task.id) : (T[dk] || []).find(x => x.id === task.id);
+  if (!src) return;
+  pendingEditTask = { id: src.id, recurring: !!task.recurring, dateKey: dk };
+  $('#editTaskText').value = src.text || '';
+  $('#editTaskPriority').value = src.priority || 'medium';
+  $('#editTaskReminder').value = src.reminder || '';
+  $('#editTaskRepeat').value = task.recurring ? (src.repeat || 'daily') : 'none';
+  $('#editTaskStart').value = task.recurring ? (src.startDate || dk) : dk;
+  $('#editTaskEnd').value = task.recurring ? (src.endDate || '') : '';
+  $('#taskEditSubtitle').textContent = task.recurring
+    ? `重复任务 · 当前起点 ${src.startDate || dk}${src.endDate ? ` ～ ${src.endDate}` : ' · 长期'}`
+    : `单次任务 · ${dk}`;
+  syncTaskEditRepeatUI();
+  $('#taskEditModal').classList.add('show');
+  setTimeout(() => $('#editTaskText')?.focus(), 40);
+}
+
 function renderTasks() {
   const e = $('#tasks'), arr = allTasksFor(sel);
   e.innerHTML = '';
@@ -816,12 +899,20 @@ function renderTasks() {
     const row = document.createElement('div');
     row.className = 'task' + (t.done ? ' done' : '');
     const pTxt = t.priority === 'high' ? '高' : t.priority === 'low' ? '低' : '中';
-    row.innerHTML = `<input type="checkbox" ${t.done ? 'checked' : ''}><div class="txt"><div>${esc(t.text)}</div><div class="meta"><span class="meta-tag ${t.priority || 'medium'}">${pTxt}优先</span>${t.reminder ? `<span class="meta-tag info">${ico('clock', 'ico-sm')}${esc(t.reminder)}</span>` : ''}${t.recurring ? `<span class="meta-tag info">${ico('rotate-cw', 'ico-sm')}重复</span>` : ''}</div></div><button class="x" type="button" aria-label="删除">${ico('x', 'ico-sm')}</button>`;
+    const repLabel = t.recurring ? (REPEAT_LABELS[t.repeat] || '重复') : '';
+    row.innerHTML = `<input type="checkbox" ${t.done ? 'checked' : ''}><div class="txt"><div>${esc(t.text)}</div><div class="meta"><span class="meta-tag ${t.priority || 'medium'}">${pTxt}优先</span>${t.reminder ? `<span class="meta-tag info">${ico('clock', 'ico-sm')}${esc(t.reminder)}</span>` : ''}${t.recurring ? `<span class="meta-tag info">${ico('rotate-cw', 'ico-sm')}${repLabel}</span>` : ''}</div></div><div class="task-actions"><button class="task-edit-btn" type="button" title="编辑任务" aria-label="编辑任务">${ico('edit', 'ico-sm')}</button><button class="x" type="button" title="删除任务" aria-label="删除">${ico('x', 'ico-sm')}</button></div>`;
     row.querySelector('input').onchange = ev => { setTaskDone(t, sel, ev.target.checked); renderCal(); renderTasks(); };
+    row.querySelector('.task-edit-btn').onclick = () => openTaskEditModal(t, sel);
     row.querySelector('.x').onclick = () => {
       if (t.recurring) {
+        const rule = RT.find(x => x.id === t.id);
+        const doneN = (rule?.doneDates || []).length;
         pendingRecurring = { task: t, date: new Date(sel) };
         $('#repeatActionDesc').textContent = `${t.text} · ${fmt(sel)}`;
+        if ($('#repeatActionMeta')) {
+          const rangeTxt = rule ? `起点 ${rule.startDate}${rule.endDate ? ` ～ ${rule.endDate}` : ' · 长期重复'}` : '';
+          $('#repeatActionMeta').textContent = `${rangeTxt}${rangeTxt ? ' · ' : ''}已累计 ${doneN} 天历史完成足迹。若仅想以后不再重复，建议选第二项以保留历史。`;
+        }
         $('#repeatActionModal').classList.add('show');
       } else {
         T[fmt(sel)] = (T[fmt(sel)] || []).filter(x => x.id !== t.id);
@@ -894,7 +985,7 @@ function saveDraftR() {
   $('#saved').textContent = '保存中…';
   reflectTimer = setTimeout(() => {
     R[k] = { ...(R[k] || {}), q1: $('#q1').value, q2: $('#q2').value, q3: $('#q3').value, updatedAt: isoNow(), confirmRequired: true };
-    S.s('reflections', R, { typing: true }); renderStreak(); if (fmt(sel) === k) renderReflectState(R[k]);
+    S.s('reflections', R, { typing: true }); renderStreak(); renderCal(); if (fmt(sel) === k) renderReflectState(R[k]);
   }, 280);
 }
 function finishR() {
@@ -903,11 +994,11 @@ function finishR() {
   if (![q1, q2, q3].some(x => x.trim())) { toast('先写一点再完成吧'); return; }
   const st = isoNow();
   R[k] = { ...(R[k] || {}), q1, q2, q3, updatedAt: st, completedAt: st, confirmRequired: false };
-  S.s('reflections', R); renderReflectState(R[k]); renderStreak(); toast('今日复盘已完成', true);
+  S.s('reflections', R); renderReflectState(R[k]); renderStreak(); renderCal(); toast('今日复盘已完成', true);
 }
 
 function renderStreak() {
-  let n = 0; const d = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 12);
+  let n = 0; const td = todayDate(), d = new Date(td.getFullYear(), td.getMonth(), td.getDate(), 12);
   while (true) {
     const r = R[fmt(d)];
     if (r && reflectHas(r)) { n++; d.setDate(d.getDate() - 1); } else break;
@@ -916,9 +1007,9 @@ function renderStreak() {
 }
 
 function renderNextTerm() {
-  const t = nextSolarTerm(now);
+  const td = todayDate(), t = nextSolarTerm(td);
   if (!t) return;
-  const n = dayDiff(t.date, now);
+  const n = dayDiff(t.date, td);
   $('#nextTermPill').textContent = n === 0 ? `今日 · ${t.name}` : `${t.name} · ${n}天后`;
 }
 
@@ -942,6 +1033,7 @@ function renderSide() {
     evEl.innerHTML = tags.join('');
   }
   if (!$('#deadlineInput').value.trim()) $('#deadlineDate').value = k;
+  if ($('#repeatStart') && ($('#repeatEndWrap')?.hidden || !$('#repeatStart').value)) $('#repeatStart').value = k;
 
   renderTodayFocus();
   renderSchedule();
@@ -2238,7 +2330,7 @@ function bindEvents() {
     if (e.key === 'Escape' && !e.defaultPrevented) {
       closeStyleMenu();
       setMoreMenuOpen(false);
-      ['learningModal', 'reviewModal', 'cloudModal', 'scheduleModal', 'repeatActionModal', 'modal', 'aiModal'].forEach(id => $('#' + id)?.classList.remove('show'));
+      ['learningModal', 'reviewModal', 'cloudModal', 'scheduleModal', 'repeatActionModal', 'taskEditModal', 'modal', 'aiModal'].forEach(id => $('#' + id)?.classList.remove('show'));
     }
     if (e.altKey && e.shiftKey && !e.ctrlKey && !e.metaKey && (e.code === 'KeyG' || String(e.key || '').toLowerCase() === 'g')) {
       e.preventDefault();
@@ -2266,14 +2358,27 @@ function bindEvents() {
   const doAddTask = () => {
     const v = $('#taskInput').value.trim(); if (!v) return;
     const item = { id: uuid(), text: v, priority: $('#priority').value, reminder: $('#reminder').value || '', repeat: $('#repeat').value, done: false };
-    if (item.repeat === 'none') { const k = fmt(sel); T[k] = T[k] || []; T[k].push(item); S.s('tasks', T); }
-    else { RT.push({ ...item, startDate: fmt(sel), endDate: $('#repeatEnd').value || '', doneDates: [], skipDates: [] }); S.s('recurringTasks', RT); }
-    $('#taskInput').value = ''; $('#reminder').value = ''; $('#repeat').value = 'none'; $('#repeatEnd').value = ''; $('#repeatEndWrap').hidden = true;
+    if (item.repeat === 'none') {
+      const k = fmt(sel); T[k] = T[k] || []; T[k].push(item); S.s('tasks', T);
+    } else {
+      const startVal = $('#repeatStart')?.value || '';
+      const startDate = dateOk(startVal) ? startVal : fmt(sel);
+      const endDate = $('#repeatEnd')?.value || '';
+      if (endDate && (!dateOk(endDate) || endDate < startDate)) { toast('截止日期不能早于开始日期'); return; }
+      RT.push({ ...item, startDate, endDate, doneDates: [], skipDates: [] }); S.s('recurringTasks', RT);
+    }
+    $('#taskInput').value = ''; $('#reminder').value = ''; $('#repeat').value = 'none';
+    if ($('#repeatStart')) $('#repeatStart').value = fmt(sel);
+    $('#repeatEnd').value = ''; $('#repeatEndWrap').hidden = true;
     renderCal(); renderTasks();
   };
   $('#addTask').onclick = doAddTask;
   $('#taskInput').onkeydown = e => { if (e.key === 'Enter') doAddTask(); };
-  $('#repeat').onchange = () => { $('#repeatEndWrap').hidden = $('#repeat').value === 'none'; };
+  $('#repeat').onchange = () => {
+    const isNone = $('#repeat').value === 'none';
+    $('#repeatEndWrap').hidden = isNone;
+    if (!isNone && $('#repeatStart') && !$('#repeatStart').value) $('#repeatStart').value = fmt(sel);
+  };
 
   $('#addDeadline').onclick = () => {
     const text = $('#deadlineInput').value.trim(), dueDate = $('#deadlineDate').value;
@@ -2295,23 +2400,99 @@ function bindEvents() {
   // 重复任务弹窗
   const closeRep = () => { pendingRecurring = null; $('#repeatActionModal').classList.remove('show'); };
   $('#closeRepeatAction').onclick = closeRep;
+  $('#repeatActionModal').onclick = e => { if (e.target === $('#repeatActionModal')) closeRep(); };
   $('#repeatSkipOne').onclick = () => {
     if (!pendingRecurring) return;
     const r = RT.find(x => x.id === pendingRecurring.task.id);
     if (r) { r.skipDates = [...new Set([...(r.skipDates || []), fmt(pendingRecurring.date)])]; S.s('recurringTasks', RT); }
-    closeRep(); renderCal(); renderTasks();
+    closeRep(); renderCal(); renderTasks(); toast('已跳过这一天');
   };
   $('#repeatEndFromHere').onclick = () => {
     if (!pendingRecurring) return;
     const r = RT.find(x => x.id === pendingRecurring.task.id);
     if (r) { const prev = new Date(pendingRecurring.date); prev.setDate(prev.getDate() - 1); r.endDate = fmt(prev); S.s('recurringTasks', RT); }
-    closeRep(); renderCal(); renderTasks();
+    closeRep(); renderCal(); renderTasks(); toast('已从今天起结束重复，历史足迹已完整保留', true);
   };
   $('#repeatDeleteAll').onclick = () => {
     if (!pendingRecurring) return;
+    const r = RT.find(x => x.id === pendingRecurring.task.id);
+    const doneN = (r?.doneDates || []).length;
+    const msg = doneN > 0
+      ? `确定彻底删除「${pendingRecurring.task.text}」吗？\n\n这会连同过去 ${doneN} 天的历史完成记录与日历足迹一起清空（系统会先自动留存一份内部快照）。\n\n如果只想以后不再出现，点「取消」后改选「从这一天起结束重复」即可保留全部历史足迹。`
+      : `确定彻底删除整个重复任务「${pendingRecurring.task.text}」吗？`;
+    if (!confirm(msg)) return;
+    createBackup('删除重复任务前留档', true);
     RT = RT.filter(x => x.id !== pendingRecurring.task.id); S.s('recurringTasks', RT);
-    closeRep(); renderCal(); renderTasks();
+    closeRep(); renderCal(); renderTasks(); toast('已删除重复任务（删前已自动留档快照）');
   };
+
+  // 编辑任务弹窗（安全修改与起始日期回溯，绝不丢历史足迹）
+  const closeTaskEdit = () => { pendingEditTask = null; $('#taskEditModal')?.classList.remove('show'); };
+  if ($('#closeTaskEdit')) $('#closeTaskEdit').onclick = closeTaskEdit;
+  if ($('#cancelTaskEdit')) $('#cancelTaskEdit').onclick = closeTaskEdit;
+  if ($('#taskEditModal')) $('#taskEditModal').onclick = e => { if (e.target === $('#taskEditModal')) closeTaskEdit(); };
+  if ($('#editTaskRepeat')) $('#editTaskRepeat').onchange = syncTaskEditRepeatUI;
+  const doSaveTaskEdit = () => {
+    if (!pendingEditTask) return;
+    const text = ($('#editTaskText')?.value || '').trim();
+    if (!text) { toast('请填写任务内容'); $('#editTaskText')?.focus(); return; }
+    const priority = $('#editTaskPriority')?.value || 'medium';
+    const reminder = $('#editTaskReminder')?.value || '';
+    const repeat = $('#editTaskRepeat')?.value || 'none';
+    const startDate = $('#editTaskStart')?.value || '';
+    const endDate = $('#editTaskEnd')?.value || '';
+
+    if (pendingEditTask.recurring) {
+      const r = RT.find(x => x.id === pendingEditTask.id);
+      if (!r) { closeTaskEdit(); return; }
+      const nextRepeat = repeat === 'none' ? (r.repeat || 'daily') : repeat;
+      if (!dateOk(startDate)) { toast('请选择有效的开始日期'); return; }
+      if (endDate && (!dateOk(endDate) || endDate < startDate)) { toast('截止日期不能早于开始日期'); return; }
+      r.text = text;
+      r.priority = priority;
+      r.reminder = reminder;
+      r.repeat = nextRepeat;
+      r.startDate = startDate;
+      r.endDate = endDate;
+      S.s('recurringTasks', RT);
+    } else {
+      const dk = pendingEditTask.dateKey;
+      const list = T[dk] || [];
+      const orig = list.find(x => x.id === pendingEditTask.id);
+      if (!orig) { closeTaskEdit(); return; }
+      if (repeat === 'none') {
+        orig.text = text;
+        orig.priority = priority;
+        orig.reminder = reminder;
+        S.s('tasks', T);
+      } else {
+        const nextStart = dateOk(startDate) ? startDate : dk;
+        if (endDate && (!dateOk(endDate) || endDate < nextStart)) { toast('截止日期不能早于开始日期'); return; }
+        T[dk] = list.filter(x => x.id !== orig.id);
+        if (!T[dk].length) delete T[dk];
+        RT.push({
+          id: orig.id,
+          text,
+          priority,
+          reminder,
+          repeat,
+          done: false,
+          startDate: nextStart,
+          endDate,
+          doneDates: orig.done ? [dk] : [],
+          skipDates: []
+        });
+        S.s('tasks', T);
+        S.s('recurringTasks', RT);
+      }
+    }
+    closeTaskEdit();
+    renderCal();
+    renderTasks();
+    toast('任务已保存，历史足迹完整保留', true);
+  };
+  if ($('#saveTaskEdit')) $('#saveTaskEdit').onclick = doSaveTaskEdit;
+  if ($('#editTaskText')) $('#editTaskText').onkeydown = e => { if (e.key === 'Enter') doSaveTaskEdit(); };
 
   // 复盘
   ['q1', 'q2', 'q3'].forEach(id => { $('#' + id).oninput = saveDraftR; });
@@ -2464,6 +2645,9 @@ function bindEvents() {
   window.addEventListener('storage', e => {
     if (e.key === 'zx_privateProfile') {
       applyPrivateProfileRuntime(rawGet('privateProfile', null));
+    } else if (e.key === 'zx_ncre2Wps') {
+      renderCal();
+      renderTodayFocus();
     }
   });
   $('#exportBtn').onclick = () => downloadText(`苏伊温德日历备份_${fmt(now)}.json`, JSON.stringify(snapshotData(), null, 2), 'application/json');
@@ -2826,6 +3010,8 @@ window.SUIWIND_BRIDGE = {
   ncreSave: (value) => {
     const merged = mergeNcreState(rawGet('ncre2Wps', null), value);
     S.s('ncre2Wps', merged);
+    renderCal();
+    renderTodayFocus();
     return merged;
   },
   ncreCloudStatus: () => ({
@@ -2984,6 +3170,7 @@ function initRpgBridge() {
       R[k] = { ...prev, q2: nextQ2, updatedAt: isoNow(), confirmRequired: prev.confirmRequired ?? false };
       S.s('reflections', R);
       renderStreak();
+      renderCal();
       if (fmt(sel) === k) renderSide();
     },
     refreshHostViews() {

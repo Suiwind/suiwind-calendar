@@ -675,3 +675,15 @@ html:not(#_) :is(#wealthPage .sz-head,.xlr-head,.bazi-head,.matrix-head) .btn.pr
   html:not(#_) .day-badge.exam:not(.weeknum){background:var(--ap-accent)}
   html:not(#_) .day-badge.work:not(.weeknum){background:var(--ap-ink-3)}
 }
+
+/* 8. Task edit modal & footprint safety notice polish (v436) */
+html:not(#_) .task-edit-btn{color:var(--ap-ink-3);border-radius:8px}
+@media (hover:hover){
+  html:not(#_) .task-edit-btn:hover{color:var(--ap-accent);background:var(--ap-accent-soft)}
+}
+html:not(#_) :is(.task-edit-hint,.repeat-action-note){
+  color:var(--ap-ink-2);
+  background:var(--ap-card-2);
+  border-color:var(--ap-line);
+  border-radius:10px;
+}

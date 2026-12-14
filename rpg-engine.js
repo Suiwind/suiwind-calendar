@@ -3293,8 +3293,8 @@
       }
       saveState(); render();
     },
-    hasStudyActivityOn(dateKey) { return Object.values(state.txLedger).some(tx => tx && !tx.revoked && tx.dateKey === dateKey && ['focus', 'daily_monster', 'wrong_monster', 'fitness', 'ai_eval', 'term_slay'].includes(tx.type)); },
-    completionsSummaryOn(dateKey) { return Object.values(state.txLedger).filter(tx => tx && !tx.revoked && tx.dateKey === dateKey && ['focus', 'daily_monster', 'wrong_monster', 'fitness', 'ai_eval', 'term_slay'].includes(tx.type)).map(tx => tx.label); },
+    hasStudyActivityOn(dateKey) { return Object.values(state.txLedger).some(tx => tx && !tx.revoked && tx.dateKey === dateKey && ['focus', 'en_log', 'daily_monster', 'wrong_monster', 'fitness', 'ai_eval', 'term_slay', 'boss_clear'].includes(tx.type)); },
+    completionsSummaryOn(dateKey) { return Object.values(state.txLedger).filter(tx => tx && !tx.revoked && tx.dateKey === dateKey && ['focus', 'en_log', 'daily_monster', 'wrong_monster', 'fitness', 'ai_eval', 'term_slay', 'boss_clear'].includes(tx.type)).map(tx => tx.label); },
     openModal(preferTab) {
       ui.activeModal = '';
       ui.decorating = false;
