@@ -442,36 +442,6 @@ const finItem = d => (D.FINANCE_PLAN || []).find(x => x.originalDay === Number(d
 const mathItem = d => (D.MATH_PLAN || []).find(x => x.day === Number(d));
 const mathDur = x => (x?.lectures || []).reduce((s, l) => s + durSec(l.duration), 0);
 
-let _ncreActivityCache = null;
-function buildNcreActivityIndex() {
-  const map = {};
-  const s = rawGet('ncre2Wps', null);
-  if (!s || typeof s !== 'object') return map;
-  const add = (ts, kind) => {
-    const n = Number(ts);
-    if (!Number.isFinite(n) || n <= 0) return;
-    const dk = bjDateKey(new Date(n));
-    if (!dateOk(dk)) return;
-    if (!map[dk]) map[dk] = { tasks: 0, sets: 0, mcq: 0, mocks: 0 };
-    map[dk][kind] += 1;
-  };
-  Object.values(s.tasks || {}).forEach(v => { if (v && !v.deleted && v.done) add(v.updatedAt, 'tasks'); });
-  Object.values(s.sets || {}).forEach(v => { if (v && !v.deleted && (v.done || v.redo)) add(v.updatedAt, 'sets'); });
-  Object.values(s.mcq || {}).forEach(v => { if (v && !v.deleted && Number(v.attempts || 0) > 0) add(v.updatedAt, 'mcq'); });
-  Object.values(s.mocks || {}).forEach(v => { if (v && !v.deleted) add(v.updatedAt, 'mocks'); });
-  return map;
-}
-function ncreCompletionsOn(k, idx = _ncreActivityCache || buildNcreActivityIndex()) {
-  const rec = idx?.[k];
-  if (!rec) return [];
-  const parts = [];
-  if (rec.tasks) parts.push(`${rec.tasks}项任务`);
-  if (rec.sets) parts.push(`${rec.sets}套真题`);
-  if (rec.mcq) parts.push(`${rec.mcq}道选择`);
-  if (rec.mocks) parts.push(`${rec.mocks}次模考`);
-  return parts.length ? [`WPS备考 · ${parts.join(' / ')}`] : [];
-}
-
 function completionsOn(k) {
   const out = [];
   (D.FINANCE_EXEC_ORDER || []).forEach(d => { if (entryDate(LS.finance.completions[String(d)]) === k) out.push(`财经 · ${finItem(d)?.title || 'Day ' + d}`); });
@@ -482,9 +452,6 @@ function completionsOn(k) {
       if (!out.includes(lbl)) out.push(lbl);
     });
   }
-  ncreCompletionsOn(k).forEach(lbl => {
-    if (!out.includes(lbl)) out.push(lbl);
-  });
   return out;
 }
 
@@ -748,8 +715,6 @@ function renderCal(animate = false) {
   const f = new Date(y, m, 1, 12), off = (f.getDay() + 6) % 7, start = new Date(y, m, 1 - off, 12);
 
   let monthTotal = 0, monthDone = 0;
-  _ncreActivityCache = buildNcreActivityIndex();
-  try {
   for (let i = 0; i < 42; i++) {
     const d = new Date(start); d.setDate(start.getDate() + i);
     const k = fmt(d), li = lunar(d), h = H[k], an = annivOn(d), ddl = deadlineOn(d), cds = countdownsOn(d);
@@ -792,52 +757,13 @@ function renderCal(animate = false) {
     b.onclick = () => { sel = new Date(d); renderCal(); renderSide(); };
     g.appendChild(b);
   }
-  } finally { _ncreActivityCache = null; }
   $('#monthProgressText').textContent = monthTotal ? `本月任务 ${monthDone} / ${monthTotal}（${Math.round(monthDone / monthTotal * 100)}%）` : '本月暂无任务';
 }
 
 function renderTodayFocus() {
   const box = $('#todayFocusBox'); if (!box) return;
-  const k = fmt(sel);
-  if (k !== todayKey()) {
-    const items = completionsOn(k);
-    box.innerHTML = items.length
-      ? `<div class="focus-card"><div class="focus-card-kicker"><span>当日学习记录</span><span>${items.length} 项</span></div><div class="small">${items.map(esc).join(' · ')}</div></div>`
-      : '';
-    return;
-  }
-  const active = LS.studyTimer.active;
-  const busy = !!LS.busyDates[k];
-  const fd = nextFinDay(), md = nextMathDay();
-  const rpg = window.SuiwindRPG;
-  const derived = rpg ? rpg.getDerived() : null;
-  const dm = rpg ? rpg.getTodayDailyMonster() : null;
-  const sat = rpg ? rpg.isSaturday() : (todayDate().getDay() === 6);
-
-  let title = '今日核心队列已清零', meta = '可以去小屋歇息或轻量复盘。', tab = 'hall';
-  if (active) { title = `正在专注：${active.subject}`; meta = `已累计 ${secHuman(activeFocusSec())}，点击进入此间纪元结算。`; tab = 'timer'; }
-  else if (sat) { title = '🌿 周六休整结界 · 安心放空'; meta = '法定全休日不刷日常怪，主动记录依然 100% 计奖。'; }
-  else if (busy) { title = '今日已设为缓冲日'; meta = '不强推新进度，保持轻松节奏。'; }
-  else if (dm && !dm.slain) { title = `今日英语怪 · ${dm.name}`; meta = `财经 Day ${fd || '—'} · 高数 Day ${md || '—'}`; }
-  else if (fd) { title = `财经 · ${finItem(fd)?.title || 'Day ' + fd}`; meta = `高数下一项：Day ${md || '已完成'} · 英语累计 ${derived ? derived.enMinutesTotal : 0} 分钟`; }
-  else if (md) { title = `高数 · Day ${md}`; meta = '按序推进即可。'; }
-
-  const lvBadge = derived ? `Lv.${derived.lvInfo.level} ${derived.lvInfo.title}` : '今日推进';
-  box.innerHTML = `
-    <div class="focus-card">
-      <div class="focus-card-kicker">
-        <span>🗡️ ${esc(lvBadge)}</span>
-        <span>今日专注 ${secHuman(todayStudySec())}</span>
-      </div>
-      <div class="focus-card-title">${esc(title)}</div>
-      <div class="focus-card-meta">${esc(meta)}</div>
-      <div class="focus-card-actions">
-        <button class="btn sm primary" id="focusOpenLearn" type="button">${active ? '回到计时' : '踏入此间'}</button>
-        <button class="btn sm soft" id="focusOpenCottage" type="button">🏡 小屋</button>
-      </div>
-    </div>`;
-  $('#focusOpenLearn').onclick = () => openLearning(tab);
-  $('#focusOpenCottage').onclick = () => openLearning('cottage');
+  // 此间纪元主功能当前暂搁，主页右侧保持纯粹，不渲染 RPG 焦点卡干扰课表视图
+  box.innerHTML = '';
 }
 
 const REPEAT_LABELS = { daily: '每天重复', weekly: '每周重复', monthly: '每月重复' };
@@ -2498,8 +2424,10 @@ function bindEvents() {
   ['q1', 'q2', 'q3'].forEach(id => { $('#' + id).oninput = saveDraftR; });
   $('#completeReflection').onclick = finishR;
 
-  // 此间纪元
-  $('#learningBtn').onclick = () => openLearning('today');
+  // 此间纪元 & 暂搁模块入口（收于「更多」菜单，点击后自动收起菜单）
+  $('#learningBtn').onclick = () => { setMoreMenuOpen(false); openLearning('today'); };
+  $('#matrixBtn')?.addEventListener('click', () => setMoreMenuOpen(false));
+  $('#ncreBtn')?.addEventListener('click', () => setMoreMenuOpen(false));
   $('#closeLearning').onclick = () => $('#learningModal').classList.remove('show');
   $('#learningModal').onclick = e => { if (e.target === $('#learningModal')) $('#learningModal').classList.remove('show'); };
   document.querySelectorAll('[data-learning-tab]').forEach(b => { b.onclick = () => { activeLearningTab = b.dataset.learningTab; renderLearningPanel(); }; });
@@ -2645,9 +2573,6 @@ function bindEvents() {
   window.addEventListener('storage', e => {
     if (e.key === 'zx_privateProfile') {
       applyPrivateProfileRuntime(rawGet('privateProfile', null));
-    } else if (e.key === 'zx_ncre2Wps') {
-      renderCal();
-      renderTodayFocus();
     }
   });
   $('#exportBtn').onclick = () => downloadText(`苏伊温德日历备份_${fmt(now)}.json`, JSON.stringify(snapshotData(), null, 2), 'application/json');
@@ -3010,8 +2935,6 @@ window.SUIWIND_BRIDGE = {
   ncreSave: (value) => {
     const merged = mergeNcreState(rawGet('ncre2Wps', null), value);
     S.s('ncre2Wps', merged);
-    renderCal();
-    renderTodayFocus();
     return merged;
   },
   ncreCloudStatus: () => ({
