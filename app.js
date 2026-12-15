@@ -924,12 +924,20 @@ function finishR() {
 }
 
 function renderStreak() {
-  let n = 0; const td = todayDate(), d = new Date(td.getFullYear(), td.getMonth(), td.getDate(), 12);
+  let n = 0;
+  const td = todayDate(), d = new Date(td.getFullYear(), td.getMonth(), td.getDate(), 12);
+  const todayDone = !!(R[fmt(d)] && reflectHas(R[fmt(d)]));
+  if (!todayDone) d.setDate(d.getDate() - 1);
   while (true) {
     const r = R[fmt(d)];
     if (r && reflectHas(r)) { n++; d.setDate(d.getDate() - 1); } else break;
   }
-  $('#streakPill').textContent = `连续复盘 ${n} 天`;
+  const pill = $('#streakPill');
+  if (!pill) return;
+  pill.textContent = `连续复盘 ${n} 天`;
+  pill.title = (!todayDone && n > 0)
+    ? `截至昨日已连续复盘 ${n} 天，今晚复盘后将记为 ${n + 1} 天`
+    : (todayDone ? `今日已完成复盘，当前连续 ${n} 天` : '开始记录每日复盘，累计连续天数');
 }
 
 function renderNextTerm() {
@@ -1383,21 +1391,184 @@ function collectPeriod(a, b) {
   return { days, total, done, hiTotal, hiDone, refDays, wrong, right, better };
 }
 
+/* ===== 苏伊温德番茄钟 · 月度复盘联动解析与存储 (SUYIWENDE_POMODORO_REVIEW_V1) ===== */
+const POMO_LINK_MARKER = 'SUYIWENDE_POMODORO_REVIEW_V1';
+
+function formatPomoDur(totalSeconds) {
+  const safe = Math.max(0, Math.round(Number(totalSeconds) || 0));
+  const totalMins = Math.floor(safe / 60);
+  const h = Math.floor(totalMins / 60);
+  const m = totalMins % 60;
+  if (totalMins === 0 && safe > 0) return `${safe}秒`;
+  if (h === 0) return `${m}分钟`;
+  if (m === 0) return `${h}小时`;
+  return `${h}小时${m}分`;
+}
+
+function getPomodoroReviewsMap() {
+  const m = S.g('pomodoroReviews', {});
+  return (m && typeof m === 'object' && !Array.isArray(m)) ? m : {};
+}
+
+function getPomodoroReview(mKey) {
+  return getPomodoroReviewsMap()[mKey] || null;
+}
+
+function savePomodoroReview(mKey, item) {
+  const all = { ...getPomodoroReviewsMap() };
+  if (item) all[mKey] = item;
+  else delete all[mKey];
+  S.s('pomodoroReviews', all);
+}
+
+function parsePomodoroReviewInput(rawText, fallbackMonthKey) {
+  const trimmed = String(rawText || '').trim();
+  if (!trimmed) throw new Error('粘贴或导入的内容为空');
+
+  let payload = null;
+  let mdFallback = '';
+
+  // 1) 纯 JSON 文件（番茄钟「导出文件」）
+  if (trimmed.startsWith('{')) {
+    try {
+      const obj = JSON.parse(trimmed);
+      if (obj && typeof obj === 'object' && (obj.protocol === POMO_LINK_MARKER || Array.isArray(obj.categories) || typeof obj.totalSeconds === 'number')) {
+        payload = obj;
+      }
+    } catch {}
+  }
+
+  // 2) 番茄钟「复制发给日历」的 Markdown + 协议注释块
+  if (!payload) {
+    const startTag = `<!-- ${POMO_LINK_MARKER} `;
+    const idx = trimmed.indexOf(startTag);
+    if (idx >= 0) {
+      const endIdx = trimmed.indexOf('-->', idx + startTag.length);
+      if (endIdx > idx) {
+        const jsonStr = trimmed.slice(idx + startTag.length, endIdx).trim();
+        mdFallback = trimmed.slice(0, idx).trim();
+        try {
+          payload = JSON.parse(jsonStr);
+        } catch {}
+      }
+    }
+  }
+
+  // 3) 结构化标准化，或纯文本 Markdown 兜底导入
+  if (payload && typeof payload === 'object') {
+    const mk = /^\d{4}-\d{2}$/.test(String(payload.monthKey || '')) ? String(payload.monthKey) : fallbackMonthKey;
+    return {
+      protocol: POMO_LINK_MARKER,
+      monthKey: mk,
+      importedAt: isoNow(),
+      totalSeconds: Number(payload.totalSeconds) || 0,
+      sessionCount: Number(payload.sessionCount) || 0,
+      activeDays: Number(payload.activeDays) || 0,
+      dailyAverageSeconds: Number(payload.dailyAverageSeconds) || 0,
+      prevMonthTotalSeconds: Number(payload.prevMonthTotalSeconds) || 0,
+      deltaSeconds: Number(payload.deltaSeconds) || 0,
+      deltaPercent: (payload.deltaPercent === null || payload.deltaPercent === undefined) ? null : Number(payload.deltaPercent),
+      longestStreakDays: Number(payload.longestStreakDays) || 0,
+      peakDayKey: String(payload.peakDayKey || ''),
+      peakDaySeconds: Number(payload.peakDaySeconds) || 0,
+      categories: Array.isArray(payload.categories) ? payload.categories : [],
+      weeklyBreakdown: Array.isArray(payload.weeklyBreakdown) ? payload.weeklyBreakdown : [],
+      dailyBreakdown: Array.isArray(payload.dailyBreakdown) ? payload.dailyBreakdown : [],
+      userReflection: String(payload.userReflection || '').trim(),
+      aiSummary: String(payload.aiSummary || '').trim(),
+      markdownReport: String(payload.markdownReport || mdFallback || '').trim()
+    };
+  }
+
+  // 纯文本兜底
+  return {
+    protocol: 'PLAIN_TEXT',
+    monthKey: fallbackMonthKey,
+    importedAt: isoNow(),
+    totalSeconds: 0,
+    sessionCount: 0,
+    activeDays: 0,
+    dailyAverageSeconds: 0,
+    prevMonthTotalSeconds: 0,
+    deltaSeconds: 0,
+    deltaPercent: null,
+    longestStreakDays: 0,
+    peakDayKey: '',
+    peakDaySeconds: 0,
+    categories: [],
+    weeklyBreakdown: [],
+    dailyBreakdown: [],
+    userReflection: '',
+    aiSummary: '',
+    markdownReport: trimmed
+  };
+}
+
+function buildPomodoroMarkdownBlock(pomo) {
+  if (!pomo) return '';
+  if (pomo.markdownReport) return pomo.markdownReport;
+  const out = [];
+  out.push(`- 番茄钟本月总专注：${formatPomoDur(pomo.totalSeconds)}（${pomo.sessionCount}次，打卡 ${pomo.activeDays} 天，最长连签 ${pomo.longestStreakDays} 天）`);
+  if (pomo.prevMonthTotalSeconds > 0) {
+    const sign = pomo.deltaSeconds >= 0 ? '+' : '-';
+    out.push(`- 较上月变化：${sign}${formatPomoDur(Math.abs(pomo.deltaSeconds))}（${pomo.deltaPercent ?? 0}%）`);
+  }
+  if (pomo.categories?.length) {
+    out.push('', '### 分类分布与上月趋势');
+    pomo.categories.forEach((c, i) => {
+      const pct = ((Number(c.percentage) || 0) * 100).toFixed(1);
+      const dStr = c.prevMonthSeconds === 0 && c.deltaSeconds > 0
+        ? '本月新增'
+        : c.deltaSeconds > 0
+          ? `较上月 +${formatPomoDur(c.deltaSeconds)}`
+          : c.deltaSeconds < 0
+            ? `较上月 -${formatPomoDur(Math.abs(c.deltaSeconds))}`
+            : '与上月持平';
+      out.push(`${i + 1}. **${c.name}**：${formatPomoDur(c.totalSeconds)}（${pct}%，${dStr}）`);
+    });
+  }
+  if (pomo.weeklyBreakdown?.length) {
+    out.push('', '### 每周节奏拆解');
+    pomo.weeklyBreakdown.forEach(w => {
+      out.push(`- ${w.weekLabel}：${formatPomoDur(w.totalSeconds)}（打卡 ${w.activeDays} 天，主攻 ${w.topCategory || '无'}）`);
+    });
+  }
+  if (pomo.dailyBreakdown?.length) {
+    out.push('', '### 每日专注明细');
+    pomo.dailyBreakdown.forEach(d => {
+      const hl = d.highlights?.length ? `｜${d.highlights.join('；')}` : '';
+      out.push(`- ${d.dateKey} (${d.dayOfWeekLabel || ''})：${formatPomoDur(d.totalSeconds)} · ${d.topCategory || ''}${hl}`);
+    });
+  }
+  if (pomo.userReflection) out.push('', '### 番茄钟手写感想', pomo.userReflection);
+  if (pomo.aiSummary) out.push('', '### 番茄钟 AI 专注总结', pomo.aiSummary);
+  return out.join('\n');
+}
+
 function buildReviewMd(type) {
   const isW = type === 'week';
   const a = isW ? startOfWeek(sel) : new Date(sel.getFullYear(), sel.getMonth(), 1, 12);
   const b = isW ? endOfWeek(sel) : new Date(sel.getFullYear(), sel.getMonth() + 1, 0, 12);
   const data = collectPeriod(a, b);
-  const title = isW ? `${fmt(a)} ~ ${fmt(b)} 周复盘` : `${sel.getFullYear()}年${sel.getMonth() + 1}月 月复盘`;
+  const title = isW ? `${fmt(a)} ~ ${fmt(b)} 周复盘` : `${sel.getFullYear()}年${sel.getMonth() + 1}月 综合月复盘`;
   const mKey = isW ? `week:${weekKey(sel)}` : `month:${monthKey(sel)}`;
   const manual = (S.g('reviewNotes', {})[mKey] || '').trim();
+  const pomo = !isW ? getPomodoroReview(mKey) : null;
+  const calStudySec = studySecBetween(fmt(a), fmt(b));
+  const focusLabel = (pomo && pomo.totalSeconds > 0)
+    ? `${formatPomoDur(pomo.totalSeconds)}（来自苏伊温德番茄钟联动）`
+    : secHuman(calStudySec);
+
   const lines = [
     `# ${title}`, '',
     `- 任务完成：${data.done} / ${data.total}（${data.total ? Math.round(data.done / data.total * 100) : 0}%）`,
     `- 高优先级：${data.hiDone} / ${data.hiTotal}`,
     `- 复盘天数：${data.refDays} 天`,
-    `- 专注时长：${secHuman(studySecBetween(fmt(a), fmt(b)))}`, ''
+    `- 专注时长：${focusLabel}`, ''
   ];
+  if (pomo) {
+    lines.push('## 番茄钟月度专注联动（时间分布 · 每周/每日拆解 · 专注总结）', '', buildPomodoroMarkdownBlock(pomo), '');
+  }
   const sec = (h, arr) => {
     lines.push(`## ${h}`, '');
     if (!arr.length) lines.push('暂无记录。', '');
@@ -1411,6 +1582,84 @@ function buildReviewMd(type) {
   return { name: `${title.replace(/[~:/\\*?"<>|]/g, '-')}.md`, text: lines.join('\n') };
 }
 
+function renderPomodoroLinkageHtml(pomo, currentYm) {
+  if (!pomo) {
+    return `
+      <div class="card-box pomo-link-card">
+        <div class="pomo-link-head">
+          <div>
+            <h4>苏伊温德番茄钟 · 月度专注联动</h4>
+            <p class="small">在手机「苏伊温德番茄钟 → 统计 → 月度复盘」点「复制发给日历」或「导出文件」，导入此处即可融入本月综合月复盘与 AI 分析。</p>
+          </div>
+        </div>
+        <div class="pomo-link-actions">
+          <button class="btn sm primary" id="pomoPasteBtn" type="button">一键粘贴导入</button>
+          <button class="btn sm soft" id="pomoToggleBoxBtn" type="button">手动粘贴文本框</button>
+          <button class="btn sm" id="pomoFileBtn" type="button">导入文件 (.json/.md)</button>
+          <input type="file" id="pomoFileInput" hidden accept=".json,.md,.txt,application/json,text/plain">
+        </div>
+        <div id="pomoManualBox" class="pomo-manual-box" style="display:none">
+          <textarea id="pomoManualTextarea" placeholder="把从苏伊温德番茄钟复制的月度复盘文本粘贴到这里…"></textarea>
+          <div class="sync-actions sync-actions-end">
+            <button class="btn sm primary" id="pomoManualConfirmBtn" type="button">确认解析并导入</button>
+          </div>
+        </div>
+      </div>`;
+  }
+
+  const deltaBadge = pomo.prevMonthTotalSeconds > 0
+    ? (pomo.deltaSeconds >= 0
+      ? `较上月 +${formatPomoDur(pomo.deltaSeconds)} (+${pomo.deltaPercent ?? 0}%)`
+      : `较上月 -${formatPomoDur(Math.abs(pomo.deltaSeconds))} (${pomo.deltaPercent ?? 0}%)`)
+    : (pomo.totalSeconds > 0 ? '上月无记录 · 全新启航' : '纯文本复盘已关联');
+
+  const catsHtml = (pomo.categories || []).slice(0, 8).map(c => {
+    const pct = ((Number(c.percentage) || 0) * 100).toFixed(1);
+    const delta = c.prevMonthSeconds === 0 && c.deltaSeconds > 0
+      ? '新增'
+      : c.deltaSeconds > 0
+        ? `+${formatPomoDur(c.deltaSeconds)}`
+        : c.deltaSeconds < 0
+          ? `-${formatPomoDur(Math.abs(c.deltaSeconds))}`
+          : '持平';
+    return `<span class="pomo-cat-pill"><b>${esc(c.name)}</b> ${formatPomoDur(c.totalSeconds)} <em>${pct}% · ${delta}</em></span>`;
+  }).join('');
+
+  const weeksHtml = (pomo.weeklyBreakdown || []).map(w => `
+    <div class="pomo-week-row">
+      <span>${esc(w.weekLabel)}</span>
+      <span><b>${formatPomoDur(w.totalSeconds)}</b> · ${w.activeDays}天 · 主攻 ${esc(w.topCategory || '无')}</span>
+    </div>`).join('');
+
+  const daysHtml = (pomo.dailyBreakdown || []).map(d => `
+    <div class="pomo-day-row">
+      <b>${esc(d.dateKey)} (${esc(d.dayOfWeekLabel || '')})</b>
+      <span>${formatPomoDur(d.totalSeconds)} · ${esc(d.topCategory || '')}${d.highlights?.length ? '｜' + esc(d.highlights.join('；')) : ''}</span>
+    </div>`).join('');
+
+  return `
+    <div class="card-box pomo-link-card is-linked">
+      <div class="pomo-link-head">
+        <div>
+          <h4>苏伊温德番茄钟 · ${esc(pomo.monthKey || currentYm)} 专注复盘已联动</h4>
+          <p class="small">${pomo.totalSeconds > 0 ? `总专注 ${formatPomoDur(pomo.totalSeconds)} · ${pomo.sessionCount}次 · 打卡 ${pomo.activeDays}天 · 最长连签 ${pomo.longestStreakDays}天 · ${deltaBadge}` : '已关联自定义番茄钟文本总结，已融入综合月复盘'}</p>
+        </div>
+        <div class="pomo-link-mini-ops">
+          <button class="btn sm soft" id="pomoPasteBtn" type="button">重新粘贴</button>
+          <button class="btn sm" id="pomoFileBtn" type="button">换文件</button>
+          <button class="btn sm ghost" id="pomoClearBtn" type="button">移除</button>
+          <input type="file" id="pomoFileInput" hidden accept=".json,.md,.txt,application/json,text/plain">
+        </div>
+      </div>
+      ${catsHtml ? `<div class="pomo-cat-wrap">${catsHtml}</div>` : ''}
+      ${weeksHtml ? `<div class="pomo-week-list"><div class="pomo-sub-title">每周节奏拆解</div>${weeksHtml}</div>` : ''}
+      ${pomo.aiSummary ? `<div class="pomo-ai-quote"><div class="pomo-sub-title">番茄钟 AI 专注总结</div><p>${esc(pomo.aiSummary)}</p></div>` : ''}
+      ${pomo.userReflection ? `<div class="pomo-note-quote"><div class="pomo-sub-title">番茄钟本月感想</div><p>${esc(pomo.userReflection)}</p></div>` : ''}
+      ${daysHtml ? `<details class="pomo-days-details"><summary>展开查看每日专注详细拆解 (${pomo.dailyBreakdown.length} 天)</summary><div class="pomo-day-list">${daysHtml}</div></details>` : ''}
+      ${(!catsHtml && !weeksHtml && pomo.markdownReport) ? `<details class="pomo-days-details" open><summary>已导入的复盘原文</summary><pre class="pomo-raw-pre">${esc(pomo.markdownReport)}</pre></details>` : ''}
+    </div>`;
+}
+
 function renderReviewModal() {
   const isW = activeReviewType === 'week';
   $('#weeklyTab').classList.toggle('active', isW);
@@ -1419,8 +1668,13 @@ function renderReviewModal() {
   const b = isW ? endOfWeek(sel) : new Date(sel.getFullYear(), sel.getMonth() + 1, 0, 12);
   const data = collectPeriod(a, b);
   const rate = data.total ? Math.round(data.done / data.total * 100) : 0;
-  const mKey = isW ? `week:${weekKey(sel)}` : `month:${monthKey(sel)}`;
+  const currentYm = monthKey(sel);
+  const mKey = isW ? `week:${weekKey(sel)}` : `month:${currentYm}`;
   const manual = S.g('reviewNotes', {})[mKey] || '';
+  const pomo = !isW ? getPomodoroReview(mKey) : null;
+  const focusMetricVal = (pomo && pomo.totalSeconds > 0)
+    ? `${formatPomoDur(pomo.totalSeconds)}<small> 番茄钟</small>`
+    : secHuman(studySecBetween(fmt(a), fmt(b)));
 
   const groups = isW
     ? data.days.map(d => { const arr = allTasksFor(d); return { label: wd(d), done: arr.filter(x => x.done).length, total: arr.length }; })
@@ -1447,24 +1701,98 @@ function renderReviewModal() {
       <div class="review-metric"><small>任务完成</small><strong>${data.done}<small>/${data.total}</small></strong></div>
       <div class="review-metric"><small>完成率</small><strong>${rate}<small>%</small></strong></div>
       <div class="review-metric"><small>复盘天数</small><strong>${data.refDays}<small> 天</small></strong></div>
-      <div class="review-metric"><small>专注累计</small><strong>${secHuman(studySecBetween(fmt(a), fmt(b)))}</strong></div>
+      <div class="review-metric"><small>专注累计</small><strong>${focusMetricVal}</strong></div>
     </div>
     <div class="card-box"><h4>完成趋势</h4><div class="trend">${trendHtml}</div></div>
+    ${!isW ? renderPomodoroLinkageHtml(pomo, currentYm) : ''}
     <div class="review-grid">
       <div class="card-box reflect-col"><h4>可以做得更好</h4>${listHtml(data.wrong)}</div>
       <div class="card-box reflect-col good"><h4>做对了 / 值得记住</h4>${listHtml(data.right)}</div>
     </div>
     <div class="card-box reflect-col"><h4>具体改进计划</h4>${listHtml(data.better)}</div>
     <div class="card-box">
-      <h4>我的${isW ? '本周' : '本月'}总结</h4>
+      <h4>我的${isW ? '本周' : '本月综合'}总结</h4>
       <textarea id="revManualInput" placeholder="写下这一阶段最重要的感受与下一阶段重点…">${esc(manual)}</textarea>
       <div class="sync-actions sync-actions-end">
-        <button class="btn sm primary" id="aiAnalyzeReviewBtn" type="button">${ico('sparkles', 'ico-sm')} 一键 AI 深度分析</button>
+        <button class="btn sm primary" id="aiAnalyzeReviewBtn" type="button">${ico('sparkles', 'ico-sm')} ${(!isW && pomo) ? '生成综合月复盘 (AI)' : '一键 AI 深度分析'}</button>
         <button class="btn sm soft" id="copyReviewBtn" type="button">复制纯文本</button>
         <button class="btn sm" id="exportReviewBtn" type="button">导出 Markdown</button>
       </div>
       <div id="aiReviewOutput" class="ai-analysis-box" style="${S.g('aiSummaries', {})[mKey] ? '' : 'display:none'}">${esc(S.g('aiSummaries', {})[mKey]?.text || '')}</div>
     </div>`;
+
+  // 绑定番茄钟月复盘联动导入事件
+  if (!isW) {
+    const applyImportedText = (rawText) => {
+      try {
+        const parsed = parsePomodoroReviewInput(rawText, currentYm);
+        const targetKey = `month:${parsed.monthKey || currentYm}`;
+        savePomodoroReview(targetKey, parsed);
+        toast(`已联动导入 ${parsed.monthKey || currentYm} 番茄钟月复盘！`, true);
+        renderReviewModal();
+      } catch (err) {
+        toast(`导入失败：${err.message}`);
+      }
+    };
+    const pasteBtn = $('#pomoPasteBtn');
+    if (pasteBtn) {
+      pasteBtn.onclick = async () => {
+        try {
+          if (!navigator.clipboard?.readText) throw new Error('clipboard_unavailable');
+          const txt = await navigator.clipboard.readText();
+          if (!txt || !txt.trim()) {
+            toast('剪贴板为空，请先在番茄钟点击「复制发给日历」');
+            return;
+          }
+          applyImportedText(txt);
+        } catch {
+          const box = $('#pomoManualBox');
+          if (box) {
+            box.style.display = 'block';
+            $('#pomoManualTextarea')?.focus();
+            toast('当前浏览器限制直读剪贴板，请直接 Ctrl+V 粘贴到下方文本框');
+          } else {
+            const manualTxt = prompt('请粘贴从苏伊温德番茄钟复制的月复盘内容：');
+            if (manualTxt) applyImportedText(manualTxt);
+          }
+        }
+      };
+    }
+    const toggleBoxBtn = $('#pomoToggleBoxBtn');
+    if (toggleBoxBtn) {
+      toggleBoxBtn.onclick = () => {
+        const box = $('#pomoManualBox');
+        if (box) {
+          box.style.display = box.style.display === 'none' ? 'block' : 'none';
+          if (box.style.display === 'block') $('#pomoManualTextarea')?.focus();
+        }
+      };
+    }
+    const manualConfirmBtn = $('#pomoManualConfirmBtn');
+    if (manualConfirmBtn) {
+      manualConfirmBtn.onclick = () => applyImportedText($('#pomoManualTextarea')?.value || '');
+    }
+    const fileBtn = $('#pomoFileBtn');
+    const fileInput = $('#pomoFileInput');
+    if (fileBtn && fileInput) {
+      fileBtn.onclick = () => fileInput.click();
+      fileInput.onchange = async () => {
+        const file = fileInput.files?.[0];
+        if (!file) return;
+        const text = await file.text();
+        fileInput.value = '';
+        applyImportedText(text);
+      };
+    }
+    const clearBtn = $('#pomoClearBtn');
+    if (clearBtn) {
+      clearBtn.onclick = () => {
+        savePomodoroReview(mKey, null);
+        toast('已移除本月番茄钟联动数据');
+        renderReviewModal();
+      };
+    }
+  }
 
   $('#revManualInput').oninput = () => {
     const notes = S.g('reviewNotes', {});
@@ -1516,7 +1844,8 @@ function snapshotData() {
   return {
     version: 31, savedAt: isoNow(), tasks: T, recurringTasks: RT, weekGoals: WG, monthGoals: MG,
     deadlineGoals: DG, scheduleOverrides: SO, scheduleConfig: SC, reflections: R, anniversaries: A,
-    reviewNotes: S.g('reviewNotes', {}), aiSummaries: S.g('aiSummaries', {}), learningState: LS,
+    reviewNotes: S.g('reviewNotes', {}), aiSummaries: S.g('aiSummaries', {}),
+    pomodoroReviews: S.g('pomodoroReviews', {}), learningState: LS,
     rpgState: window.SuiwindRPG ? window.SuiwindRPG.getState() : rawGet('rpgState', null),
     ...(rawGet('privateProfile', null) ? { privateProfile: rawGet('privateProfile', null) } : {}),
     ...(rawGet('wealthLedger', null) ? { wealthLedger: rawGet('wealthLedger', null) } : {}),
@@ -1572,6 +1901,9 @@ function applySnapshot(data, fromCloud = false) {
     rawSet('tasks', T); rawSet('recurringTasks', RT); rawSet('weekGoals', WG); rawSet('monthGoals', MG);
     rawSet('deadlineGoals', DG); rawSet('scheduleOverrides', SO); rawSet('scheduleConfig', SC);
     rawSet('reflections', R); rawSet('anniversaries', A); rawSet('reviewNotes', data.reviewNotes || {});
+    if (data.pomodoroReviews && typeof data.pomodoroReviews === 'object') {
+      rawSet('pomodoroReviews', data.pomodoroReviews);
+    }
     rawSet('learningState', LS);
     if (window.SuiwindRPG) {
       window.SuiwindRPG.loadSnapshotState(data.rpgState || null, LS);
@@ -2808,7 +3140,10 @@ async function runAiReviewAnalysis(type, mKey) {
   out.textContent = '正在阅读你的任务与每日三问，生成深度复盘建议…';
   try {
     const md = buildReviewMd(type).text;
-    const sys = `${cfg.persona || DEFAULT_AI_PERSONA} 请根据用户的${type === 'week' ? '周' : '月'}复盘数据，分三小段给出分析：1. 肯定真实做得好的地方；2. 温和指出一个最关键的卡点；3. 给出 2 条下阶段立刻能执行的具体微调建议。控制在 280 字以内。`;
+    const hasPomoLink = type === 'month' && !!getPomodoroReview(mKey);
+    const sys = hasPomoLink
+      ? `${cfg.persona || DEFAULT_AI_PERSONA} 请根据用户的【综合月复盘数据】（同时包含「苏伊温德番茄钟」真实专注时间分布、较上月增减趋势、每周与每日节奏拆解、番茄钟 AI 总结，以及日历的任务完成率、每日三问反思与本月总结），分四小段生成一份深度综合月复盘：1. 跨维度总评（把真实专注时间投入与任务推进、状态起伏对照起来肯定真正做得好的地方）；2. 每周与每日节律洞察（指出哪周状态最好、时间花在什么地方最值）；3. 一个最值得温和调整的核心卡点；4. 下个月 2~3 条清晰可立刻执行的具体行动微调建议。控制在 480 字以内。`
+      : `${cfg.persona || DEFAULT_AI_PERSONA} 请根据用户的${type === 'week' ? '周' : '月'}复盘数据，分三小段给出分析：1. 肯定真实做得好的地方；2. 温和指出一个最关键的卡点；3. 给出 2 条下阶段立刻能执行的具体微调建议。控制在 280 字以内。`;
     const result = await callAI(sys, md);
     out.classList.remove('loading');
     out.textContent = result;
