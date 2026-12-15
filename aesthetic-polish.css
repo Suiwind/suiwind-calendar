@@ -687,3 +687,124 @@ html:not(#_) :is(.task-edit-hint,.repeat-action-note){
   border-color:var(--ap-line);
   border-radius:10px;
 }
+
+/* 9. Pomodoro monthly review linkage card (v439) */
+html:not(#_) .pomo-link-card{
+  border-left:3px solid var(--ap-ochre);
+  background:var(--ap-card-2);
+}
+html:not(#_) .pomo-link-card.is-linked{
+  border-left-color:var(--ap-accent);
+}
+html:not(#_) .pomo-link-head{
+  display:flex;
+  justify-content:space-between;
+  align-items:flex-start;
+  gap:10px;
+  flex-wrap:wrap;
+}
+html:not(#_) .pomo-link-actions,
+html:not(#_) .pomo-link-mini-ops{
+  display:flex;
+  gap:8px;
+  flex-wrap:wrap;
+  margin-top:8px;
+}
+html:not(#_) .pomo-link-mini-ops{margin-top:0}
+html:not(#_) .pomo-manual-box{margin-top:10px}
+html:not(#_) .pomo-manual-box textarea{
+  width:100%;
+  min-height:96px;
+  border-radius:10px;
+  border:1px solid var(--ap-line);
+  background:var(--ap-card);
+  color:var(--ap-ink);
+  padding:10px;
+  font-size:13px;
+}
+html:not(#_) .pomo-cat-wrap{
+  display:flex;
+  flex-wrap:wrap;
+  gap:6px;
+  margin-top:10px;
+}
+html:not(#_) .pomo-cat-pill{
+  display:inline-flex;
+  align-items:center;
+  gap:5px;
+  padding:4px 10px;
+  border-radius:999px;
+  background:var(--ap-card);
+  box-shadow:inset 0 0 0 1px var(--ap-line);
+  font-size:12px;
+  color:var(--ap-ink);
+}
+html:not(#_) .pomo-cat-pill em{
+  font-style:normal;
+  color:var(--ap-ink-3);
+  font-size:11px;
+}
+html:not(#_) .pomo-sub-title{
+  font-size:12px;
+  font-weight:600;
+  color:var(--ap-accent);
+  margin-bottom:5px;
+}
+html:not(#_) .pomo-week-list,
+html:not(#_) .pomo-ai-quote,
+html:not(#_) .pomo-note-quote{
+  margin-top:10px;
+  padding:10px 12px;
+  border-radius:10px;
+  background:var(--ap-card);
+  box-shadow:inset 0 0 0 1px var(--ap-line);
+}
+html:not(#_) .pomo-week-row,
+html:not(#_) .pomo-day-row{
+  display:flex;
+  justify-content:space-between;
+  gap:10px;
+  font-size:12.5px;
+  padding:4px 0;
+  border-bottom:1px dashed var(--ap-line);
+  color:var(--ap-ink-2);
+}
+html:not(#_) .pomo-week-row:last-child,
+html:not(#_) .pomo-day-row:last-child{border-bottom:0}
+html:not(#_) .pomo-ai-quote p,
+html:not(#_) .pomo-note-quote p{
+  margin:0;
+  white-space:pre-wrap;
+  font-size:13px;
+  line-height:1.65;
+  color:var(--ap-ink);
+}
+html:not(#_) .pomo-days-details{
+  margin-top:10px;
+  font-size:12.5px;
+  color:var(--ap-ink-2);
+}
+html:not(#_) .pomo-days-details summary{
+  cursor:pointer;
+  color:var(--ap-accent);
+  font-weight:600;
+  user-select:none;
+}
+html:not(#_) .pomo-day-list{
+  margin-top:8px;
+  padding:8px 10px;
+  border-radius:10px;
+  background:var(--ap-card);
+  max-height:220px;
+  overflow:auto;
+}
+html:not(#_) .pomo-raw-pre{
+  margin:8px 0 0;
+  white-space:pre-wrap;
+  font-size:12px;
+  line-height:1.55;
+  color:var(--ap-ink);
+  background:var(--ap-card);
+  padding:10px;
+  border-radius:10px;
+}
