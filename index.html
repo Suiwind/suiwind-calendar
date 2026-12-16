@@ -13,10 +13,10 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/source-serif-4@5/600.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/noto-serif-sc@5/600.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/noto-serif-sc@5/700.css">
-<link rel="stylesheet" href="./styles.css?v=437">
+<link rel="stylesheet" href="./styles.css?v=441">
 <link rel="stylesheet" href="./wealth-book.css?v=432">
 <link rel="stylesheet" href="./rpg.css?v=432">
-<link rel="stylesheet" href="./aesthetic-polish.css?v=439">
+<link rel="stylesheet" href="./aesthetic-polish.css?v=441">
 <script>
 (function(){
   try{
@@ -736,6 +736,30 @@
                     <input id="repeatEnd" type="date" aria-label="重复截止日期">
                   </label>
                 </div>
+                <div class="repeat-seq-box" id="repeatSeqBox">
+                  <label class="repeat-seq-toggle">
+                    <input id="repeatAutoSeq" type="checkbox">
+                    <span>编号自动递进</span>
+                    <span class="repeat-seq-sub">如：第三套 → 第四套 → 第五套</span>
+                  </label>
+                  <div class="repeat-seq-fields" id="repeatSeqFields" hidden>
+                    <div class="repeat-seq-grid">
+                      <label class="repeat-date-field">
+                        <span class="small">起始编号</span>
+                        <input id="repeatSeqStart" type="number" min="1" max="9999" step="1" value="1" aria-label="起始编号">
+                      </label>
+                      <label class="repeat-date-field">
+                        <span class="small">每次递增</span>
+                        <input id="repeatSeqStep" type="number" min="1" max="100" step="1" value="1" aria-label="每次递增">
+                      </label>
+                      <label class="repeat-date-field">
+                        <span class="small">截止编号</span>
+                        <input id="repeatSeqMax" type="number" min="1" max="9999" step="1" placeholder="不限" aria-label="截止编号">
+                      </label>
+                    </div>
+                    <div class="repeat-seq-preview" id="repeatSeqPreview" aria-live="polite"></div>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
@@ -1059,6 +1083,30 @@
           <input id="editTaskEnd" type="date" aria-label="重复截止日期">
         </label>
       </div>
+      <div class="repeat-seq-box" id="editTaskSeqWrap" hidden>
+        <label class="repeat-seq-toggle">
+          <input id="editTaskAutoSeq" type="checkbox">
+          <span>编号自动递进</span>
+          <span class="repeat-seq-sub">跳过某天时自动顺延不跳号</span>
+        </label>
+        <div class="repeat-seq-fields" id="editTaskSeqFields" hidden>
+          <div class="repeat-seq-grid">
+            <label class="task-edit-field">
+              <span class="small">起始编号</span>
+              <input id="editTaskSeqStart" type="number" min="1" max="9999" step="1" value="1" aria-label="编辑起始编号">
+            </label>
+            <label class="task-edit-field">
+              <span class="small">每次递增</span>
+              <input id="editTaskSeqStep" type="number" min="1" max="100" step="1" value="1" aria-label="编辑每次递增">
+            </label>
+            <label class="task-edit-field">
+              <span class="small">截止编号</span>
+              <input id="editTaskSeqMax" type="number" min="1" max="9999" step="1" placeholder="不限" aria-label="编辑截止编号">
+            </label>
+          </div>
+          <div class="repeat-seq-preview" id="editTaskSeqPreview" aria-live="polite"></div>
+        </div>
+      </div>
       <div class="task-edit-hint" id="editTaskHistoryHint"></div>
       <div class="sync-actions sync-actions-end mt-6">
         <button class="btn sm ghost" id="cancelTaskEdit" type="button">取消</button>
@@ -1209,7 +1257,7 @@
 <script defer src="./rpg-data.js?v=432"></script>
 <script defer src="./rpg-engine.js?v=436"></script>
 <script defer src="./wealth-core.js?v=432"></script>
-<script defer src="./app.js?v=439"></script>
+<script defer src="./app.js?v=441"></script>
 <script defer src="./bazi-hepan.js?v=432"></script>
 <script defer src="./xiaoliuren.js?v=432"></script>
 <script defer src="./matrix-page.js?v=432"></script>

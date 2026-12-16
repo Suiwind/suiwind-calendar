@@ -660,7 +660,166 @@ const annivOn = d => A.filter(a => {
 });
 const deadlineOn = d => DG.filter(g => g.dueDate === fmt(d));
 const deadlineDoneOn = k => DG.some(g => g && g.done && ((g.completedAt ? bjDateKey(g.completedAt) : g.dueDate) === k));
-function occurs(rule, d) {
+/* ===== 重复任务序号自动递进（支持中文数字/阿拉伯数字/占位符，跳过日顺延不跳号） ===== */
+const ZH_DIGITS = ['零', '一', '二', '三', '四', '五', '六', '七', '八', '九'];
+const ZH_CHAR_MAP = { 零: 0, 〇: 0, 一: 1, 二: 2, 两: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9 };
+
+function zhToInt(raw) {
+  const s = String(raw || '').trim();
+  if (!s) return NaN;
+  if (/^\d+$/.test(s)) return Number(s);
+  let total = 0, num = 0;
+  for (let i = 0; i < s.length; i++) {
+    const ch = s[i];
+    if (ch in ZH_CHAR_MAP) {
+      num = ZH_CHAR_MAP[ch];
+    } else if (ch === '百') {
+      total += (num || 1) * 100;
+      num = 0;
+    } else if (ch === '十') {
+      total += (num || 1) * 10;
+      num = 0;
+    } else {
+      return NaN;
+    }
+  }
+  total += num;
+  return total > 0 ? total : NaN;
+}
+
+function intToZh(n) {
+  const v = Math.round(Number(n));
+  if (!Number.isFinite(v) || v <= 0 || v >= 1000) return String(v);
+  if (v < 10) return ZH_DIGITS[v];
+  if (v < 20) return '十' + (v % 10 ? ZH_DIGITS[v % 10] : '');
+  if (v < 100) return ZH_DIGITS[Math.floor(v / 10)] + '十' + (v % 10 ? ZH_DIGITS[v % 10] : '');
+  const h = Math.floor(v / 100), rem = v % 100;
+  if (rem === 0) return ZH_DIGITS[h] + '百';
+  if (rem < 10) return ZH_DIGITS[h] + '百零' + ZH_DIGITS[rem];
+  return ZH_DIGITS[h] + '百' + ZH_DIGITS[Math.floor(rem / 10)] + '十' + (rem % 10 ? ZH_DIGITS[rem % 10] : '');
+}
+
+function detectSequenceToken(text) {
+  const s = String(text || '');
+  if (!s) return null;
+  const ph = /\{n\}/i.exec(s);
+  if (ph) return { index: ph.index, length: ph[0].length, val: 1, style: 'num', pad: 0 };
+  const zhOrdinal = /第(\s*)([一二三四五六七八九十百两〇零]+|\d+)/g;
+  let m, lastOrd = null;
+  while ((m = zhOrdinal.exec(s)) !== null) lastOrd = m;
+  if (lastOrd) {
+    const rawNum = lastOrd[2];
+    const isNum = /^\d+$/.test(rawNum);
+    const val = isNum ? Number(rawNum) : zhToInt(rawNum);
+    if (Number.isFinite(val) && val >= 0) {
+      return {
+        index: lastOrd.index + 1 + lastOrd[1].length,
+        length: rawNum.length,
+        val: Math.max(1, val),
+        style: isNum ? 'num' : 'zh',
+        pad: (isNum && rawNum.length > 1 && rawNum.startsWith('0')) ? rawNum.length : 0
+      };
+    }
+  }
+  const prefRe = /(?:Day|Unit|Lesson|Part|Set|Vol|No\.?|#)(\s*)(\d+)/gi;
+  let lastPref = null;
+  while ((m = prefRe.exec(s)) !== null) lastPref = m;
+  if (lastPref) {
+    const rawNum = lastPref[2];
+    const numStart = lastPref.index + lastPref[0].length - rawNum.length;
+    return {
+      index: numStart,
+      length: rawNum.length,
+      val: Math.max(1, Number(rawNum)),
+      style: 'num',
+      pad: (rawNum.length > 1 && rawNum.startsWith('0')) ? rawNum.length : 0
+    };
+  }
+  const numRe = /\d+/g;
+  let lastNum = null;
+  while ((m = numRe.exec(s)) !== null) {
+    if (m[0].length === 4 && Number(m[0]) >= 1900 && Number(m[0]) <= 2100) continue;
+    lastNum = m;
+  }
+  if (lastNum) {
+    const rawNum = lastNum[0];
+    return {
+      index: lastNum.index,
+      length: rawNum.length,
+      val: Math.max(1, Number(rawNum)),
+      style: 'num',
+      pad: (rawNum.length > 1 && rawNum.startsWith('0')) ? rawNum.length : 0
+    };
+  }
+  return null;
+}
+
+function formatSeqNum(val, style = 'num', pad = 0) {
+  if (style === 'zh') return intToZh(val);
+  const str = String(Math.round(val));
+  return pad > str.length ? str.padStart(pad, '0') : str;
+}
+
+function applySeqToText(rawText, val, seqCfg) {
+  const s = String(rawText || '');
+  const tok = detectSequenceToken(s);
+  const style = seqCfg?.style || tok?.style || 'num';
+  const pad = Number(seqCfg?.pad ?? tok?.pad ?? 0);
+  const rendered = formatSeqNum(val, style, pad);
+  if (tok) return s.slice(0, tok.index) + rendered + s.slice(tok.index + tok.length);
+  return style === 'zh' ? `${s} 第${rendered}次` : `${s} #${rendered}`;
+}
+
+function buildSeqConfig(text, enabled, startRaw, stepRaw, maxRaw) {
+  if (!enabled) return { seq: null };
+  const tok = detectSequenceToken(text);
+  const start = Math.max(1, Math.round(Number(startRaw) || tok?.val || 1));
+  const step = Math.max(1, Math.round(Number(stepRaw) || 1));
+  const maxStr = String(maxRaw ?? '').trim();
+  const max = maxStr ? Math.round(Number(maxStr)) : 0;
+  if (maxStr && (!Number.isFinite(max) || max < start)) {
+    return { error: '截止编号不能小于起始编号' };
+  }
+  return {
+    seq: {
+      enabled: true,
+      start,
+      step,
+      max: max > 0 ? max : 0,
+      style: tok?.style || 'num',
+      pad: tok?.pad || 0
+    }
+  };
+}
+
+function renderSeqPreviewText(rawText, startRaw, stepRaw, maxRaw) {
+  const text = String(rawText || '').trim();
+  if (!text) return '输入任务名称（如「做 WPS 第三套」）即可自动识别编号并预览递进效果';
+  const tok = detectSequenceToken(text);
+  const start = Math.max(1, Math.round(Number(startRaw) || tok?.val || 1));
+  const step = Math.max(1, Math.round(Number(stepRaw) || 1));
+  const maxStr = String(maxRaw ?? '').trim();
+  const max = maxStr ? Math.round(Number(maxStr)) : 0;
+  if (maxStr && (!Number.isFinite(max) || max < start)) return '截止编号不能小于起始编号';
+  const cfg = { style: tok?.style || 'num', pad: tok?.pad || 0 };
+  const samples = [];
+  for (let i = 0; i < 3; i++) {
+    const v = start + i * step;
+    if (max > 0 && v > max) break;
+    samples.push(applySeqToText(text, v, cfg));
+  }
+  if (max > 0) {
+    const total = Math.floor((max - start) / step) + 1;
+    const lastVal = start + (total - 1) * step;
+    if (total > 3) {
+      return `预览：${samples[0]} → ${samples[1]} → … → ${applySeqToText(text, lastVal, cfg)}（共 ${total} 次后自动停止）`;
+    }
+    return `预览：${samples.join(' → ')}（共 ${total} 次后自动停止）`;
+  }
+  return `预览：${samples.join(' → ')} → …`;
+}
+
+function occursDateOnly(rule, d) {
   const st = parse(rule.startDate), cur = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 12), k = fmt(cur);
   if (cur < st || (rule.endDate && cur > parse(rule.endDate)) || (rule.skipDates || []).includes(k)) return false;
   if (rule.repeat === 'daily') return true;
@@ -668,9 +827,63 @@ function occurs(rule, d) {
   if (rule.repeat === 'monthly') return cur.getDate() === st.getDate();
   return k === rule.startDate;
 }
+
+function recurringOccurrenceIndex(rule, d) {
+  const st = parse(rule.startDate), cur = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 12), k = fmt(cur);
+  const skips = [...new Set(rule.skipDates || [])];
+  if (rule.repeat === 'daily') {
+    const raw = dayDiff(cur, st);
+    const skipped = skips.filter(sk => dateOk(sk) && sk >= rule.startDate && sk < k).length;
+    return Math.max(0, raw - skipped);
+  }
+  if (rule.repeat === 'weekly') {
+    const raw = Math.floor(dayDiff(cur, st) / 7);
+    const wdSt = st.getDay();
+    const skipped = skips.filter(sk => dateOk(sk) && sk >= rule.startDate && sk < k && parse(sk).getDay() === wdSt).length;
+    return Math.max(0, raw - skipped);
+  }
+  if (rule.repeat === 'monthly') {
+    const skipSet = new Set(skips);
+    const targetDay = st.getDate();
+    let idx = 0;
+    let y = st.getFullYear(), m = st.getMonth();
+    const cy = cur.getFullYear(), cm = cur.getMonth();
+    while (y < cy || (y === cy && m < cm)) {
+      const cand = new Date(y, m, targetDay, 12);
+      if (cand.getMonth() === m && !skipSet.has(fmt(cand))) idx++;
+      m++;
+      if (m > 11) { m = 0; y++; }
+    }
+    return idx;
+  }
+  return 0;
+}
+
+function seqValueFor(rule, d) {
+  if (!rule?.seq?.enabled) return null;
+  const start = Math.max(1, Number(rule.seq.start) || 1);
+  const step = Math.max(1, Number(rule.seq.step) || 1);
+  return start + recurringOccurrenceIndex(rule, d) * step;
+}
+
+function occurs(rule, d) {
+  if (!occursDateOnly(rule, d)) return false;
+  if (rule.seq?.enabled && Number(rule.seq.max) > 0) {
+    const val = seqValueFor(rule, d);
+    if (val > Number(rule.seq.max)) return false;
+  }
+  return true;
+}
+
+function resolveRecurringText(rule, d) {
+  if (!rule?.seq?.enabled) return rule.text;
+  const val = seqValueFor(rule, d);
+  return val == null ? rule.text : applySeqToText(rule.text, val, rule.seq);
+}
+
 const allTasksFor = d => [
   ...(T[fmt(d)] || []).map(x => ({ ...x, recurring: false })),
-  ...RT.filter(r => occurs(r, d)).map(r => ({ ...r, recurring: true, done: (r.doneDates || []).includes(fmt(d)) }))
+  ...RT.filter(r => occurs(r, d)).map(r => ({ ...r, text: resolveRecurringText(r, d), rawText: r.text, recurring: true, done: (r.doneDates || []).includes(fmt(d)) }))
 ];
 
 function setTaskDone(task, d, done) {
@@ -767,10 +980,42 @@ function renderTodayFocus() {
 }
 
 const REPEAT_LABELS = { daily: '每天重复', weekly: '每周重复', monthly: '每月重复' };
+const SEQ_REPEAT_LABELS = { daily: '每天递进', weekly: '每周递进', monthly: '每月递进' };
+
+function syncComposerSeqUI(autoDetectStart = false) {
+  const chk = $('#repeatAutoSeq'), fields = $('#repeatSeqFields'), stEl = $('#repeatSeqStart');
+  const stepEl = $('#repeatSeqStep'), maxEl = $('#repeatSeqMax'), pvEl = $('#repeatSeqPreview');
+  if (!chk || !fields || !stEl || !pvEl) return;
+  const on = !!chk.checked;
+  fields.hidden = !on;
+  if (!on) return;
+  const text = $('#taskInput')?.value || '';
+  if (autoDetectStart && stEl.dataset.userEdited !== '1') {
+    const tok = detectSequenceToken(text);
+    if (tok) stEl.value = String(tok.val);
+  }
+  pvEl.textContent = renderSeqPreviewText(text, stEl.value, stepEl?.value, maxEl?.value);
+}
+
+function syncEditTaskSeqUI(autoDetectStart = false) {
+  const chk = $('#editTaskAutoSeq'), fields = $('#editTaskSeqFields'), stEl = $('#editTaskSeqStart');
+  const stepEl = $('#editTaskSeqStep'), maxEl = $('#editTaskSeqMax'), pvEl = $('#editTaskSeqPreview');
+  if (!chk || !fields || !stEl || !pvEl) return;
+  const on = !!chk.checked;
+  fields.hidden = !on;
+  if (!on) return;
+  const text = $('#editTaskText')?.value || '';
+  if (autoDetectStart && stEl.dataset.userEdited !== '1') {
+    const tok = detectSequenceToken(text);
+    if (tok) stEl.value = String(tok.val);
+  }
+  pvEl.textContent = renderSeqPreviewText(text, stEl.value, stepEl?.value, maxEl?.value);
+}
 
 function syncTaskEditRepeatUI() {
   const repEl = $('#editTaskRepeat');
   const rangeWrap = $('#editTaskDateRangeWrap');
+  const seqWrap = $('#editTaskSeqWrap');
   const hintEl = $('#editTaskHistoryHint');
   if (!repEl || !rangeWrap || !hintEl || !pendingEditTask) return;
   const rep = repEl.value;
@@ -778,6 +1023,8 @@ function syncTaskEditRepeatUI() {
   const noneOpt = repEl.querySelector('option[value="none"]');
   if (noneOpt) noneOpt.disabled = isRec;
   rangeWrap.hidden = rep === 'none';
+  if (seqWrap) seqWrap.hidden = rep === 'none';
+  syncEditTaskSeqUI(false);
   if (isRec) {
     const rule = RT.find(x => x.id === pendingEditTask.id);
     const doneN = (rule?.doneDates || []).length;
@@ -803,6 +1050,15 @@ function openTaskEditModal(task, dateObj) {
   $('#editTaskRepeat').value = task.recurring ? (src.repeat || 'daily') : 'none';
   $('#editTaskStart').value = task.recurring ? (src.startDate || dk) : dk;
   $('#editTaskEnd').value = task.recurring ? (src.endDate || '') : '';
+  const hasSeq = !!(task.recurring && src.seq?.enabled);
+  const tok = detectSequenceToken(src.text || '');
+  if ($('#editTaskAutoSeq')) $('#editTaskAutoSeq').checked = hasSeq;
+  if ($('#editTaskSeqStart')) {
+    $('#editTaskSeqStart').value = String(hasSeq ? (src.seq.start || 1) : (tok?.val || 1));
+    $('#editTaskSeqStart').dataset.userEdited = hasSeq ? '1' : '0';
+  }
+  if ($('#editTaskSeqStep')) $('#editTaskSeqStep').value = String(hasSeq ? (src.seq.step || 1) : 1);
+  if ($('#editTaskSeqMax')) $('#editTaskSeqMax').value = (hasSeq && Number(src.seq.max) > 0) ? String(src.seq.max) : '';
   $('#taskEditSubtitle').textContent = task.recurring
     ? `重复任务 · 当前起点 ${src.startDate || dk}${src.endDate ? ` ～ ${src.endDate}` : ' · 长期'}`
     : `单次任务 · ${dk}`;
@@ -825,8 +1081,9 @@ function renderTasks() {
     const row = document.createElement('div');
     row.className = 'task' + (t.done ? ' done' : '');
     const pTxt = t.priority === 'high' ? '高' : t.priority === 'low' ? '低' : '中';
-    const repLabel = t.recurring ? (REPEAT_LABELS[t.repeat] || '重复') : '';
-    row.innerHTML = `<input type="checkbox" ${t.done ? 'checked' : ''}><div class="txt"><div>${esc(t.text)}</div><div class="meta"><span class="meta-tag ${t.priority || 'medium'}">${pTxt}优先</span>${t.reminder ? `<span class="meta-tag info">${ico('clock', 'ico-sm')}${esc(t.reminder)}</span>` : ''}${t.recurring ? `<span class="meta-tag info">${ico('rotate-cw', 'ico-sm')}${repLabel}</span>` : ''}</div></div><div class="task-actions"><button class="task-edit-btn" type="button" title="编辑任务" aria-label="编辑任务">${ico('edit', 'ico-sm')}</button><button class="x" type="button" title="删除任务" aria-label="删除">${ico('x', 'ico-sm')}</button></div>`;
+    const isSeq = !!(t.recurring && t.seq?.enabled);
+    const repLabel = t.recurring ? (isSeq ? (SEQ_REPEAT_LABELS[t.repeat] || '自动递进') : (REPEAT_LABELS[t.repeat] || '重复')) : '';
+    row.innerHTML = `<input type="checkbox" ${t.done ? 'checked' : ''}><div class="txt"><div>${esc(t.text)}</div><div class="meta"><span class="meta-tag ${t.priority || 'medium'}">${pTxt}优先</span>${t.reminder ? `<span class="meta-tag info">${ico('clock', 'ico-sm')}${esc(t.reminder)}</span>` : ''}${t.recurring ? `<span class="meta-tag ${isSeq ? 'seq' : 'info'}">${ico('rotate-cw', 'ico-sm')}${repLabel}</span>` : ''}</div></div><div class="task-actions"><button class="task-edit-btn" type="button" title="编辑任务" aria-label="编辑任务">${ico('edit', 'ico-sm')}</button><button class="x" type="button" title="删除任务" aria-label="删除">${ico('x', 'ico-sm')}</button></div>`;
     row.querySelector('input').onchange = ev => { setTaskDone(t, sel, ev.target.checked); renderCal(); renderTasks(); };
     row.querySelector('.task-edit-btn').onclick = () => openTaskEditModal(t, sel);
     row.querySelector('.x').onclick = () => {
@@ -1471,6 +1728,9 @@ function parsePomodoroReviewInput(rawText, fallbackMonthKey) {
       longestStreakDays: Number(payload.longestStreakDays) || 0,
       peakDayKey: String(payload.peakDayKey || ''),
       peakDaySeconds: Number(payload.peakDaySeconds) || 0,
+      goldenWindowLabel: String(payload.goldenWindowLabel || ''),
+      goldenWindowPercent: Number(payload.goldenWindowPercent) || 0,
+      timeSlots: Array.isArray(payload.timeSlots) ? payload.timeSlots : [],
       categories: Array.isArray(payload.categories) ? payload.categories : [],
       weeklyBreakdown: Array.isArray(payload.weeklyBreakdown) ? payload.weeklyBreakdown : [],
       dailyBreakdown: Array.isArray(payload.dailyBreakdown) ? payload.dailyBreakdown : [],
@@ -1512,6 +1772,9 @@ function buildPomodoroMarkdownBlock(pomo) {
   if (pomo.prevMonthTotalSeconds > 0) {
     const sign = pomo.deltaSeconds >= 0 ? '+' : '-';
     out.push(`- 较上月变化：${sign}${formatPomoDur(Math.abs(pomo.deltaSeconds))}（${pomo.deltaPercent ?? 0}%）`);
+  }
+  if (pomo.goldenWindowLabel) {
+    out.push(`- 黄金心流时段：${pomo.goldenWindowLabel}（占全月专注 ${pomo.goldenWindowPercent || 0}%）`);
   }
   if (pomo.categories?.length) {
     out.push('', '### 分类分布与上月趋势');
@@ -1651,6 +1914,7 @@ function renderPomodoroLinkageHtml(pomo, currentYm) {
           <input type="file" id="pomoFileInput" hidden accept=".json,.md,.txt,application/json,text/plain">
         </div>
       </div>
+      ${pomo.goldenWindowLabel ? `<div class="pomo-golden-bar"><span>✨ 黄金心流时段：<b>${esc(pomo.goldenWindowLabel)}</b>（占全月 ${pomo.goldenWindowPercent || 0}%）</span></div>` : ''}
       ${catsHtml ? `<div class="pomo-cat-wrap">${catsHtml}</div>` : ''}
       ${weeksHtml ? `<div class="pomo-week-list"><div class="pomo-sub-title">每周节奏拆解</div>${weeksHtml}</div>` : ''}
       ${pomo.aiSummary ? `<div class="pomo-ai-quote"><div class="pomo-sub-title">番茄钟 AI 专注总结</div><p>${esc(pomo.aiSummary)}</p></div>` : ''}
@@ -2623,20 +2887,41 @@ function bindEvents() {
       const startDate = dateOk(startVal) ? startVal : fmt(sel);
       const endDate = $('#repeatEnd')?.value || '';
       if (endDate && (!dateOk(endDate) || endDate < startDate)) { toast('截止日期不能早于开始日期'); return; }
-      RT.push({ ...item, startDate, endDate, doneDates: [], skipDates: [] }); S.s('recurringTasks', RT);
+      const seqRes = buildSeqConfig(v, !!$('#repeatAutoSeq')?.checked, $('#repeatSeqStart')?.value, $('#repeatSeqStep')?.value, $('#repeatSeqMax')?.value);
+      if (seqRes.error) { toast(seqRes.error); return; }
+      const recObj = { ...item, startDate, endDate, doneDates: [], skipDates: [] };
+      if (seqRes.seq) recObj.seq = seqRes.seq;
+      RT.push(recObj); S.s('recurringTasks', RT);
     }
     $('#taskInput').value = ''; $('#reminder').value = ''; $('#repeat').value = 'none';
     if ($('#repeatStart')) $('#repeatStart').value = fmt(sel);
     $('#repeatEnd').value = ''; $('#repeatEndWrap').hidden = true;
+    if ($('#repeatAutoSeq')) $('#repeatAutoSeq').checked = false;
+    if ($('#repeatSeqStart')) { $('#repeatSeqStart').value = '1'; $('#repeatSeqStart').dataset.userEdited = '0'; }
+    if ($('#repeatSeqStep')) $('#repeatSeqStep').value = '1';
+    if ($('#repeatSeqMax')) $('#repeatSeqMax').value = '';
+    if ($('#repeatSeqFields')) $('#repeatSeqFields').hidden = true;
     renderCal(); renderTasks();
   };
   $('#addTask').onclick = doAddTask;
   $('#taskInput').onkeydown = e => { if (e.key === 'Enter') doAddTask(); };
+  $('#taskInput').oninput = () => syncComposerSeqUI(true);
   $('#repeat').onchange = () => {
     const isNone = $('#repeat').value === 'none';
     $('#repeatEndWrap').hidden = isNone;
     if (!isNone && $('#repeatStart') && !$('#repeatStart').value) $('#repeatStart').value = fmt(sel);
+    if (!isNone) syncComposerSeqUI(true);
   };
+  $('#repeatAutoSeq')?.addEventListener('change', () => {
+    if ($('#repeatSeqStart')) $('#repeatSeqStart').dataset.userEdited = '0';
+    syncComposerSeqUI(true);
+  });
+  $('#repeatSeqStart')?.addEventListener('input', () => {
+    $('#repeatSeqStart').dataset.userEdited = '1';
+    syncComposerSeqUI(false);
+  });
+  $('#repeatSeqStep')?.addEventListener('input', () => syncComposerSeqUI(false));
+  $('#repeatSeqMax')?.addEventListener('input', () => syncComposerSeqUI(false));
 
   $('#addDeadline').onclick = () => {
     const text = $('#deadlineInput').value.trim(), dueDate = $('#deadlineDate').value;
@@ -2690,6 +2975,17 @@ function bindEvents() {
   if ($('#cancelTaskEdit')) $('#cancelTaskEdit').onclick = closeTaskEdit;
   if ($('#taskEditModal')) $('#taskEditModal').onclick = e => { if (e.target === $('#taskEditModal')) closeTaskEdit(); };
   if ($('#editTaskRepeat')) $('#editTaskRepeat').onchange = syncTaskEditRepeatUI;
+  $('#editTaskText')?.addEventListener('input', () => syncEditTaskSeqUI(true));
+  $('#editTaskAutoSeq')?.addEventListener('change', () => {
+    if ($('#editTaskSeqStart') && $('#editTaskAutoSeq').checked) $('#editTaskSeqStart').dataset.userEdited = '0';
+    syncEditTaskSeqUI(true);
+  });
+  $('#editTaskSeqStart')?.addEventListener('input', () => {
+    $('#editTaskSeqStart').dataset.userEdited = '1';
+    syncEditTaskSeqUI(false);
+  });
+  $('#editTaskSeqStep')?.addEventListener('input', () => syncEditTaskSeqUI(false));
+  $('#editTaskSeqMax')?.addEventListener('input', () => syncEditTaskSeqUI(false));
   const doSaveTaskEdit = () => {
     if (!pendingEditTask) return;
     const text = ($('#editTaskText')?.value || '').trim();
@@ -2706,12 +3002,16 @@ function bindEvents() {
       const nextRepeat = repeat === 'none' ? (r.repeat || 'daily') : repeat;
       if (!dateOk(startDate)) { toast('请选择有效的开始日期'); return; }
       if (endDate && (!dateOk(endDate) || endDate < startDate)) { toast('截止日期不能早于开始日期'); return; }
+      const seqRes = buildSeqConfig(text, !!$('#editTaskAutoSeq')?.checked, $('#editTaskSeqStart')?.value, $('#editTaskSeqStep')?.value, $('#editTaskSeqMax')?.value);
+      if (seqRes.error) { toast(seqRes.error); return; }
       r.text = text;
       r.priority = priority;
       r.reminder = reminder;
       r.repeat = nextRepeat;
       r.startDate = startDate;
       r.endDate = endDate;
+      if (seqRes.seq) r.seq = seqRes.seq;
+      else delete r.seq;
       S.s('recurringTasks', RT);
     } else {
       const dk = pendingEditTask.dateKey;
@@ -2726,9 +3026,11 @@ function bindEvents() {
       } else {
         const nextStart = dateOk(startDate) ? startDate : dk;
         if (endDate && (!dateOk(endDate) || endDate < nextStart)) { toast('截止日期不能早于开始日期'); return; }
+        const seqRes = buildSeqConfig(text, !!$('#editTaskAutoSeq')?.checked, $('#editTaskSeqStart')?.value, $('#editTaskSeqStep')?.value, $('#editTaskSeqMax')?.value);
+        if (seqRes.error) { toast(seqRes.error); return; }
         T[dk] = list.filter(x => x.id !== orig.id);
         if (!T[dk].length) delete T[dk];
-        RT.push({
+        const nextRec = {
           id: orig.id,
           text,
           priority,
@@ -2739,7 +3041,9 @@ function bindEvents() {
           endDate,
           doneDates: orig.done ? [dk] : [],
           skipDates: []
-        });
+        };
+        if (seqRes.seq) nextRec.seq = seqRes.seq;
+        RT.push(nextRec);
         S.s('tasks', T);
         S.s('recurringTasks', RT);
       }
@@ -3142,7 +3446,7 @@ async function runAiReviewAnalysis(type, mKey) {
     const md = buildReviewMd(type).text;
     const hasPomoLink = type === 'month' && !!getPomodoroReview(mKey);
     const sys = hasPomoLink
-      ? `${cfg.persona || DEFAULT_AI_PERSONA} 请根据用户的【综合月复盘数据】（同时包含「苏伊温德番茄钟」真实专注时间分布、较上月增减趋势、每周与每日节奏拆解、番茄钟 AI 总结，以及日历的任务完成率、每日三问反思与本月总结），分四小段生成一份深度综合月复盘：1. 跨维度总评（把真实专注时间投入与任务推进、状态起伏对照起来肯定真正做得好的地方）；2. 每周与每日节律洞察（指出哪周状态最好、时间花在什么地方最值）；3. 一个最值得温和调整的核心卡点；4. 下个月 2~3 条清晰可立刻执行的具体行动微调建议。控制在 480 字以内。`
+      ? `${cfg.persona || DEFAULT_AI_PERSONA} 请根据用户的【综合月复盘数据】（同时包含「苏伊温德番茄钟」真实专注时间分布、黄金心流时段画像、较上月增减趋势、每周与每日节奏拆解、番茄钟 AI 总结，以及日历的任务完成率、每日三问反思与本月总结），分四小段生成一份深度综合月复盘：1. 跨维度总评（把真实专注时间投入与任务推进对照，肯定做得好的地方）；2. 黄金时段与每周节律洞察（结合其最高效的黄金心流时段与最拼周，给出作息与重点任务排期观察）；3. 一个最值得温和调整的核心卡点；4. 下个月 2~3 条结合黄金时段的具体可执行微调建议。控制在 480 字以内。`
       : `${cfg.persona || DEFAULT_AI_PERSONA} 请根据用户的${type === 'week' ? '周' : '月'}复盘数据，分三小段给出分析：1. 肯定真实做得好的地方；2. 温和指出一个最关键的卡点；3. 给出 2 条下阶段立刻能执行的具体微调建议。控制在 280 字以内。`;
     const result = await callAI(sys, md);
     out.classList.remove('loading');

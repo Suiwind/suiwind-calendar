@@ -4635,3 +4635,75 @@ html[data-style^="emerald"][data-theme="dark"] .anniv-cal-switch .btn.active {
 .more-menu-item.is-archived:hover {
   opacity: 1;
 }
+
+/* 8. 重复任务序号自动递进（v441） */
+.repeat-seq-box {
+  margin-top: 8px;
+  padding: 9px 10px;
+  border-radius: var(--r-ctrl);
+  background: var(--card);
+  border: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.repeat-seq-box[hidden],
+.repeat-seq-fields[hidden] {
+  display: none !important;
+}
+.repeat-seq-toggle {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+  cursor: pointer;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-2);
+  user-select: none;
+}
+.repeat-seq-toggle input[type="checkbox"] {
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  accent-color: var(--accent);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.repeat-seq-sub {
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--text-3);
+}
+.repeat-seq-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: end;
+  gap: 8px;
+}
+.repeat-seq-preview {
+  margin-top: 8px;
+  padding: 7px 10px;
+  border-radius: var(--r-ctrl);
+  background: var(--accent-wash);
+  color: var(--accent);
+  font-size: 12px;
+  line-height: 1.5;
+  font-weight: 500;
+  word-break: break-word;
+}
+.repeat-seq-preview:empty {
+  display: none;
+}
+.meta-tag.seq {
+  color: var(--accent);
+  font-weight: 600;
+}
+@media (max-width: 480px) {
+  .repeat-seq-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+  .repeat-seq-grid > :last-child {
+    grid-column: 1 / -1;
+  }
+}
