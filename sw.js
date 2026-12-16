@@ -1,4 +1,4 @@
-const CACHE = 'suiwind-calendar-v441';
+const CACHE = 'suiwind-calendar-v442';
 const FONT_CACHE = 'suiwind-fonts-v414';
 const CORE = [
   './',
@@ -36,7 +36,10 @@ const CORE = [
   './matrix-workbench.css?v=414',
   './matrix-workbench.js?v=414',
   './manifest.json',
-  './favicon.svg'
+  './favicon.svg',
+  './icons/icon-192.png',
+  './icons/icon-512.png',
+  './icons/apple-touch-icon.png'
 ];
 
 self.addEventListener('install', event => {
