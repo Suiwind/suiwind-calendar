@@ -296,7 +296,7 @@ let WG = rawGet('weekGoals', {});
 let MG = rawGet('monthGoals', {});
 let R = rawGet('reflections', {});
 let A = rawGet('anniversaries', []).map(normAnniv).filter(Boolean);
-let RT = rawGet('recurringTasks', []);
+let RT = rawGet('recurringTasks', []).map(r => ({ ...r, endDate: r.endDate || '', doneDates: r.doneDates || [], skipDates: r.skipDates || [], delayDates: r.delayDates || [] }));
 let DG = rawGet('deadlineGoals', []);
 let SO = rawGet('scheduleOverrides', {});
 let SC = rawGet('scheduleConfig', { disabledCourseIds: [] });
@@ -315,6 +315,7 @@ let editingCountdownId = '';
 let timerInterval = null;
 let pendingRecurring = null;
 let pendingEditTask = null;
+let pendingDelayTask = null;
 
 /* ===== 私密课表系统 ===== */
 function scheduleProfile() {
@@ -821,7 +822,7 @@ function renderSeqPreviewText(rawText, startRaw, stepRaw, maxRaw) {
 
 function occursDateOnly(rule, d) {
   const st = parse(rule.startDate), cur = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 12), k = fmt(cur);
-  if (cur < st || (rule.endDate && cur > parse(rule.endDate)) || (rule.skipDates || []).includes(k)) return false;
+  if (cur < st || (rule.endDate && cur > parse(rule.endDate)) || (rule.skipDates || []).includes(k) || (rule.delayDates || []).includes(k)) return false;
   if (rule.repeat === 'daily') return true;
   if (rule.repeat === 'weekly') return cur.getDay() === st.getDay();
   if (rule.repeat === 'monthly') return cur.getDate() === st.getDate();
@@ -830,7 +831,7 @@ function occursDateOnly(rule, d) {
 
 function recurringOccurrenceIndex(rule, d) {
   const st = parse(rule.startDate), cur = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 12), k = fmt(cur);
-  const skips = [...new Set(rule.skipDates || [])];
+  const skips = [...new Set([...(rule.skipDates || []), ...(rule.delayDates || [])])];
   if (rule.repeat === 'daily') {
     const raw = dayDiff(cur, st);
     const skipped = skips.filter(sk => dateOk(sk) && sk >= rule.startDate && sk < k).length;
@@ -857,6 +858,58 @@ function recurringOccurrenceIndex(rule, d) {
     return idx;
   }
   return 0;
+}
+
+const isDelayEligible = r => !!(r && r.seq?.enabled);
+
+function shiftRuleEndDate(rule, dir) {
+  if (!rule?.endDate || !dateOk(rule.endDate)) return;
+  const d = parse(rule.endDate);
+  if (rule.repeat === 'weekly') d.setDate(d.getDate() + dir * 7);
+  else if (rule.repeat === 'monthly') d.setMonth(d.getMonth() + dir);
+  else d.setDate(d.getDate() + dir);
+  rule.endDate = fmt(d);
+}
+
+function findLatestMissedOccurrence(rule, beforeDateObj) {
+  if (!isDelayEligible(rule) || !dateOk(rule.startDate)) return null;
+  const st = parse(rule.startDate);
+  const cur = new Date(beforeDateObj.getFullYear(), beforeDateObj.getMonth(), beforeDateObj.getDate(), 12);
+  cur.setDate(cur.getDate() - 1);
+  const doneSet = new Set(rule.doneDates || []);
+  for (let i = 0; i < 366 && cur >= st; i++) {
+    const k = fmt(cur);
+    if (occurs(rule, cur) && !doneSet.has(k)) return k;
+    cur.setDate(cur.getDate() - 1);
+  }
+  return null;
+}
+
+function applyTaskDelay(ruleId, targetDateKey) {
+  const r = RT.find(x => x.id === ruleId);
+  if (!r || !isDelayEligible(r) || !dateOk(targetDateKey)) return false;
+  r.delayDates = Array.isArray(r.delayDates) ? r.delayDates : [];
+  if (r.delayDates.includes(targetDateKey)) return false;
+  r.delayDates = [...new Set([...r.delayDates, targetDateKey])].sort();
+  if (Array.isArray(r.doneDates)) r.doneDates = r.doneDates.filter(x => x !== targetDateKey);
+  shiftRuleEndDate(r, 1);
+  S.s('recurringTasks', RT);
+  renderCal();
+  renderTasks();
+  if (pendingDelayTask?.id === ruleId) renderTaskDelayModal();
+  return true;
+}
+
+function undoTaskDelay(ruleId, targetDateKey) {
+  const r = RT.find(x => x.id === ruleId);
+  if (!r || !Array.isArray(r.delayDates) || !r.delayDates.includes(targetDateKey)) return false;
+  r.delayDates = r.delayDates.filter(x => x !== targetDateKey);
+  shiftRuleEndDate(r, -1);
+  S.s('recurringTasks', RT);
+  renderCal();
+  renderTasks();
+  if (pendingDelayTask?.id === ruleId) renderTaskDelayModal();
+  return true;
 }
 
 function seqValueFor(rule, d) {
@@ -1067,13 +1120,109 @@ function openTaskEditModal(task, dateObj) {
   setTimeout(() => $('#editTaskText')?.focus(), 40);
 }
 
+function renderTaskDelayModal() {
+  if (!pendingDelayTask) return;
+  const r = RT.find(x => x.id === pendingDelayTask.id);
+  if (!r || !isDelayEligible(r)) {
+    pendingDelayTask = null;
+    $('#taskDelayModal')?.classList.remove('show');
+    return;
+  }
+  const refDate = parse(pendingDelayTask.dateKey);
+  const refKey = pendingDelayTask.dateKey;
+  const delays = [...new Set(r.delayDates || [])].sort();
+  const occursToday = occurs(r, refDate);
+  const doneToday = (r.doneDates || []).includes(refKey);
+  const curTitle = occursToday ? resolveRecurringText(r, refDate) : r.text;
+  const missedKey = findLatestMissedOccurrence(r, refDate);
+  const stepUnit = r.repeat === 'weekly' ? '一周' : r.repeat === 'monthly' ? '一月' : '一天';
+
+  $('#taskDelaySubtitle').textContent = `${curTitle} · ${refKey}`;
+  const banner = $('#taskDelayBanner');
+  if (banner) {
+    if (missedKey) {
+      const missedTitle = resolveRecurringText(r, parse(missedKey));
+      const dayLabel = missedKey === addDaysKey(refKey, -1) ? '昨天' : missedKey.slice(5);
+      banner.textContent = `${dayLabel}（${missedKey}）的「${missedTitle}」还没顾上做。随时可以整条顺延${stepUnit}，没有惩罚，按自己的节奏来就好。`;
+    } else if (delays.includes(refKey)) {
+      banner.textContent = `这一天（${refKey}）已经温和顺延，任务进度已自动往后挪了${stepUnit}，没有惩罚。如需恢复，点下方撤销即可。`;
+    } else {
+      banner.textContent = `如果今天没精力推进「${curTitle}」，可以把整条递进进度顺延${stepUnit}，零惩罚、不跳号。`;
+    }
+  }
+
+  const actBox = $('#taskDelayActions');
+  if (actBox) {
+    actBox.innerHTML = '';
+    if (missedKey) {
+      const simRule = { ...r, delayDates: [...delays, missedKey] };
+      const afterTitle = resolveRecurringText(simRule, refDate);
+      const dayTag = missedKey === addDaysKey(refKey, -1) ? `昨日 ${missedKey.slice(5)}` : missedKey;
+      const btnPrev = document.createElement('button');
+      btnPrev.type = 'button';
+      btnPrev.className = 'btn primary';
+      btnPrev.textContent = `把 ${dayTag} 延后${stepUnit} · 当日改做「${afterTitle}」`;
+      btnPrev.onclick = () => {
+        if (applyTaskDelay(r.id, missedKey)) {
+          toast(`已整条顺延${stepUnit}，当日调整为「${afterTitle}」`, true);
+        }
+      };
+      actBox.appendChild(btnPrev);
+    }
+    if (occursToday && !doneToday && !delays.includes(refKey)) {
+      const btnNow = document.createElement('button');
+      btnNow.type = 'button';
+      btnNow.className = missedKey ? 'btn' : 'btn primary';
+      btnNow.textContent = missedKey
+        ? `今天（${refKey.slice(5)}）也先延后${stepUnit} · 改至下次继续`
+        : `将此任务整体延后${stepUnit} · 「${curTitle}」顺延至下次`;
+      btnNow.onclick = () => {
+        if (applyTaskDelay(r.id, refKey)) {
+          toast(`已将「${curTitle}」整体顺延${stepUnit}，安心休息`, true);
+        }
+      };
+      actBox.appendChild(btnNow);
+    }
+  }
+
+  const cntEl = $('#taskDelayCount');
+  if (cntEl) cntEl.textContent = `累计延期 ${delays.length} 天`;
+  const listEl = $('#taskDelayList');
+  if (listEl) {
+    if (!delays.length) {
+      listEl.innerHTML = '<div class="small delay-log-empty">目前还没有延期记录。</div>';
+    } else {
+      listEl.innerHTML = [...delays].reverse().map(dk => {
+        const dt = parse(dk);
+        return `<div class="delay-log-row"><div><b>${esc(dk)}</b> <span class="small">周${wd(dt)} · 整体顺延${stepUnit}</span></div><button class="btn sm ghost" type="button" data-undo-delay="${esc(dk)}">撤销</button></div>`;
+      }).join('');
+      listEl.querySelectorAll('[data-undo-delay]').forEach(b => {
+        b.onclick = () => {
+          const dk = b.dataset.undoDelay;
+          if (undoTaskDelay(r.id, dk)) toast(`已撤销 ${dk} 的延期`, true);
+        };
+      });
+    }
+  }
+}
+
+function openTaskDelayModal(ruleId, dateObj) {
+  const r = RT.find(x => x.id === ruleId);
+  if (!r || !isDelayEligible(r)) return;
+  pendingDelayTask = { id: r.id, dateKey: fmt(dateObj) };
+  renderTaskDelayModal();
+  $('#taskDelayModal')?.classList.add('show');
+}
+
 function renderTasks() {
   const e = $('#tasks'), arr = allTasksFor(sel);
+  const k = fmt(sel);
+  const delayedHere = RT.filter(r => isDelayEligible(r) && (r.delayDates || []).includes(k));
   e.innerHTML = '';
   const pending = arr.filter(x => !x.done).length;
   $('#taskStat').textContent = arr.length ? `${arr.length - pending}/${arr.length}` : '';
   $('#sideTaskBadge').textContent = pending ? String(pending) : '';
-  if (!arr.length) { e.innerHTML = '<div class="empty-box">这一天还没有任务。</div>'; return; }
+  if (!arr.length && !delayedHere.length) { e.innerHTML = '<div class="empty-box">这一天还没有任务。</div>'; return; }
 
   const pOrd = { high: 0, medium: 1, low: 2 };
   arr.sort((a, b) => (a.done - b.done) || ((pOrd[a.priority] ?? 1) - (pOrd[b.priority] ?? 1)));
@@ -1081,14 +1230,23 @@ function renderTasks() {
     const row = document.createElement('div');
     row.className = 'task' + (t.done ? ' done' : '');
     const pTxt = t.priority === 'high' ? '高' : t.priority === 'low' ? '低' : '中';
-    const isSeq = !!(t.recurring && t.seq?.enabled);
+    const rule = t.recurring ? RT.find(x => x.id === t.id) : null;
+    const isSeq = isDelayEligible(rule);
+    const delayN = isSeq ? (rule.delayDates || []).length : 0;
+    const missedKey = (isSeq && !t.done) ? findLatestMissedOccurrence(rule, sel) : null;
+    const showMissedHint = !!(missedKey && dayDiff(sel, parse(missedKey)) <= 7);
+    const missedLabel = showMissedHint
+      ? (missedKey === addDaysKey(k, -1) ? '昨未做 · 延后1天' : `${missedKey.slice(5)}未做 · 延后1天`)
+      : '';
     const repLabel = t.recurring ? (isSeq ? (SEQ_REPEAT_LABELS[t.repeat] || '自动递进') : (REPEAT_LABELS[t.repeat] || '重复')) : '';
-    row.innerHTML = `<input type="checkbox" ${t.done ? 'checked' : ''}><div class="txt"><div>${esc(t.text)}</div><div class="meta"><span class="meta-tag ${t.priority || 'medium'}">${pTxt}优先</span>${t.reminder ? `<span class="meta-tag info">${ico('clock', 'ico-sm')}${esc(t.reminder)}</span>` : ''}${t.recurring ? `<span class="meta-tag ${isSeq ? 'seq' : 'info'}">${ico('rotate-cw', 'ico-sm')}${repLabel}</span>` : ''}</div></div><div class="task-actions"><button class="task-edit-btn" type="button" title="编辑任务" aria-label="编辑任务">${ico('edit', 'ico-sm')}</button><button class="x" type="button" title="删除任务" aria-label="删除">${ico('x', 'ico-sm')}</button></div>`;
+    row.innerHTML = `<input type="checkbox" ${t.done ? 'checked' : ''}><div class="txt"><div>${esc(t.text)}</div><div class="meta"><span class="meta-tag ${t.priority || 'medium'}">${pTxt}优先</span>${t.reminder ? `<span class="meta-tag info">${ico('clock', 'ico-sm')}${esc(t.reminder)}</span>` : ''}${t.recurring ? `<span class="meta-tag ${isSeq ? 'seq' : 'info'}">${ico('rotate-cw', 'ico-sm')}${repLabel}</span>` : ''}${delayN > 0 ? `<button class="meta-tag delay-pill" type="button" title="点击查看延期详情">已延期 ${delayN} 天</button>` : ''}${showMissedHint ? `<button class="meta-tag delay-hint-pill" type="button" title="无痛将此递进任务整体顺延一天">${esc(missedLabel)}</button>` : ''}</div></div><div class="task-actions">${isSeq ? `<button class="task-delay-btn${showMissedHint ? ' has-missed' : ''}" type="button" title="顺延一天 / 延期详情" aria-label="顺延一天或查看延期详情">${ico('delay', 'ico-sm')}</button>` : ''}<button class="task-edit-btn" type="button" title="编辑任务" aria-label="编辑任务">${ico('edit', 'ico-sm')}</button><button class="x" type="button" title="删除任务" aria-label="删除">${ico('x', 'ico-sm')}</button></div>`;
     row.querySelector('input').onchange = ev => { setTaskDone(t, sel, ev.target.checked); renderCal(); renderTasks(); };
+    row.querySelector('.task-delay-btn')?.addEventListener('click', () => openTaskDelayModal(t.id, sel));
+    row.querySelector('.delay-pill')?.addEventListener('click', () => openTaskDelayModal(t.id, sel));
+    row.querySelector('.delay-hint-pill')?.addEventListener('click', () => openTaskDelayModal(t.id, sel));
     row.querySelector('.task-edit-btn').onclick = () => openTaskEditModal(t, sel);
     row.querySelector('.x').onclick = () => {
       if (t.recurring) {
-        const rule = RT.find(x => x.id === t.id);
         const doneN = (rule?.doneDates || []).length;
         pendingRecurring = { task: t, date: new Date(sel) };
         $('#repeatActionDesc').textContent = `${t.text} · ${fmt(sel)}`;
@@ -1103,6 +1261,15 @@ function renderTasks() {
       }
     };
     e.appendChild(row);
+  });
+
+  delayedHere.forEach(r => {
+    const note = document.createElement('div');
+    note.className = 'task-delayed-note';
+    const cnt = (r.delayDates || []).length;
+    note.innerHTML = `<div class="task-delayed-txt"><span>已顺延：<b>${esc(r.text)}</b></span><small>累计延期 ${cnt} 天 · 无惩罚</small></div><button class="btn sm ghost" type="button">详情 / 撤销</button>`;
+    note.querySelector('button').onclick = () => openTaskDelayModal(r.id, sel);
+    e.appendChild(note);
   });
 }
 
@@ -2153,7 +2320,7 @@ function applySnapshot(data, fromCloud = false) {
       applyPrivateProfileRuntime(data.privateProfile, { skipRpgReload: true, skipRender: true });
     }
     T = data.tasks || {};
-    RT = (data.recurringTasks || []).map(r => ({ ...r, endDate: r.endDate || '', doneDates: r.doneDates || [], skipDates: r.skipDates || [] }));
+    RT = (data.recurringTasks || []).map(r => ({ ...r, endDate: r.endDate || '', doneDates: r.doneDates || [], skipDates: r.skipDates || [], delayDates: r.delayDates || [] }));
     WG = data.weekGoals || {}; MG = data.monthGoals || {};
     DG = (data.deadlineGoals || []).map(g => ({ ...g, id: g.id || uuid(), priority: g.priority || 'medium', done: !!g.done, completedAt: g.completedAt || '' }));
     SO = data.scheduleOverrides || {};
@@ -2852,7 +3019,8 @@ function bindEvents() {
     if (e.key === 'Escape' && !e.defaultPrevented) {
       closeStyleMenu();
       setMoreMenuOpen(false);
-      ['learningModal', 'reviewModal', 'cloudModal', 'scheduleModal', 'repeatActionModal', 'taskEditModal', 'modal', 'aiModal'].forEach(id => $('#' + id)?.classList.remove('show'));
+      ['learningModal', 'reviewModal', 'cloudModal', 'scheduleModal', 'repeatActionModal', 'taskEditModal', 'taskDelayModal', 'modal', 'aiModal'].forEach(id => $('#' + id)?.classList.remove('show'));
+      pendingDelayTask = null;
     }
     if (e.altKey && e.shiftKey && !e.ctrlKey && !e.metaKey && (e.code === 'KeyG' || String(e.key || '').toLowerCase() === 'g')) {
       e.preventDefault();
@@ -2889,7 +3057,7 @@ function bindEvents() {
       if (endDate && (!dateOk(endDate) || endDate < startDate)) { toast('截止日期不能早于开始日期'); return; }
       const seqRes = buildSeqConfig(v, !!$('#repeatAutoSeq')?.checked, $('#repeatSeqStart')?.value, $('#repeatSeqStep')?.value, $('#repeatSeqMax')?.value);
       if (seqRes.error) { toast(seqRes.error); return; }
-      const recObj = { ...item, startDate, endDate, doneDates: [], skipDates: [] };
+      const recObj = { ...item, startDate, endDate, doneDates: [], skipDates: [], delayDates: [] };
       if (seqRes.seq) recObj.seq = seqRes.seq;
       RT.push(recObj); S.s('recurringTasks', RT);
     }
@@ -2969,6 +3137,11 @@ function bindEvents() {
     closeRep(); renderCal(); renderTasks(); toast('已删除重复任务（删前已自动留档快照）');
   };
 
+  // 递进任务温和顺延与延期详情弹窗
+  const closeTaskDelay = () => { pendingDelayTask = null; $('#taskDelayModal')?.classList.remove('show'); };
+  if ($('#closeTaskDelay')) $('#closeTaskDelay').onclick = closeTaskDelay;
+  if ($('#taskDelayModal')) $('#taskDelayModal').onclick = e => { if (e.target === $('#taskDelayModal')) closeTaskDelay(); };
+
   // 编辑任务弹窗（安全修改与起始日期回溯，绝不丢历史足迹）
   const closeTaskEdit = () => { pendingEditTask = null; $('#taskEditModal')?.classList.remove('show'); };
   if ($('#closeTaskEdit')) $('#closeTaskEdit').onclick = closeTaskEdit;
@@ -3040,7 +3213,8 @@ function bindEvents() {
           startDate: nextStart,
           endDate,
           doneDates: orig.done ? [dk] : [],
-          skipDates: []
+          skipDates: [],
+          delayDates: []
         };
         if (seqRes.seq) nextRec.seq = seqRes.seq;
         RT.push(nextRec);

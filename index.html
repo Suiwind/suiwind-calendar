@@ -14,10 +14,10 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/source-serif-4@5/600.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/noto-serif-sc@5/600.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/noto-serif-sc@5/700.css">
-<link rel="stylesheet" href="./styles.css?v=441">
+<link rel="stylesheet" href="./styles.css?v=443">
 <link rel="stylesheet" href="./wealth-book.css?v=432">
 <link rel="stylesheet" href="./rpg.css?v=432">
-<link rel="stylesheet" href="./aesthetic-polish.css?v=441">
+<link rel="stylesheet" href="./aesthetic-polish.css?v=443">
 <script>
 (function(){
   try{
@@ -118,6 +118,9 @@
   </symbol>
   <symbol id="i-edit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
     <path d="M12 20h9"/><path d="M16.376 3.622a1 1 0 0 1 3.002 3.002L7.368 18.635a2 2 0 0 1-.855.506l-2.872.838a.5.5 0 0 1-.62-.62l.838-2.872a2 2 0 0 1 .506-.854z"/>
+  </symbol>
+  <symbol id="i-delay" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M5 12h14"/><path d="m13 6 6 6-6 6"/><path d="M5 6v12"/>
   </symbol>
 </svg>
 
@@ -1117,6 +1120,28 @@
   </div>
 </div>
 
+<!-- 递进任务温和顺延与延期详情弹窗 -->
+<div class="modal" id="taskDelayModal">
+  <div class="modalbox modalbox-sm">
+    <div class="modal-head">
+      <div>
+        <h2>顺延与延期详情</h2>
+        <div class="modal-sub" id="taskDelaySubtitle"></div>
+      </div>
+      <button class="x" id="closeTaskDelay" type="button" aria-label="关闭"><svg class="ico" aria-hidden="true"><use href="#i-x"/></svg></button>
+    </div>
+    <div class="delay-calm-banner" id="taskDelayBanner"></div>
+    <div class="stack-sm" id="taskDelayActions"></div>
+    <div class="delay-log-section">
+      <div class="delay-log-head">
+        <span>延期记录</span>
+        <span class="delay-log-count" id="taskDelayCount"></span>
+      </div>
+      <div class="delay-log-list" id="taskDelayList"></div>
+    </div>
+  </div>
+</div>
+
 <!-- 纪念日管理弹窗 -->
 <div class="modal" id="modal">
   <div class="modalbox modalbox-md">
@@ -1258,7 +1283,7 @@
 <script defer src="./rpg-data.js?v=432"></script>
 <script defer src="./rpg-engine.js?v=436"></script>
 <script defer src="./wealth-core.js?v=432"></script>
-<script defer src="./app.js?v=441"></script>
+<script defer src="./app.js?v=443"></script>
 <script defer src="./bazi-hepan.js?v=432"></script>
 <script defer src="./xiaoliuren.js?v=432"></script>
 <script defer src="./matrix-page.js?v=432"></script>

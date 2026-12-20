@@ -840,3 +840,42 @@ html:not(#_) .meta-tag.seq{
   color:var(--ap-accent);
   box-shadow:inset 0 0 0 1px var(--ap-accent-line);
 }
+
+/* 11. Painless 1-day postpone & delay log polish (v443) */
+html:not(#_) .task-delay-btn{color:var(--ap-ink-3);border-radius:8px}
+@media (hover:hover){
+  html:not(#_) .task-delay-btn:hover{color:var(--ap-ochre);background:var(--ap-gold-soft)}
+}
+html:not(#_) .task-delay-btn.has-missed{
+  color:var(--ap-ochre);
+  background:var(--ap-gold-soft);
+  box-shadow:inset 0 0 0 1px var(--ap-gold-line);
+}
+html:not(#_) button.meta-tag.delay-pill{
+  background:var(--ap-card-2);
+  color:var(--ap-ink-2);
+  box-shadow:inset 0 0 0 1px var(--ap-line);
+}
+html:not(#_) button.meta-tag.delay-hint-pill{
+  background:var(--ap-gold-soft);
+  color:var(--ap-ochre);
+  box-shadow:inset 0 0 0 1px var(--ap-gold-line);
+}
+html:not(#_) .task-delayed-note{
+  background:var(--ap-card-2);
+  border-color:var(--ap-line-2);
+  border-radius:10px;
+  color:var(--ap-ink-2);
+}
+html:not(#_) .delay-calm-banner{
+  background:var(--ap-accent-soft);
+  border-color:var(--ap-accent-line);
+  border-radius:10px;
+  color:var(--ap-ink-2);
+}
+html:not(#_) .delay-log-row{
+  background:var(--ap-card-2);
+  border-color:var(--ap-line);
+  border-radius:10px;
+  color:var(--ap-ink);
+}
