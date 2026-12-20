@@ -879,3 +879,21 @@ html:not(#_) .delay-log-row{
   border-radius:10px;
   color:var(--ap-ink);
 }
+
+/* 12. Multi-item sequence picker & independent delay toggle (v444) */
+html:not(#_) .repeat-delay-toggle{
+  background:var(--ap-card-2);
+  border-color:var(--ap-line);
+  border-radius:10px;
+  color:var(--ap-ink);
+}
+html:not(#_) .seq-item-chip{
+  background:var(--ap-card);
+  border-color:var(--ap-line-2);
+  color:var(--ap-ink-2);
+}
+html:not(#_) .seq-item-chip:has(input:checked){
+  background:var(--ap-accent-soft);
+  border-color:var(--ap-accent-line);
+  color:var(--ap-accent);
+}

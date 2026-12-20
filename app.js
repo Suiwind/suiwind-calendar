@@ -296,7 +296,14 @@ let WG = rawGet('weekGoals', {});
 let MG = rawGet('monthGoals', {});
 let R = rawGet('reflections', {});
 let A = rawGet('anniversaries', []).map(normAnniv).filter(Boolean);
-let RT = rawGet('recurringTasks', []).map(r => ({ ...r, endDate: r.endDate || '', doneDates: r.doneDates || [], skipDates: r.skipDates || [], delayDates: r.delayDates || [] }));
+let RT = rawGet('recurringTasks', []).map(r => ({
+  ...r,
+  endDate: r.endDate || '',
+  doneDates: r.doneDates || [],
+  skipDates: r.skipDates || [],
+  delayDates: r.delayDates || [],
+  ...(typeof r.allowDelay === 'boolean' ? { allowDelay: r.allowDelay } : {})
+}));
 let DG = rawGet('deadlineGoals', []);
 let SO = rawGet('scheduleOverrides', {});
 let SC = rawGet('scheduleConfig', { disabledCourseIds: [] });
@@ -700,59 +707,96 @@ function intToZh(n) {
   return ZH_DIGITS[h] + '百' + ZH_DIGITS[Math.floor(rem / 10)] + '十' + (rem % 10 ? ZH_DIGITS[rem % 10] : '');
 }
 
-function detectSequenceToken(text) {
+function detectAllSequenceTokens(text) {
   const s = String(text || '');
-  if (!s) return null;
-  const ph = /\{n\}/i.exec(s);
-  if (ph) return { index: ph.index, length: ph[0].length, val: 1, style: 'num', pad: 0 };
-  const zhOrdinal = /第(\s*)([一二三四五六七八九十百两〇零]+|\d+)/g;
-  let m, lastOrd = null;
-  while ((m = zhOrdinal.exec(s)) !== null) lastOrd = m;
-  if (lastOrd) {
-    const rawNum = lastOrd[2];
+  if (!s) return [];
+  const rawTokens = [];
+  const overlaps = (start, len) => rawTokens.some(t => start < t.index + t.length && start + len > t.index);
+  let m;
+
+  const phRe = /\{n\}/gi;
+  while ((m = phRe.exec(s)) !== null) {
+    rawTokens.push({ index: m.index, length: m[0].length, val: 1, style: 'num', pad: 0, priority: 3, label: '{n}' });
+  }
+
+  const zhOrdRe = /第(\s*)([一二三四五六七八九十百两〇零]+|\d+)/g;
+  while ((m = zhOrdRe.exec(s)) !== null) {
+    const rawNum = m[2];
+    const numStart = m.index + 1 + m[1].length;
+    if (overlaps(numStart, rawNum.length)) continue;
     const isNum = /^\d+$/.test(rawNum);
     const val = isNum ? Number(rawNum) : zhToInt(rawNum);
-    if (Number.isFinite(val) && val >= 0) {
-      return {
-        index: lastOrd.index + 1 + lastOrd[1].length,
-        length: rawNum.length,
-        val: Math.max(1, val),
-        style: isNum ? 'num' : 'zh',
-        pad: (isNum && rawNum.length > 1 && rawNum.startsWith('0')) ? rawNum.length : 0
-      };
-    }
+    if (!Number.isFinite(val) || val < 0) continue;
+    const after = s.slice(numStart + rawNum.length, numStart + rawNum.length + 1);
+    const suffix = /[套讲章课节页次篇题期]/.test(after) ? after : '';
+    rawTokens.push({
+      index: numStart,
+      length: rawNum.length,
+      val: Math.max(1, val),
+      style: isNum ? 'num' : 'zh',
+      pad: (isNum && rawNum.length > 1 && rawNum.startsWith('0')) ? rawNum.length : 0,
+      priority: 2,
+      label: `第${m[1]}${rawNum}${suffix}`
+    });
   }
-  const prefRe = /(?:Day|Unit|Lesson|Part|Set|Vol|No\.?|#)(\s*)(\d+)/gi;
-  let lastPref = null;
-  while ((m = prefRe.exec(s)) !== null) lastPref = m;
-  if (lastPref) {
-    const rawNum = lastPref[2];
-    const numStart = lastPref.index + lastPref[0].length - rawNum.length;
-    return {
+
+  const prefRe = /(Day|Unit|Lesson|Part|Set|Vol|No\.?|#)(\s*)(\d+)/gi;
+  while ((m = prefRe.exec(s)) !== null) {
+    const rawNum = m[3];
+    const numStart = m.index + m[0].length - rawNum.length;
+    if (overlaps(numStart, rawNum.length)) continue;
+    rawTokens.push({
       index: numStart,
       length: rawNum.length,
       val: Math.max(1, Number(rawNum)),
       style: 'num',
-      pad: (rawNum.length > 1 && rawNum.startsWith('0')) ? rawNum.length : 0
-    };
+      pad: (rawNum.length > 1 && rawNum.startsWith('0')) ? rawNum.length : 0,
+      priority: 2,
+      label: `${m[1]}${m[2]}${rawNum}`
+    });
   }
+
   const numRe = /\d+/g;
-  let lastNum = null;
   while ((m = numRe.exec(s)) !== null) {
     if (m[0].length === 4 && Number(m[0]) >= 1900 && Number(m[0]) <= 2100) continue;
-    lastNum = m;
-  }
-  if (lastNum) {
-    const rawNum = lastNum[0];
-    return {
-      index: lastNum.index,
-      length: rawNum.length,
-      val: Math.max(1, Number(rawNum)),
+    if (overlaps(m.index, m[0].length)) continue;
+    rawTokens.push({
+      index: m.index,
+      length: m[0].length,
+      val: Math.max(1, Number(m[0])),
       style: 'num',
-      pad: (rawNum.length > 1 && rawNum.startsWith('0')) ? rawNum.length : 0
-    };
+      pad: (m[0].length > 1 && m[0].startsWith('0')) ? m[0].length : 0,
+      priority: 1,
+      label: ''
+    });
   }
-  return null;
+
+  rawTokens.sort((a, b) => a.index - b.index);
+
+  // 为裸数字生成贴近语义且不重叠的简短标签（如 2wps / 6excel / 2级）
+  rawTokens.forEach((tok, idx) => {
+    if (tok.label) return;
+    const prevEnd = idx > 0 ? rawTokens[idx - 1].index + rawTokens[idx - 1].length : 0;
+    const nextStart = idx + 1 < rawTokens.length ? rawTokens[idx + 1].index : s.length;
+    const afterRaw = s.slice(tok.index + tok.length, Math.min(nextStart, tok.index + tok.length + 6));
+    const afterSeg = afterRaw.match(/^[A-Za-z\u4e00-\u9fa5]+/)?.[0] || '';
+    const beforeRaw = s.slice(Math.max(prevEnd, tok.index - 5), tok.index);
+    const beforeSeg = beforeRaw.match(/[A-Za-z\u4e00-\u9fa5]+$/)?.[0] || '';
+    if (afterSeg) tok.label = s.slice(tok.index, tok.index + tok.length) + afterSeg;
+    else if (beforeSeg) tok.label = beforeSeg + s.slice(tok.index, tok.index + tok.length);
+    else tok.label = s.slice(tok.index, tok.index + tok.length);
+  });
+
+  const hasHigh = rawTokens.some(t => t.priority >= 2);
+  rawTokens.forEach(t => { t.defaultEnabled = hasHigh ? t.priority >= 2 : true; });
+  return rawTokens;
+}
+
+function detectSequenceToken(text) {
+  const all = detectAllSequenceTokens(text);
+  if (!all.length) return null;
+  const defaults = all.filter(t => t.defaultEnabled);
+  return defaults.length ? defaults[defaults.length - 1] : all[all.length - 1];
 }
 
 function formatSeqNum(val, style = 'num', pad = 0) {
@@ -761,9 +805,39 @@ function formatSeqNum(val, style = 'num', pad = 0) {
   return pad > str.length ? str.padStart(pad, '0') : str;
 }
 
-function applySeqToText(rawText, val, seqCfg) {
+function applySeqToText(rawText, valOrOffset, seqCfg, occIdx = null) {
   const s = String(rawText || '');
+  const tokens = detectAllSequenceTokens(s);
+  const step = Math.max(1, Number(seqCfg?.step) || 1);
+
+  if (Array.isArray(seqCfg?.items) && tokens.length >= 2) {
+    const offset = occIdx != null
+      ? Math.max(0, Number(occIdx) || 0)
+      : Math.max(0, Math.round(((Number(valOrOffset) || 1) - (Number(seqCfg?.start) || 1)) / step));
+    const edits = [];
+    tokens.forEach((tok, idx) => {
+      const cfgItem = seqCfg.items.find(it => it && Number(it.idx) === idx);
+      if (!cfgItem?.enabled) return;
+      const baseStart = Math.max(1, Number(cfgItem.start) || tok.val || 1);
+      const nextVal = baseStart + offset * step;
+      const rendered = formatSeqNum(nextVal, cfgItem.style || tok.style, Number(cfgItem.pad ?? tok.pad ?? 0));
+      edits.push({ index: tok.index, length: tok.length, text: rendered });
+    });
+    if (!edits.length) {
+      const baseVal = Math.max(1, Number(seqCfg?.start) || 1) + offset * step;
+      const rendered = formatSeqNum(baseVal, seqCfg?.style || 'num', Number(seqCfg?.pad) || 0);
+      return (seqCfg?.style === 'zh') ? `${s} 第${rendered}次` : `${s} #${rendered}`;
+    }
+    edits.sort((a, b) => b.index - a.index);
+    let out = s;
+    edits.forEach(ed => { out = out.slice(0, ed.index) + ed.text + out.slice(ed.index + ed.length); });
+    return out;
+  }
+
   const tok = detectSequenceToken(s);
+  const val = occIdx != null
+    ? (Math.max(1, Number(seqCfg?.start) || tok?.val || 1) + Math.max(0, Number(occIdx) || 0) * step)
+    : Number(valOrOffset);
   const style = seqCfg?.style || tok?.style || 'num';
   const pad = Number(seqCfg?.pad ?? tok?.pad ?? 0);
   const rendered = formatSeqNum(val, style, pad);
@@ -771,13 +845,47 @@ function applySeqToText(rawText, val, seqCfg) {
   return style === 'zh' ? `${s} 第${rendered}次` : `${s} #${rendered}`;
 }
 
-function buildSeqConfig(text, enabled, startRaw, stepRaw, maxRaw) {
+function buildSeqConfig(text, enabled, startRaw, stepRaw, maxRaw, enabledIndices = null) {
   if (!enabled) return { seq: null };
-  const tok = detectSequenceToken(text);
-  const start = Math.max(1, Math.round(Number(startRaw) || tok?.val || 1));
+  const tokens = detectAllSequenceTokens(text);
   const step = Math.max(1, Math.round(Number(stepRaw) || 1));
   const maxStr = String(maxRaw ?? '').trim();
   const max = maxStr ? Math.round(Number(maxStr)) : 0;
+
+  if (tokens.length >= 2) {
+    const enabledSet = Array.isArray(enabledIndices)
+      ? new Set(enabledIndices.map(Number).filter(i => i >= 0 && i < tokens.length))
+      : new Set(tokens.map((t, i) => t.defaultEnabled ? i : -1).filter(i => i >= 0));
+    if (enabledSet.size === 0) return { error: '请至少勾选 1 个需要递进的编号' };
+    const singleIdx = enabledSet.size === 1 ? [...enabledSet][0] : -1;
+    const overrideStart = Math.max(1, Math.round(Number(startRaw) || (singleIdx >= 0 ? tokens[singleIdx].val : 1)));
+    const items = tokens.map((t, i) => ({
+      idx: i,
+      enabled: enabledSet.has(i),
+      start: i === singleIdx ? overrideStart : t.val,
+      style: t.style,
+      pad: t.pad
+    }));
+    const firstOn = items.find(it => it.enabled);
+    const primaryStart = firstOn ? firstOn.start : 1;
+    if (maxStr && (!Number.isFinite(max) || max < primaryStart)) {
+      return { error: '截止编号不能小于起始编号' };
+    }
+    return {
+      seq: {
+        enabled: true,
+        start: primaryStart,
+        step,
+        max: max > 0 ? max : 0,
+        style: firstOn?.style || 'num',
+        pad: firstOn?.pad || 0,
+        items
+      }
+    };
+  }
+
+  const tok = tokens[0] || null;
+  const start = Math.max(1, Math.round(Number(startRaw) || tok?.val || 1));
   if (maxStr && (!Number.isFinite(max) || max < start)) {
     return { error: '截止编号不能小于起始编号' };
   }
@@ -793,27 +901,24 @@ function buildSeqConfig(text, enabled, startRaw, stepRaw, maxRaw) {
   };
 }
 
-function renderSeqPreviewText(rawText, startRaw, stepRaw, maxRaw) {
+function renderSeqPreviewText(rawText, startRaw, stepRaw, maxRaw, enabledIndices = null) {
   const text = String(rawText || '').trim();
-  if (!text) return '输入任务名称（如「做 WPS 第三套」）即可自动识别编号并预览递进效果';
-  const tok = detectSequenceToken(text);
-  const start = Math.max(1, Math.round(Number(startRaw) || tok?.val || 1));
-  const step = Math.max(1, Math.round(Number(stepRaw) || 1));
-  const maxStr = String(maxRaw ?? '').trim();
-  const max = maxStr ? Math.round(Number(maxStr)) : 0;
-  if (maxStr && (!Number.isFinite(max) || max < start)) return '截止编号不能小于起始编号';
-  const cfg = { style: tok?.style || 'num', pad: tok?.pad || 0 };
+  if (!text) return '输入任务名称（如「做 WPS 第三套」或「2wps6excel」）即可自动识别编号并预览递进效果';
+  const built = buildSeqConfig(text, true, startRaw, stepRaw, maxRaw, enabledIndices);
+  if (built.error) return built.error;
+  const cfg = built.seq;
+  const start = cfg.start, step = cfg.step, max = cfg.max;
   const samples = [];
   for (let i = 0; i < 3; i++) {
     const v = start + i * step;
     if (max > 0 && v > max) break;
-    samples.push(applySeqToText(text, v, cfg));
+    samples.push(applySeqToText(text, v, cfg, i));
   }
   if (max > 0) {
     const total = Math.floor((max - start) / step) + 1;
-    const lastVal = start + (total - 1) * step;
+    const lastIdx = total - 1;
     if (total > 3) {
-      return `预览：${samples[0]} → ${samples[1]} → … → ${applySeqToText(text, lastVal, cfg)}（共 ${total} 次后自动停止）`;
+      return `预览：${samples[0]} → ${samples[1]} → … → ${applySeqToText(text, start + lastIdx * step, cfg, lastIdx)}（共 ${total} 次后自动停止）`;
     }
     return `预览：${samples.join(' → ')}（共 ${total} 次后自动停止）`;
   }
@@ -860,7 +965,7 @@ function recurringOccurrenceIndex(rule, d) {
   return 0;
 }
 
-const isDelayEligible = r => !!(r && r.seq?.enabled);
+const isDelayEligible = r => !!(r && (r.allowDelay === true || (r.allowDelay !== false && r.seq?.enabled)));
 
 function shiftRuleEndDate(rule, dir) {
   if (!rule?.endDate || !dateOk(rule.endDate)) return;
@@ -914,9 +1019,15 @@ function undoTaskDelay(ruleId, targetDateKey) {
 
 function seqValueFor(rule, d) {
   if (!rule?.seq?.enabled) return null;
-  const start = Math.max(1, Number(rule.seq.start) || 1);
+  const occIdx = recurringOccurrenceIndex(rule, d);
   const step = Math.max(1, Number(rule.seq.step) || 1);
-  return start + recurringOccurrenceIndex(rule, d) * step;
+  if (Array.isArray(rule.seq.items)) {
+    const firstOn = rule.seq.items.find(it => it && it.enabled);
+    const start = Math.max(1, Number(firstOn?.start ?? rule.seq.start) || 1);
+    return start + occIdx * step;
+  }
+  const start = Math.max(1, Number(rule.seq.start) || 1);
+  return start + occIdx * step;
 }
 
 function occurs(rule, d) {
@@ -930,8 +1041,9 @@ function occurs(rule, d) {
 
 function resolveRecurringText(rule, d) {
   if (!rule?.seq?.enabled) return rule.text;
+  const occIdx = recurringOccurrenceIndex(rule, d);
   const val = seqValueFor(rule, d);
-  return val == null ? rule.text : applySeqToText(rule.text, val, rule.seq);
+  return val == null ? rule.text : applySeqToText(rule.text, val, rule.seq, occIdx);
 }
 
 const allTasksFor = d => [
@@ -1035,40 +1147,98 @@ function renderTodayFocus() {
 const REPEAT_LABELS = { daily: '每天重复', weekly: '每周重复', monthly: '每月重复' };
 const SEQ_REPEAT_LABELS = { daily: '每天递进', weekly: '每周递进', monthly: '每月递进' };
 
-function syncComposerSeqUI(autoDetectStart = false) {
+function readEnabledSeqIndices(containerEl) {
+  if (!containerEl || containerEl.hidden) return null;
+  const inputs = [...containerEl.querySelectorAll('input[data-seq-idx]')];
+  if (!inputs.length) return null;
+  return inputs.filter(el => el.checked).map(el => Number(el.dataset.seqIdx));
+}
+
+function renderSeqItemCheckboxes(containerEl, text, forceEnabledSet, onChange) {
+  if (!containerEl) return [];
+  const tokens = detectAllSequenceTokens(text);
+  if (tokens.length < 2) {
+    containerEl.hidden = true;
+    containerEl.innerHTML = '';
+    containerEl.dataset.tokenCount = '0';
+    return [];
+  }
+  const prevCount = Number(containerEl.dataset.tokenCount || 0);
+  const existingInputs = [...containerEl.querySelectorAll('input[data-seq-idx]')];
+  let enabledSet;
+  if (forceEnabledSet instanceof Set) {
+    enabledSet = forceEnabledSet;
+  } else if (prevCount === tokens.length && existingInputs.length === tokens.length) {
+    enabledSet = new Set(existingInputs.filter(el => el.checked).map(el => Number(el.dataset.seqIdx)));
+  } else {
+    enabledSet = new Set(tokens.map((t, i) => t.defaultEnabled ? i : -1).filter(i => i >= 0));
+  }
+  containerEl.hidden = false;
+  containerEl.dataset.tokenCount = String(tokens.length);
+  containerEl.innerHTML = `<span class="small repeat-seq-items-label">选择递进项：</span>` + tokens.map((tok, idx) =>
+    `<label class="seq-item-chip"><input type="checkbox" data-seq-idx="${idx}" ${enabledSet.has(idx) ? 'checked' : ''}><span>${esc(tok.label)}</span></label>`
+  ).join('');
+  containerEl.querySelectorAll('input[data-seq-idx]').forEach(el => {
+    el.onchange = () => onChange?.();
+  });
+  return [...enabledSet];
+}
+
+function syncStartInputForMulti(stEl, text, enabledIndices, autoDetectStart) {
+  if (!stEl) return;
+  const tokens = detectAllSequenceTokens(text);
+  const isMultiOn = tokens.length >= 2 && Array.isArray(enabledIndices) && enabledIndices.length >= 2;
+  stEl.disabled = isMultiOn;
+  if (isMultiOn) {
+    stEl.placeholder = '按各项起点';
+    stEl.title = '已勾选多项，各自按标题里的当前数字独立递进';
+  } else {
+    stEl.placeholder = '';
+    stEl.title = '';
+    if (autoDetectStart && stEl.dataset.userEdited !== '1') {
+      const targetTok = (tokens.length >= 2 && enabledIndices?.length === 1) ? tokens[enabledIndices[0]] : detectSequenceToken(text);
+      if (targetTok) stEl.value = String(targetTok.val);
+    }
+  }
+}
+
+function syncComposerSeqUI(autoDetectStart = false, forceEnabledSet = null) {
   const chk = $('#repeatAutoSeq'), fields = $('#repeatSeqFields'), stEl = $('#repeatSeqStart');
+  const itemsEl = $('#repeatSeqItems');
   const stepEl = $('#repeatSeqStep'), maxEl = $('#repeatSeqMax'), pvEl = $('#repeatSeqPreview');
   if (!chk || !fields || !stEl || !pvEl) return;
   const on = !!chk.checked;
   fields.hidden = !on;
   if (!on) return;
   const text = $('#taskInput')?.value || '';
-  if (autoDetectStart && stEl.dataset.userEdited !== '1') {
-    const tok = detectSequenceToken(text);
-    if (tok) stEl.value = String(tok.val);
-  }
-  pvEl.textContent = renderSeqPreviewText(text, stEl.value, stepEl?.value, maxEl?.value);
+  const enabledIndices = renderSeqItemCheckboxes(itemsEl, text, forceEnabledSet, () => syncComposerSeqUI(true));
+  const tokens = detectAllSequenceTokens(text);
+  const activeIndices = tokens.length >= 2 ? enabledIndices : null;
+  syncStartInputForMulti(stEl, text, activeIndices, autoDetectStart);
+  pvEl.textContent = renderSeqPreviewText(text, stEl.value, stepEl?.value, maxEl?.value, activeIndices);
 }
 
-function syncEditTaskSeqUI(autoDetectStart = false) {
+function syncEditTaskSeqUI(autoDetectStart = false, forceEnabledSet = null) {
   const chk = $('#editTaskAutoSeq'), fields = $('#editTaskSeqFields'), stEl = $('#editTaskSeqStart');
+  const itemsEl = $('#editTaskSeqItems');
   const stepEl = $('#editTaskSeqStep'), maxEl = $('#editTaskSeqMax'), pvEl = $('#editTaskSeqPreview');
   if (!chk || !fields || !stEl || !pvEl) return;
   const on = !!chk.checked;
   fields.hidden = !on;
   if (!on) return;
   const text = $('#editTaskText')?.value || '';
-  if (autoDetectStart && stEl.dataset.userEdited !== '1') {
-    const tok = detectSequenceToken(text);
-    if (tok) stEl.value = String(tok.val);
-  }
-  pvEl.textContent = renderSeqPreviewText(text, stEl.value, stepEl?.value, maxEl?.value);
+  const enabledIndices = renderSeqItemCheckboxes(itemsEl, text, forceEnabledSet, () => syncEditTaskSeqUI(true));
+  const tokens = detectAllSequenceTokens(text);
+  const activeIndices = tokens.length >= 2 ? enabledIndices : null;
+  syncStartInputForMulti(stEl, text, activeIndices, autoDetectStart);
+  pvEl.textContent = renderSeqPreviewText(text, stEl.value, stepEl?.value, maxEl?.value, activeIndices);
 }
 
 function syncTaskEditRepeatUI() {
   const repEl = $('#editTaskRepeat');
   const rangeWrap = $('#editTaskDateRangeWrap');
   const seqWrap = $('#editTaskSeqWrap');
+  const delayWrap = $('#editTaskDelayWrap');
   const hintEl = $('#editTaskHistoryHint');
   if (!repEl || !rangeWrap || !hintEl || !pendingEditTask) return;
   const rep = repEl.value;
@@ -1077,6 +1247,7 @@ function syncTaskEditRepeatUI() {
   if (noneOpt) noneOpt.disabled = isRec;
   rangeWrap.hidden = rep === 'none';
   if (seqWrap) seqWrap.hidden = rep === 'none';
+  if (delayWrap) delayWrap.hidden = rep === 'none';
   syncEditTaskSeqUI(false);
   if (isRec) {
     const rule = RT.find(x => x.id === pendingEditTask.id);
@@ -1106,16 +1277,24 @@ function openTaskEditModal(task, dateObj) {
   const hasSeq = !!(task.recurring && src.seq?.enabled);
   const tok = detectSequenceToken(src.text || '');
   if ($('#editTaskAutoSeq')) $('#editTaskAutoSeq').checked = hasSeq;
+  if ($('#editTaskAllowDelay')) {
+    $('#editTaskAllowDelay').checked = task.recurring ? isDelayEligible(src) : false;
+    $('#editTaskAllowDelay').dataset.userEdited = task.recurring ? '1' : '0';
+  }
   if ($('#editTaskSeqStart')) {
     $('#editTaskSeqStart').value = String(hasSeq ? (src.seq.start || 1) : (tok?.val || 1));
     $('#editTaskSeqStart').dataset.userEdited = hasSeq ? '1' : '0';
   }
   if ($('#editTaskSeqStep')) $('#editTaskSeqStep').value = String(hasSeq ? (src.seq.step || 1) : 1);
   if ($('#editTaskSeqMax')) $('#editTaskSeqMax').value = (hasSeq && Number(src.seq.max) > 0) ? String(src.seq.max) : '';
+  const presetEnabled = (hasSeq && Array.isArray(src.seq?.items))
+    ? new Set(src.seq.items.filter(it => it && it.enabled).map(it => Number(it.idx)))
+    : null;
   $('#taskEditSubtitle').textContent = task.recurring
     ? `重复任务 · 当前起点 ${src.startDate || dk}${src.endDate ? ` ～ ${src.endDate}` : ' · 长期'}`
     : `单次任务 · ${dk}`;
   syncTaskEditRepeatUI();
+  if (hasSeq) syncEditTaskSeqUI(false, presetEnabled);
   $('#taskEditModal').classList.add('show');
   setTimeout(() => $('#editTaskText')?.focus(), 40);
 }
@@ -1161,7 +1340,9 @@ function renderTaskDelayModal() {
       const btnPrev = document.createElement('button');
       btnPrev.type = 'button';
       btnPrev.className = 'btn primary';
-      btnPrev.textContent = `把 ${dayTag} 延后${stepUnit} · 当日改做「${afterTitle}」`;
+      btnPrev.textContent = afterTitle !== curTitle
+        ? `把 ${dayTag} 延后${stepUnit} · 当日改做「${afterTitle}」`
+        : `把 ${dayTag} 延后${stepUnit} · 记入延期并顺延计划`;
       btnPrev.onclick = () => {
         if (applyTaskDelay(r.id, missedKey)) {
           toast(`已整条顺延${stepUnit}，当日调整为「${afterTitle}」`, true);
@@ -1231,15 +1412,16 @@ function renderTasks() {
     row.className = 'task' + (t.done ? ' done' : '');
     const pTxt = t.priority === 'high' ? '高' : t.priority === 'low' ? '低' : '中';
     const rule = t.recurring ? RT.find(x => x.id === t.id) : null;
-    const isSeq = isDelayEligible(rule);
-    const delayN = isSeq ? (rule.delayDates || []).length : 0;
-    const missedKey = (isSeq && !t.done) ? findLatestMissedOccurrence(rule, sel) : null;
+    const isSeq = !!(rule && rule.seq?.enabled);
+    const canDelay = isDelayEligible(rule);
+    const delayN = canDelay ? (rule.delayDates || []).length : 0;
+    const missedKey = (canDelay && !t.done) ? findLatestMissedOccurrence(rule, sel) : null;
     const showMissedHint = !!(missedKey && dayDiff(sel, parse(missedKey)) <= 7);
     const missedLabel = showMissedHint
       ? (missedKey === addDaysKey(k, -1) ? '昨未做 · 延后1天' : `${missedKey.slice(5)}未做 · 延后1天`)
       : '';
     const repLabel = t.recurring ? (isSeq ? (SEQ_REPEAT_LABELS[t.repeat] || '自动递进') : (REPEAT_LABELS[t.repeat] || '重复')) : '';
-    row.innerHTML = `<input type="checkbox" ${t.done ? 'checked' : ''}><div class="txt"><div>${esc(t.text)}</div><div class="meta"><span class="meta-tag ${t.priority || 'medium'}">${pTxt}优先</span>${t.reminder ? `<span class="meta-tag info">${ico('clock', 'ico-sm')}${esc(t.reminder)}</span>` : ''}${t.recurring ? `<span class="meta-tag ${isSeq ? 'seq' : 'info'}">${ico('rotate-cw', 'ico-sm')}${repLabel}</span>` : ''}${delayN > 0 ? `<button class="meta-tag delay-pill" type="button" title="点击查看延期详情">已延期 ${delayN} 天</button>` : ''}${showMissedHint ? `<button class="meta-tag delay-hint-pill" type="button" title="无痛将此递进任务整体顺延一天">${esc(missedLabel)}</button>` : ''}</div></div><div class="task-actions">${isSeq ? `<button class="task-delay-btn${showMissedHint ? ' has-missed' : ''}" type="button" title="顺延一天 / 延期详情" aria-label="顺延一天或查看延期详情">${ico('delay', 'ico-sm')}</button>` : ''}<button class="task-edit-btn" type="button" title="编辑任务" aria-label="编辑任务">${ico('edit', 'ico-sm')}</button><button class="x" type="button" title="删除任务" aria-label="删除">${ico('x', 'ico-sm')}</button></div>`;
+    row.innerHTML = `<input type="checkbox" ${t.done ? 'checked' : ''}><div class="txt"><div>${esc(t.text)}</div><div class="meta"><span class="meta-tag ${t.priority || 'medium'}">${pTxt}优先</span>${t.reminder ? `<span class="meta-tag info">${ico('clock', 'ico-sm')}${esc(t.reminder)}</span>` : ''}${t.recurring ? `<span class="meta-tag ${isSeq ? 'seq' : 'info'}">${ico('rotate-cw', 'ico-sm')}${repLabel}</span>` : ''}${delayN > 0 ? `<button class="meta-tag delay-pill" type="button" title="点击查看延期详情">已延期 ${delayN} 天</button>` : ''}${showMissedHint ? `<button class="meta-tag delay-hint-pill" type="button" title="无痛将此任务整体顺延一天">${esc(missedLabel)}</button>` : ''}</div></div><div class="task-actions">${canDelay ? `<button class="task-delay-btn${showMissedHint ? ' has-missed' : ''}" type="button" title="顺延一天 / 延期详情" aria-label="顺延一天或查看延期详情">${ico('delay', 'ico-sm')}</button>` : ''}<button class="task-edit-btn" type="button" title="编辑任务" aria-label="编辑任务">${ico('edit', 'ico-sm')}</button><button class="x" type="button" title="删除任务" aria-label="删除">${ico('x', 'ico-sm')}</button></div>`;
     row.querySelector('input').onchange = ev => { setTaskDone(t, sel, ev.target.checked); renderCal(); renderTasks(); };
     row.querySelector('.task-delay-btn')?.addEventListener('click', () => openTaskDelayModal(t.id, sel));
     row.querySelector('.delay-pill')?.addEventListener('click', () => openTaskDelayModal(t.id, sel));
@@ -2320,7 +2502,14 @@ function applySnapshot(data, fromCloud = false) {
       applyPrivateProfileRuntime(data.privateProfile, { skipRpgReload: true, skipRender: true });
     }
     T = data.tasks || {};
-    RT = (data.recurringTasks || []).map(r => ({ ...r, endDate: r.endDate || '', doneDates: r.doneDates || [], skipDates: r.skipDates || [], delayDates: r.delayDates || [] }));
+    RT = (data.recurringTasks || []).map(r => ({
+      ...r,
+      endDate: r.endDate || '',
+      doneDates: r.doneDates || [],
+      skipDates: r.skipDates || [],
+      delayDates: r.delayDates || [],
+      ...(typeof r.allowDelay === 'boolean' ? { allowDelay: r.allowDelay } : {})
+    }));
     WG = data.weekGoals || {}; MG = data.monthGoals || {};
     DG = (data.deadlineGoals || []).map(g => ({ ...g, id: g.id || uuid(), priority: g.priority || 'medium', done: !!g.done, completedAt: g.completedAt || '' }));
     SO = data.scheduleOverrides || {};
@@ -3055,9 +3244,9 @@ function bindEvents() {
       const startDate = dateOk(startVal) ? startVal : fmt(sel);
       const endDate = $('#repeatEnd')?.value || '';
       if (endDate && (!dateOk(endDate) || endDate < startDate)) { toast('截止日期不能早于开始日期'); return; }
-      const seqRes = buildSeqConfig(v, !!$('#repeatAutoSeq')?.checked, $('#repeatSeqStart')?.value, $('#repeatSeqStep')?.value, $('#repeatSeqMax')?.value);
+      const seqRes = buildSeqConfig(v, !!$('#repeatAutoSeq')?.checked, $('#repeatSeqStart')?.value, $('#repeatSeqStep')?.value, $('#repeatSeqMax')?.value, readEnabledSeqIndices($('#repeatSeqItems')));
       if (seqRes.error) { toast(seqRes.error); return; }
-      const recObj = { ...item, startDate, endDate, doneDates: [], skipDates: [], delayDates: [] };
+      const recObj = { ...item, startDate, endDate, doneDates: [], skipDates: [], delayDates: [], allowDelay: !!$('#repeatAllowDelay')?.checked };
       if (seqRes.seq) recObj.seq = seqRes.seq;
       RT.push(recObj); S.s('recurringTasks', RT);
     }
@@ -3065,7 +3254,9 @@ function bindEvents() {
     if ($('#repeatStart')) $('#repeatStart').value = fmt(sel);
     $('#repeatEnd').value = ''; $('#repeatEndWrap').hidden = true;
     if ($('#repeatAutoSeq')) $('#repeatAutoSeq').checked = false;
-    if ($('#repeatSeqStart')) { $('#repeatSeqStart').value = '1'; $('#repeatSeqStart').dataset.userEdited = '0'; }
+    if ($('#repeatAllowDelay')) { $('#repeatAllowDelay').checked = false; $('#repeatAllowDelay').dataset.userEdited = '0'; }
+    if ($('#repeatSeqItems')) { $('#repeatSeqItems').hidden = true; $('#repeatSeqItems').innerHTML = ''; $('#repeatSeqItems').dataset.tokenCount = '0'; }
+    if ($('#repeatSeqStart')) { $('#repeatSeqStart').value = '1'; $('#repeatSeqStart').disabled = false; $('#repeatSeqStart').dataset.userEdited = '0'; }
     if ($('#repeatSeqStep')) $('#repeatSeqStep').value = '1';
     if ($('#repeatSeqMax')) $('#repeatSeqMax').value = '';
     if ($('#repeatSeqFields')) $('#repeatSeqFields').hidden = true;
@@ -3082,7 +3273,13 @@ function bindEvents() {
   };
   $('#repeatAutoSeq')?.addEventListener('change', () => {
     if ($('#repeatSeqStart')) $('#repeatSeqStart').dataset.userEdited = '0';
+    if ($('#repeatAllowDelay') && $('#repeatAllowDelay').dataset.userEdited !== '1' && $('#repeatAutoSeq').checked) {
+      $('#repeatAllowDelay').checked = true;
+    }
     syncComposerSeqUI(true);
+  });
+  $('#repeatAllowDelay')?.addEventListener('change', () => {
+    $('#repeatAllowDelay').dataset.userEdited = '1';
   });
   $('#repeatSeqStart')?.addEventListener('input', () => {
     $('#repeatSeqStart').dataset.userEdited = '1';
@@ -3151,7 +3348,13 @@ function bindEvents() {
   $('#editTaskText')?.addEventListener('input', () => syncEditTaskSeqUI(true));
   $('#editTaskAutoSeq')?.addEventListener('change', () => {
     if ($('#editTaskSeqStart') && $('#editTaskAutoSeq').checked) $('#editTaskSeqStart').dataset.userEdited = '0';
+    if ($('#editTaskAllowDelay') && $('#editTaskAllowDelay').dataset.userEdited !== '1' && $('#editTaskAutoSeq').checked) {
+      $('#editTaskAllowDelay').checked = true;
+    }
     syncEditTaskSeqUI(true);
+  });
+  $('#editTaskAllowDelay')?.addEventListener('change', () => {
+    $('#editTaskAllowDelay').dataset.userEdited = '1';
   });
   $('#editTaskSeqStart')?.addEventListener('input', () => {
     $('#editTaskSeqStart').dataset.userEdited = '1';
@@ -3175,7 +3378,7 @@ function bindEvents() {
       const nextRepeat = repeat === 'none' ? (r.repeat || 'daily') : repeat;
       if (!dateOk(startDate)) { toast('请选择有效的开始日期'); return; }
       if (endDate && (!dateOk(endDate) || endDate < startDate)) { toast('截止日期不能早于开始日期'); return; }
-      const seqRes = buildSeqConfig(text, !!$('#editTaskAutoSeq')?.checked, $('#editTaskSeqStart')?.value, $('#editTaskSeqStep')?.value, $('#editTaskSeqMax')?.value);
+      const seqRes = buildSeqConfig(text, !!$('#editTaskAutoSeq')?.checked, $('#editTaskSeqStart')?.value, $('#editTaskSeqStep')?.value, $('#editTaskSeqMax')?.value, readEnabledSeqIndices($('#editTaskSeqItems')));
       if (seqRes.error) { toast(seqRes.error); return; }
       r.text = text;
       r.priority = priority;
@@ -3183,6 +3386,7 @@ function bindEvents() {
       r.repeat = nextRepeat;
       r.startDate = startDate;
       r.endDate = endDate;
+      r.allowDelay = !!$('#editTaskAllowDelay')?.checked;
       if (seqRes.seq) r.seq = seqRes.seq;
       else delete r.seq;
       S.s('recurringTasks', RT);
@@ -3199,7 +3403,7 @@ function bindEvents() {
       } else {
         const nextStart = dateOk(startDate) ? startDate : dk;
         if (endDate && (!dateOk(endDate) || endDate < nextStart)) { toast('截止日期不能早于开始日期'); return; }
-        const seqRes = buildSeqConfig(text, !!$('#editTaskAutoSeq')?.checked, $('#editTaskSeqStart')?.value, $('#editTaskSeqStep')?.value, $('#editTaskSeqMax')?.value);
+        const seqRes = buildSeqConfig(text, !!$('#editTaskAutoSeq')?.checked, $('#editTaskSeqStart')?.value, $('#editTaskSeqStep')?.value, $('#editTaskSeqMax')?.value, readEnabledSeqIndices($('#editTaskSeqItems')));
         if (seqRes.error) { toast(seqRes.error); return; }
         T[dk] = list.filter(x => x.id !== orig.id);
         if (!T[dk].length) delete T[dk];
@@ -3214,7 +3418,8 @@ function bindEvents() {
           endDate,
           doneDates: orig.done ? [dk] : [],
           skipDates: [],
-          delayDates: []
+          delayDates: [],
+          allowDelay: !!$('#editTaskAllowDelay')?.checked
         };
         if (seqRes.seq) nextRec.seq = seqRes.seq;
         RT.push(nextRec);

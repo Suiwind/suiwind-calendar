@@ -14,10 +14,10 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/source-serif-4@5/600.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/noto-serif-sc@5/600.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/noto-serif-sc@5/700.css">
-<link rel="stylesheet" href="./styles.css?v=443">
+<link rel="stylesheet" href="./styles.css?v=444">
 <link rel="stylesheet" href="./wealth-book.css?v=432">
 <link rel="stylesheet" href="./rpg.css?v=432">
-<link rel="stylesheet" href="./aesthetic-polish.css?v=443">
+<link rel="stylesheet" href="./aesthetic-polish.css?v=444">
 <script>
 (function(){
   try{
@@ -747,6 +747,7 @@
                     <span class="repeat-seq-sub">如：第三套 → 第四套 → 第五套</span>
                   </label>
                   <div class="repeat-seq-fields" id="repeatSeqFields" hidden>
+                    <div class="repeat-seq-items" id="repeatSeqItems" hidden></div>
                     <div class="repeat-seq-grid">
                       <label class="repeat-date-field">
                         <span class="small">起始编号</span>
@@ -764,6 +765,11 @@
                     <div class="repeat-seq-preview" id="repeatSeqPreview" aria-live="polite"></div>
                   </div>
                 </div>
+                <label class="repeat-delay-toggle" id="repeatDelayToggleWrap">
+                  <input id="repeatAllowDelay" type="checkbox">
+                  <span>允许延后一天</span>
+                  <span class="repeat-seq-sub">没做完可无痛顺延并记入延期详情</span>
+                </label>
               </div>
             </div>
           </div>
@@ -1094,6 +1100,7 @@
           <span class="repeat-seq-sub">跳过某天时自动顺延不跳号</span>
         </label>
         <div class="repeat-seq-fields" id="editTaskSeqFields" hidden>
+          <div class="repeat-seq-items" id="editTaskSeqItems" hidden></div>
           <div class="repeat-seq-grid">
             <label class="task-edit-field">
               <span class="small">起始编号</span>
@@ -1111,6 +1118,11 @@
           <div class="repeat-seq-preview" id="editTaskSeqPreview" aria-live="polite"></div>
         </div>
       </div>
+      <label class="repeat-delay-toggle" id="editTaskDelayWrap" hidden>
+        <input id="editTaskAllowDelay" type="checkbox">
+        <span>允许延后一天</span>
+        <span class="repeat-seq-sub">没做完可无痛顺延并记入延期详情（健身等可关闭）</span>
+      </label>
       <div class="task-edit-hint" id="editTaskHistoryHint"></div>
       <div class="sync-actions sync-actions-end mt-6">
         <button class="btn sm ghost" id="cancelTaskEdit" type="button">取消</button>
@@ -1283,7 +1295,7 @@
 <script defer src="./rpg-data.js?v=432"></script>
 <script defer src="./rpg-engine.js?v=436"></script>
 <script defer src="./wealth-core.js?v=432"></script>
-<script defer src="./app.js?v=443"></script>
+<script defer src="./app.js?v=444"></script>
 <script defer src="./bazi-hepan.js?v=432"></script>
 <script defer src="./xiaoliuren.js?v=432"></script>
 <script defer src="./matrix-page.js?v=432"></script>

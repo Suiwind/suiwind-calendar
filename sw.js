@@ -1,15 +1,15 @@
-const CACHE = 'suiwind-calendar-v443';
+const CACHE = 'suiwind-calendar-v444';
 const FONT_CACHE = 'suiwind-fonts-v414';
 const CORE = [
   './',
   './index.html',
-  './styles.css?v=443',
+  './styles.css?v=444',
   './rpg.css?v=432',
-  './aesthetic-polish.css?v=443',
+  './aesthetic-polish.css?v=444',
   './app-data.js?v=432',
   './rpg-data.js?v=432',
   './rpg-engine.js?v=436',
-  './app.js?v=443',
+  './app.js?v=444',
   './assets/jiqimao-idle.png',
   './assets/jiqimao-focus.png',
   './assets/jiqimao-happy.png',

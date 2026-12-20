@@ -4842,3 +4842,72 @@ button.meta-tag.delay-hint-pill:hover {
   text-align: center;
   color: var(--text-3);
 }
+
+/* 10. 多编号独立递进勾选与单任务独立延期开关（v444） */
+.repeat-delay-toggle {
+  margin-top: 6px;
+  padding: 8px 10px;
+  border-radius: var(--r-ctrl);
+  background: var(--card);
+  border: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+  cursor: pointer;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-2);
+  user-select: none;
+}
+.repeat-delay-toggle[hidden] {
+  display: none !important;
+}
+.repeat-delay-toggle input[type="checkbox"] {
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  accent-color: var(--ochre);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.repeat-seq-items {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.repeat-seq-items[hidden] {
+  display: none !important;
+}
+.repeat-seq-items-label {
+  margin-right: 2px;
+}
+.seq-item-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  color: var(--text-2);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  user-select: none;
+  transition: background-color var(--dur-1) var(--ease), border-color var(--dur-1) var(--ease), color var(--dur-1) var(--ease);
+}
+.seq-item-chip input[type="checkbox"] {
+  width: 13px;
+  height: 13px;
+  margin: 0;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+.seq-item-chip:has(input:checked) {
+  background: var(--accent-wash);
+  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+  color: var(--accent);
+}
