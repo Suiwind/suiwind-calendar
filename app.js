@@ -3504,6 +3504,30 @@ function bindEvents() {
     downloadText('旧日历玄览导出_' + todayKey() + '.json', JSON.stringify(payload, null, 2), 'application/json');
     toast('已导出旧玄览记录 JSON，可导入独立「玄览」App', true);
   });
+  const copySuiteConfigBundle = async () => {
+    const safeJson = (k, fallback) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : fallback; } catch { return fallback; } };
+    const bundle = {
+      format: 'suiwind-suite-v1',
+      exportedAt: isoNow(),
+      cloudConfig: cloudCfg(),
+      email: sbUser?.email || '',
+      aiConfig: getAiCfg(),
+      privateProfile: rawGet('privateProfile', null),
+      baziPersonalRecords: safeJson('suiwind_bazi_v61_personal_records', {}),
+      baziMyCeiling: safeJson('suiwind_bazi_v61_my_ceiling', null),
+      xlrHistory: safeJson('suiwind_xlr_history_v1', [])
+    };
+    const localWealth = rawGet('wealthLedger', null);
+    if (localWealth) {
+      const wStr = JSON.stringify(localWealth);
+      if (wStr.length <= 220000) bundle.wealthLedger = localWealth;
+    }
+    const token = 'SUIWIND_SUITE_V1:' + JSON.stringify(bundle);
+    await copyText(token);
+    toast('已复制 API 与配置口令，去锦账 / 玄览点「一键导入」即可！', true);
+  };
+  $('#copySuiteConfigMenuBtn')?.addEventListener('click', () => { setMoreMenuOpen(false); copySuiteConfigBundle(); });
+  $('#copySuiteConfigBtn')?.addEventListener('click', () => copySuiteConfigBundle());
   $('#cloudBtn').onclick = () => {
     const c = cloudCfg(); $('#sbUrl').value = c.url || ''; $('#sbKey').value = c.key || '';
     refreshLegacyMigrationBox();

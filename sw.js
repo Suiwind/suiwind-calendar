@@ -1,13 +1,13 @@
-const CACHE = 'suiwind-calendar-v445';
+const CACHE = 'suiwind-calendar-v446';
 const FONT_CACHE = 'suiwind-fonts-v414';
 const CORE = [
   './',
   './index.html',
-  './styles.css?v=445',
-  './aesthetic-polish.css?v=445',
-  './app-data.js?v=445',
-  './app.js?v=445',
-  './supabase-local.js?v=445',
+  './styles.css?v=446',
+  './aesthetic-polish.css?v=446',
+  './app-data.js?v=446',
+  './app.js?v=446',
+  './supabase-local.js?v=446',
   './manifest.json',
   './favicon.svg',
   './icons/icon-192.png',

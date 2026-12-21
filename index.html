@@ -14,8 +14,8 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/source-serif-4@5/600.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/noto-serif-sc@5/600.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/noto-serif-sc@5/700.css">
-<link rel="stylesheet" href="./styles.css?v=445">
-<link rel="stylesheet" href="./aesthetic-polish.css?v=445">
+<link rel="stylesheet" href="./styles.css?v=446">
+<link rel="stylesheet" href="./aesthetic-polish.css?v=446">
 <script>
 (function(){
   try{
@@ -180,6 +180,8 @@
             <button class="btn more-menu-item" id="annivBtn" type="button" role="menuitem"><svg class="ico ico-sm ico-seal" aria-hidden="true"><use href="#i-heart"/></svg><span>纪念日管理</span></button>
             <button class="btn more-menu-item" id="notifyBtn" type="button" role="menuitem"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-bell"/></svg><span class="notify-label">开启提醒</span></button>
             <button class="btn more-menu-item" id="rollbackMenuBtn" type="button" role="menuitem"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-rotate-cw"/></svg><span>版本倒退</span></button>
+            <div class="more-menu-divider" aria-hidden="true"></div>
+            <button class="btn more-menu-item" id="copySuiteConfigMenuBtn" type="button" role="menuitem"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-copy"/></svg><span>复制配置给锦账 / 玄览</span></button>
           </div>
         </div>
       </div>
@@ -439,6 +441,15 @@
       <button class="x" id="closeCloud" type="button" aria-label="关闭"><svg class="ico" aria-hidden="true"><use href="#i-x"/></svg></button>
     </div>
 
+    <div class="card-box mb-12">
+      <div class="row-spread">
+        <h4>一键同步配置给「锦账 / 玄览」</h4>
+      </div>
+      <div class="small mt-4">复制本机 AI API Key、Supabase 地址/Key、登录邮箱、专属档案与历史记录口令；打开锦账或玄览点「一键导入」即可免重填。</div>
+      <div class="sync-actions">
+        <button class="btn sm primary" id="copySuiteConfigBtn" type="button">复制全部 API 与配置口令</button>
+      </div>
+    </div>
     <div class="grid-2">
       <div class="full"><label class="small">Supabase Project URL</label><input id="sbUrl" type="text" placeholder="https://xxxx.supabase.co"></div>
       <div class="full"><label class="small">Supabase anon / publishable key</label><input id="sbKey" type="text" placeholder="eyJ..."></div>
@@ -814,9 +825,9 @@
   <button class="btn ghost sm" id="swUpdateDismissBtn" type="button">稍后</button>
 </div>
 
-<script src="./supabase-local.js?v=445"></script>
-<script src="./app-data.js?v=445"></script>
-<script defer src="./app.js?v=445"></script>
+<script src="./supabase-local.js?v=446"></script>
+<script src="./app-data.js?v=446"></script>
+<script defer src="./app.js?v=446"></script>
 
 </body>
 </html>
