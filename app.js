@@ -474,7 +474,7 @@ function markLearning(map, id, checked) {
   renderLearningSummary();
   renderTodayFocus();
   renderCal();
-  if ($('#learningModal').classList.contains('show')) renderLearningPanel();
+  if ($('#learningModal')?.classList.contains('show')) renderLearningPanel();
 }
 
 function countdownsOn(k) { return (LS.countdowns || []).filter(x => k >= x.date && k <= (x.endDate || x.date)); }
@@ -1598,6 +1598,7 @@ function setSideTab(tab) {
 
 /* ===== 此间纪元极简列表模式 4 标签渲染（与此间纪元共享底层数据） ===== */
 function renderLearningSummary() {
+  if (!$('#learnEnglishMetric')) return;
   const derived = window.SuiwindRPG ? window.SuiwindRPG.getDerived() : { enMinutesTotal: 0, enMinutesToday: 0, bestCet4Converted: 0 };
   $('#learnEnglishMetric').innerHTML = `${derived.enMinutesTotal}<small>分钟</small>`;
   $('#learnEnglishBar').style.width = `${pct(derived.enMinutesTotal, 2400)}%`;
@@ -1616,8 +1617,9 @@ function renderLearningSummary() {
 }
 
 function openLearning(tab = 'today') {
+  if (!$('#learningModal')) return;
   if (['today', 'timer', 'subjects', 'exams'].includes(tab)) activeLearningTab = tab;
-  $('#learningModal').classList.add('show');
+  $('#learningModal')?.classList.add('show');
   renderLearningSummary();
   renderLearningPanel();
   if (window.SuiwindRPG) window.SuiwindRPG.openModal(tab);
@@ -2492,9 +2494,9 @@ function applySnapshot(data, fromCloud = false) {
   if (!data || typeof data !== 'object') throw new Error('invalid');
   // 旧版快照没有锦账字段：保留现有账本，不作清空。云端恢复须本机明确启用。
   const restoreWealth = !!data.wealthLedger && (!fromCloud || wealthCloudEnabled());
-  const normalizedWealth = restoreWealth
+  const normalizedWealth = (restoreWealth && window.SuzhangCore)
     ? window.SuzhangCore.validate(window.SuzhangCore.normalize(data.wealthLedger, { strictImport: true }))
-    : null;
+    : (restoreWealth ? data.wealthLedger : null);
   syncSuppressed = true;
   try {
     if (data.privateProfile && typeof data.privateProfile === 'object') {
@@ -2584,6 +2586,7 @@ let syncRetryTimer = null, syncRetryCount = 0;
 let pollTimer = null, realtimeSub = null, realtimeConnected = false;
 let sessionSyncedOnce = false, sessionBackedUpOnce = false;
 let lastKnownRemoteWealth = undefined;
+let lastKnownRemoteSideFields = {};
 let deferredRemotePayload = null;
 let lastWakeAt = 0;
 let profileBarDismissed = false;
@@ -2597,7 +2600,7 @@ const syncDeviceId = (() => {
 })();
 const wealthCloudEnabled = () => !!sbUser && rawGet('wealthSyncEnabled', false) && rawGet('wealthSyncOwner', '') === sbUser.id;
 const cloudCfg = () => S.g('cloudConfig', { url: '', key: '' });
-const syncMeta = () => S.g('syncMeta', { localUpdatedAt: '', lastSyncedAt: '', lastSyncedCloudAt: '', cloudUpdatedAt: '', conflict: false, dirty: false });
+const syncMeta = () => S.g('syncMeta', { localUpdatedAt: '', lastSyncedAt: '', lastSyncedCloudAt: '', lastSyncedCalendarAt: '', cloudUpdatedAt: '', conflict: false, dirty: false });
 function saveSyncMeta(p) { const n = { ...syncMeta(), ...p }; rawSet('syncMeta', n); renderSyncMeta(); return n; }
 function bjDateTimeSec(v) { const p = bjParts(v); return p ? `${p.month}-${p.day} ${p.hour}:${p.minute}:${p.second}` : '—'; }
 function bjHHMM(v) { const p = bjParts(v); return p ? `${p.hour}:${p.minute}` : ''; }
@@ -2713,18 +2716,21 @@ function initSupabase() {
     });
   } catch { sb = null; sbUser = null; setCloudStatus('err', '配置错误'); updateCloudUI(); }
 }
-function buildUploadPayload(remoteLedger) {
+function cacheRemoteSideFields(remotePayload) {
+  if (!remotePayload || typeof remotePayload !== 'object') return;
+  ['wealthLedger', 'wealthUpdatedAt', 'ncre2Wps', 'rpgState', 'privateProfile'].forEach(k => {
+    if (remotePayload[k] !== undefined) lastKnownRemoteSideFields[k] = remotePayload[k];
+  });
+  if (remotePayload.wealthLedger !== undefined) lastKnownRemoteWealth = remotePayload.wealthLedger;
+}
+function buildUploadPayload(remotePayload, stamp) {
   const payload = snapshotData();
-  const localLedger = payload.wealthLedger;
-  const bases = rawGet('wealthCloudBase', {});
-  const userId = sbUser?.id || '';
-  const enabled = wealthCloudEnabled();
-  const diverged = enabled && !!localLedger && !!remoteLedger && remoteLedger.revision !== localLedger.revision && bases[userId] !== remoteLedger.revision;
-  if (!enabled || !localLedger || diverged) {
-    delete payload.wealthLedger;
-    if (remoteLedger) payload.wealthLedger = remoteLedger;
-  }
-  return { payload, localLedger, enabled, diverged };
+  const src = (remotePayload && typeof remotePayload === 'object') ? remotePayload : lastKnownRemoteSideFields;
+  ['wealthLedger', 'wealthUpdatedAt', 'ncre2Wps', 'rpgState', 'privateProfile'].forEach(k => {
+    if (src[k] !== undefined) payload[k] = src[k];
+  });
+  payload.calendarUpdatedAt = stamp || isoNow();
+  return { payload, localLedger: payload.wealthLedger, enabled: false, diverged: false };
 }
 function scheduleRetryUpload() {
   clearTimeout(syncRetryTimer);
@@ -2744,44 +2750,24 @@ async function uploadCloud(opts = false) {
   try {
     const userId = sbUser.id;
     const m = syncMeta();
-    let remoteData = null;
-    if (!sessionSyncedOnce || !m.lastSyncedCloudAt || force) {
-      const remote = await sb.from('calendar_state').select('payload,updated_at').eq('user_id', userId).maybeSingle();
-      if (remote.error || sbUser?.id !== userId) {
-        setCloudStatus('warn', '待重试'); if (!silent) alert(remote.error?.message || '登录状态已改变'); scheduleRetryUpload(); return;
-      }
-      remoteData = remote.data;
-    } else {
-      const probe = await sb.from('calendar_state').select('updated_at').eq('user_id', userId).maybeSingle();
-      if (probe.error || sbUser?.id !== userId) {
-        setCloudStatus('warn', '待重试'); if (!silent) alert(probe.error?.message || '登录状态已改变'); scheduleRetryUpload(); return;
-      }
-      if (probe.data?.updated_at && probe.data.updated_at !== m.lastSyncedCloudAt) {
-        const full = await sb.from('calendar_state').select('payload,updated_at').eq('user_id', userId).maybeSingle();
-        if (full.error) { setCloudStatus('warn', '待重试'); scheduleRetryUpload(); return; }
-        remoteData = full.data;
-      } else {
-        remoteData = { updated_at: probe.data?.updated_at || m.lastSyncedCloudAt, payload: lastKnownRemoteWealth !== undefined ? { wealthLedger: lastKnownRemoteWealth } : null };
-      }
+    const remote = await sb.from('calendar_state').select('payload,updated_at').eq('user_id', userId).maybeSingle();
+    if (remote.error || sbUser?.id !== userId) {
+      setCloudStatus('warn', '待重试'); if (!silent) alert(remote.error?.message || '登录状态已改变'); scheduleRetryUpload(); return;
     }
-    if (!force && remoteData?.updated_at && m.lastSyncedCloudAt && remoteData.updated_at > m.lastSyncedCloudAt) {
+    const remoteData = remote.data;
+    if (remoteData?.payload) cacheRemoteSideFields(remoteData.payload);
+    const baseCalAt = m.lastSyncedCalendarAt || m.lastSyncedCloudAt || '';
+    const remoteCalAt = remoteData?.payload?.calendarUpdatedAt || remoteData?.updated_at || '';
+    const calDiverged = !force && !!remoteCalAt && !!baseCalAt && remoteCalAt > baseCalAt;
+    if (calDiverged) {
       createBackup('冲突前自动留档', true);
       saveSyncMeta({ cloudUpdatedAt: remoteData.updated_at, conflict: true, dirty: true });
       setCloudStatus('err', '有冲突');
-      if (!silent) toast('云端有更新内容，请点击云同步状态确认合并方式');
+      if (!silent) toast('云端日历有更新内容，请点击云同步状态确认合并方式');
       return;
     }
-    const remoteLedger = remoteData?.payload?.wealthLedger !== undefined ? remoteData.payload.wealthLedger : lastKnownRemoteWealth;
-    if (remoteLedger !== undefined) lastKnownRemoteWealth = remoteLedger;
-    const { payload, localLedger, enabled, diverged } = buildUploadPayload(remoteLedger);
-    const localNcre = payload.ncre2Wps, remoteNcre = remoteData?.payload?.ncre2Wps;
-    if (localNcre || remoteNcre) {
-      const mergedNcre = mergeNcreState(remoteNcre, localNcre);
-      payload.ncre2Wps = mergedNcre;
-      rawSet('ncre2Wps', mergedNcre);
-    }
-    rawSet('wealthCloudNotice', diverged ? '云端账本版本不同。本地账本已保留，云端账本未被覆盖。请先导出本地锦账，再通过日历云同步下载核对。' : '');
     const stamp = isoNow();
+    const { payload, localLedger, enabled, diverged } = buildUploadPayload(remoteData?.payload, stamp);
     const { error } = await sb.from('calendar_state').upsert({ user_id: userId, payload, updated_at: stamp }, { onConflict: 'user_id', keepalive }).select('updated_at').single();
     if (error) {
       setCloudStatus('warn', '待重试');
@@ -2789,7 +2775,7 @@ async function uploadCloud(opts = false) {
       scheduleRetryUpload();
       return;
     }
-    saveSyncMeta({ lastSyncedCloudAt: stamp, cloudUpdatedAt: stamp, lastSyncedAt: stamp, localUpdatedAt: stamp, conflict: false, dirty: false });
+    saveSyncMeta({ lastSyncedCloudAt: stamp, lastSyncedCalendarAt: stamp, cloudUpdatedAt: stamp, lastSyncedAt: stamp, localUpdatedAt: stamp, conflict: false, dirty: false });
     if (enabled && localLedger && !diverged) {
       lastKnownRemoteWealth = localLedger;
       rawSet('wealthCloudBase', { ...rawGet('wealthCloudBase', {}), [userId]: localLedger.revision });
@@ -2811,22 +2797,7 @@ async function uploadCloud(opts = false) {
 function flushUploadOnHide() {
   clearTimeout(syncTimer); clearTimeout(syncMaxWaitTimer);
   if (!cloudDirty || !sb || !sbUser || syncMeta().conflict) return;
-  const canFastSync = sessionSyncedOnce && (wealthCloudEnabled() || lastKnownRemoteWealth !== undefined);
-  if (canFastSync && sb.from('calendar_state').upsertKeepaliveSync) {
-    const userId = sbUser.id;
-    const { payload } = buildUploadPayload(lastKnownRemoteWealth);
-    const stamp = isoNow();
-    sb.from('calendar_state').upsertKeepaliveSync({ user_id: userId, payload, updated_at: stamp }, { onConflict: 'user_id' })
-      .then(res => {
-        if (!res?.error) {
-          cloudDirty = false;
-          saveSyncMeta({ lastSyncedCloudAt: stamp, cloudUpdatedAt: stamp, lastSyncedAt: stamp, localUpdatedAt: stamp, conflict: false, dirty: false });
-          realtimeSub?.send('sync_ping', { updated_at: stamp, device_id: syncDeviceId });
-        }
-      }).catch(() => {});
-  } else {
-    uploadCloud({ silent: true, keepalive: true });
-  }
+  uploadCloud({ silent: true, keepalive: true });
 }
 async function pullCloudIfNewer(opts = {}) {
   const auto = opts.auto !== false, force = !!opts.force, reason = opts.reason || 'manual';
@@ -2854,7 +2825,15 @@ async function pullCloudIfNewer(opts = {}) {
       else setCloudStatus('on', '已连接');
       return;
     }
-    lastKnownRemoteWealth = data.payload.wealthLedger;
+    cacheRemoteSideFields(data.payload);
+    const remoteCalAt = data.payload.calendarUpdatedAt || data.updated_at || '';
+    const baseCalAt = m.lastSyncedCalendarAt || m.lastSyncedCloudAt || '';
+    if (!force && auto && data.payload.calendarUpdatedAt && baseCalAt && remoteCalAt === baseCalAt) {
+      sessionSyncedOnce = true;
+      saveSyncMeta({ lastSyncedCloudAt: data.updated_at, cloudUpdatedAt: data.updated_at });
+      setCloudStatus('on', '已同步 · ' + bjHHMM(data.updated_at));
+      return;
+    }
     if (force) {
       createBackup('下载云端前', true);
       if (!confirm('将使用云端数据覆盖当前本机数据（本机已自动备份快照），继续吗？')) {
@@ -2914,7 +2893,8 @@ function applyRemoteData(data, userId, quietBackup = false) {
   cloudDirty = false;
   sessionSyncedOnce = true;
   syncRetryCount = 0;
-  saveSyncMeta({ lastSyncedCloudAt: data.updated_at, cloudUpdatedAt: data.updated_at, lastSyncedAt: isoNow(), localUpdatedAt: data.updated_at, conflict: false, dirty: false });
+  const calStamp = data.payload.calendarUpdatedAt || data.updated_at;
+  saveSyncMeta({ lastSyncedCloudAt: data.updated_at, lastSyncedCalendarAt: calStamp, cloudUpdatedAt: data.updated_at, lastSyncedAt: isoNow(), localUpdatedAt: data.updated_at, conflict: false, dirty: false });
   setCloudStatus('on', '已同步 · ' + bjHHMM(data.updated_at));
 }
 async function downloadCloud() { return pullCloudIfNewer({ auto: false, force: true, reason: 'manual' }); }
@@ -3440,11 +3420,11 @@ function bindEvents() {
   $('#completeReflection').onclick = finishR;
 
   // 此间纪元 & 暂搁模块入口（收于「更多」菜单，点击后自动收起菜单）
-  $('#learningBtn').onclick = () => { setMoreMenuOpen(false); openLearning('today'); };
+  $('#learningBtn')?.addEventListener('click', () => { setMoreMenuOpen(false); openLearning('today'); });
   $('#matrixBtn')?.addEventListener('click', () => setMoreMenuOpen(false));
   $('#ncreBtn')?.addEventListener('click', () => setMoreMenuOpen(false));
-  $('#closeLearning').onclick = () => $('#learningModal').classList.remove('show');
-  $('#learningModal').onclick = e => { if (e.target === $('#learningModal')) $('#learningModal').classList.remove('show'); };
+  $('#closeLearning')?.addEventListener('click', () => $('#learningModal')?.classList.remove('show'));
+  $('#learningModal')?.addEventListener('click', e => { if (e.target === $('#learningModal')) $('#learningModal')?.classList.remove('show'); });
   document.querySelectorAll('[data-learning-tab]').forEach(b => { b.onclick = () => { activeLearningTab = b.dataset.learningTab; renderLearningPanel(); }; });
 
   // 周月复盘
@@ -3497,8 +3477,36 @@ function bindEvents() {
   $('#clearBaseScheduleBtn').onclick = () => { if (!confirm('清空固定课表？')) return; delete SC.profile; S.s('scheduleConfig', SC); renderSchedule(); openSched(); };
 
   // 云同步与备份
+  const refreshLegacyMigrationBox = () => {
+    const box = $('#legacyMigrationBox');
+    if (!box) return;
+    const hasW = !!localStorage.getItem('zx_wealthLedger');
+    const hasD = !!(localStorage.getItem('suiwind_bazi_v61_personal_records') || localStorage.getItem('suiwind_bazi_v61_my_ceiling') || localStorage.getItem('suiwind_xlr_history_v1'));
+    box.hidden = !(hasW || hasD);
+    if ($('#exportLegacyWealthBtn')) $('#exportLegacyWealthBtn').hidden = !hasW;
+    if ($('#exportLegacyDivBtn')) $('#exportLegacyDivBtn').hidden = !hasD;
+  };
+  $('#exportLegacyWealthBtn')?.addEventListener('click', () => {
+    const w = rawGet('wealthLedger', null);
+    if (!w) return;
+    downloadText('旧日历锦账导出_' + todayKey() + '.json', JSON.stringify(w, null, 2), 'application/json');
+    toast('已导出旧锦账 JSON，可导入独立「锦账」App', true);
+  });
+  $('#exportLegacyDivBtn')?.addEventListener('click', () => {
+    const payload = {
+      format: 'suiwind-divination-backup-v1',
+      exportedAt: isoNow(),
+      baziPersonalRecords: (() => { try { return JSON.parse(localStorage.getItem('suiwind_bazi_v61_personal_records') || '{}'); } catch { return {}; } })(),
+      baziMyCeiling: (() => { try { return JSON.parse(localStorage.getItem('suiwind_bazi_v61_my_ceiling') || 'null'); } catch { return null; } })(),
+      xlrHistory: (() => { try { return JSON.parse(localStorage.getItem('suiwind_xlr_history_v1') || '[]'); } catch { return []; } })(),
+      privateProfile: rawGet('privateProfile', null)
+    };
+    downloadText('旧日历玄览导出_' + todayKey() + '.json', JSON.stringify(payload, null, 2), 'application/json');
+    toast('已导出旧玄览记录 JSON，可导入独立「玄览」App', true);
+  });
   $('#cloudBtn').onclick = () => {
     const c = cloudCfg(); $('#sbUrl').value = c.url || ''; $('#sbKey').value = c.key || '';
+    refreshLegacyMigrationBox();
     $('#cloudModal').classList.add('show'); updateCloudUI(); renderBackups();
   };
   $('#closeCloud').onclick = () => $('#cloudModal').classList.remove('show');
@@ -3521,7 +3529,7 @@ function bindEvents() {
   $('#signOutBtn').onclick = async () => {
     stopRealtimeAndPolling();
     if (sb) await sb.auth.signOut();
-    sbUser = null; cloudDirty = false; sessionSyncedOnce = false; lastKnownRemoteWealth = undefined;
+    sbUser = null; cloudDirty = false; sessionSyncedOnce = false; lastKnownRemoteWealth = undefined; lastKnownRemoteSideFields = {};
     if (confirm('已退出登录并锁定页面。是否在共用设备上顺便清空本机缓存的专属档案与日程？')) {
       localStorage.removeItem('zx_privateProfile');
       localStorage.removeItem('zx_tasks'); localStorage.removeItem('zx_recurringTasks');
@@ -4118,7 +4126,7 @@ function initRpgBridge() {
       renderLearningSummary();
       renderTodayFocus();
       renderCal();
-      if ($('#learningModal').classList.contains('show')) renderLearningPanel();
+      if ($('#learningModal')?.classList.contains('show')) renderLearningPanel();
     }
   };
   window.SuiwindRPG.init(hostBridge, rawGet('rpgState', null), LS);
