@@ -1422,7 +1422,7 @@ function renderTasks() {
       : '';
     const repLabel = t.recurring ? (isSeq ? (SEQ_REPEAT_LABELS[t.repeat] || '自动递进') : (REPEAT_LABELS[t.repeat] || '重复')) : '';
     row.innerHTML = `<input type="checkbox" ${t.done ? 'checked' : ''}><div class="txt"><div>${esc(t.text)}</div><div class="meta"><span class="meta-tag ${t.priority || 'medium'}">${pTxt}优先</span>${t.reminder ? `<span class="meta-tag info">${ico('clock', 'ico-sm')}${esc(t.reminder)}</span>` : ''}${t.recurring ? `<span class="meta-tag ${isSeq ? 'seq' : 'info'}">${ico('rotate-cw', 'ico-sm')}${repLabel}</span>` : ''}${delayN > 0 ? `<button class="meta-tag delay-pill" type="button" title="点击查看延期详情">已延期 ${delayN} 天</button>` : ''}${showMissedHint ? `<button class="meta-tag delay-hint-pill" type="button" title="无痛将此任务整体顺延一天">${esc(missedLabel)}</button>` : ''}</div></div><div class="task-actions">${canDelay ? `<button class="task-delay-btn${showMissedHint ? ' has-missed' : ''}" type="button" title="顺延一天 / 延期详情" aria-label="顺延一天或查看延期详情">${ico('delay', 'ico-sm')}</button>` : ''}<button class="task-edit-btn" type="button" title="编辑任务" aria-label="编辑任务">${ico('edit', 'ico-sm')}</button><button class="x" type="button" title="删除任务" aria-label="删除">${ico('x', 'ico-sm')}</button></div>`;
-    row.querySelector('input').onchange = ev => { setTaskDone(t, sel, ev.target.checked); renderCal(); renderTasks(); };
+    row.querySelector('input').onchange = ev => { setTaskDone(t, sel, ev.target.checked); nativeHaptic(ev.target.checked ? 'confirm' : 'tick'); renderCal(); renderTasks(); };
     row.querySelector('.task-delay-btn')?.addEventListener('click', () => openTaskDelayModal(t.id, sel));
     row.querySelector('.delay-pill')?.addEventListener('click', () => openTaskDelayModal(t.id, sel));
     row.querySelector('.delay-hint-pill')?.addEventListener('click', () => openTaskDelayModal(t.id, sel));
@@ -1501,6 +1501,163 @@ function renderGoals() {
   draw('#monthGoals', MG, mk, 'monthGoals');
 }
 
+function nativeHaptic(kind = 'tick') {
+  try { window.SuiwindNative?.haptic?.(String(kind)); } catch {}
+}
+
+function getEveningGuardCfg() {
+  return rawGet('eveningGuard', { enabled: true, time: '22:30' });
+}
+
+function pushCalendarWidgetSnapshot() {
+  if (!window.SuiwindNative?.updateWidgetSnapshot) return;
+  try {
+    const td = todayDate(), tk = fmt(td), li = lunar(td);
+    const todayTasks = allTasksFor(td);
+    const pending = todayTasks.filter(x => !x.done);
+    const sched = scheduleFor(td);
+    const bp = bjParts(new Date());
+    const nowHHMM = bp ? `${bp.hour}:${bp.minute}` : '00:00';
+    const nextCourse = sched.find(c => (c.end || '23:59') > nowHHMM) || null;
+    // Count reflection streak
+    let streak = 0;
+    const d = new Date(td.getFullYear(), td.getMonth(), td.getDate(), 12);
+    if (!(R[fmt(d)] && reflectHas(R[fmt(d)]))) d.setDate(d.getDate() - 1);
+    while (R[fmt(d)] && reflectHas(R[fmt(d)])) { streak++; d.setDate(d.getDate() - 1); }
+    // Nearest upcoming deadline or anniversary
+    let nextEvent = '';
+    const upEvents = [];
+    (DG || []).filter(g => !g.done && dateOk(g.dueDate)).forEach(g => {
+      const diff = dayDiff(parse(g.dueDate), td);
+      if (diff >= 0 && diff <= 30) upEvents.push({ diff, label: `${g.text} · ${diff === 0 ? '今天截止' : '剩' + diff + '天'}` });
+    });
+    (A || []).forEach(a => {
+      const target = nextAnnivDate(a);
+      if (target) {
+        const diff = dayDiff(parse(target), td);
+        if (diff >= 0 && diff <= 30) upEvents.push({ diff, label: `${a.name} · ${diff === 0 ? '就是今天' : diff + '天后'}` });
+      }
+    });
+    upEvents.sort((x, y) => x.diff - y.diff);
+    if (upEvents.length) nextEvent = upEvents[0].label;
+
+    const snap = {
+      dateLabel: `${td.getMonth() + 1}月${td.getDate()}日 周${wd(td)}`,
+      lunarText: `农历${li.fullText}${li.term ? ' · ' + li.term : ''}`,
+      streakDays: streak,
+      reflectedToday: !!(R[tk] && reflectHas(R[tk])),
+      nextClass: nextCourse ? `${nextCourse.start} ${nextCourse.name}${nextCourse.room ? ' · ' + nextCourse.room : ''}` : '',
+      pendingCount: pending.length,
+      totalCount: todayTasks.length,
+      pendingTasks: pending.slice(0, 4).map(t => ({ text: t.text, priority: t.priority || 'medium', reminder: t.reminder || '' })),
+      nextEvent,
+      updatedAt: isoNow()
+    };
+    window.SuiwindNative.updateWidgetSnapshot(JSON.stringify(snap));
+  } catch {}
+}
+
+function syncNativeReminders() {
+  if (!window.SuiwindNative?.syncReminders) return;
+  try {
+    const td = todayDate();
+    const nowMs = Date.now();
+    const alarms = [];
+    for (let offset = 0; offset <= 1; offset++) {
+      const d = new Date(td.getFullYear(), td.getMonth(), td.getDate() + offset, 12);
+      const dk = fmt(d);
+      const tasks = allTasksFor(d);
+      tasks.forEach(t => {
+        if (t.done || !t.reminder || !/^\d{2}:\d{2}$/.test(t.reminder)) return;
+        const ts = Date.parse(`${dk}T${t.reminder}:00+08:00`);
+        if (Number.isFinite(ts) && ts > nowMs + 10000) {
+          alarms.push({
+            id: `task_${dk}_${t.id}`,
+            title: '苏伊温德日历 · 待办提醒',
+            body: `${t.reminder}  ${t.text}`,
+            triggerAtMillis: ts,
+            target: 'add_task'
+          });
+        }
+      });
+    }
+    const guard = getEveningGuardCfg();
+    if (guard.enabled && /^\d{2}:\d{2}$/.test(guard.time || '')) {
+      const tk = fmt(td);
+      const todayDone = !!(R[tk] && reflectHas(R[tk]));
+      const startOff = todayDone ? 1 : 0;
+      for (let off = startOff; off <= 1; off++) {
+        const d = new Date(td.getFullYear(), td.getMonth(), td.getDate() + off, 12);
+        const dk = fmt(d);
+        const ts = Date.parse(`${dk}T${guard.time}:00+08:00`);
+        if (Number.isFinite(ts) && ts > nowMs + 10000) {
+          alarms.push({
+            id: `reflect_guard_${dk}`,
+            title: '晚间复盘守护 · 续上连续天数',
+            body: '花 2 分钟写下今日三问，温柔收尾这一天。',
+            triggerAtMillis: ts,
+            target: 'reflect'
+          });
+        }
+      }
+    }
+    window.SuiwindNative.syncReminders(JSON.stringify(alarms));
+  } catch {}
+}
+
+function renderYesterdayRelay() {
+  const box = $('#yesterdayRelayBox');
+  if (!box) return;
+  if (!same(sel, todayDate())) { box.hidden = true; box.innerHTML = ''; return; }
+  const yKey = addDaysKey(todayKey(), -1);
+  const yRef = R[yKey];
+  const q3 = (yRef?.q3 || '').trim();
+  if (!q3) { box.hidden = true; box.innerHTML = ''; return; }
+  const done = !!yRef.q3Done;
+  box.hidden = false;
+  box.className = 'relay-card' + (done ? ' is-done' : '');
+  box.innerHTML = `
+    <div class="relay-head">
+      <span class="relay-tag">${ico('sparkles', 'ico-sm')}<span>昨晚留给今天的小改进</span></span>
+      <span class="small">${yKey.slice(5)} Q3</span>
+    </div>
+    <p class="relay-text">${esc(q3)}</p>
+    <div class="relay-actions">
+      <button type="button" class="btn sm ${done ? 'ghost' : 'primary'}" id="relayDoneBtn">${done ? '已完成（点此撤销）' : '✓ 今天做到了'}</button>
+      ${!done ? '<button type="button" class="btn sm soft" id="relayToTaskBtn">转成今日待办</button>' : ''}
+    </div>`;
+  $('#relayDoneBtn').onclick = () => {
+    R[yKey] = { ...(R[yKey] || {}), q3Done: !done, updatedAt: isoNow() };
+    S.s('reflections', R);
+    nativeHaptic(!done ? 'confirm' : 'tick');
+    renderYesterdayRelay();
+    toast(!done ? '太棒了，昨晚定下的小改进今天兑现啦！' : '已撤销完成状态', !done);
+  };
+  const toTaskBtn = $('#relayToTaskBtn');
+  if (toTaskBtn) {
+    toTaskBtn.onclick = () => {
+      const tk = todayKey();
+      T[tk] = T[tk] || [];
+      if (!T[tk].some(x => x.text === q3)) {
+        T[tk].push({ id: uuid(), text: q3, priority: 'high', reminder: '', repeat: 'none', done: false });
+        S.s('tasks', T);
+        nativeHaptic('confirm');
+        renderCal();
+        renderTasks();
+        toast('已加入今日高优待办', true);
+      } else {
+        toast('今日待办里已经有这条啦');
+      }
+    };
+  }
+}
+
+function renderReflectEnergyUI(energyVal = '') {
+  document.querySelectorAll('#reflectEnergyBar .energy-pill').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.energy === energyVal);
+  });
+}
+
 const reflectHas = r => [r?.q1, r?.q2, r?.q3].some(x => (x || '').trim());
 const reflectDone = r => reflectHas(r) && !r.confirmRequired;
 function renderReflectState(r = R[fmt(sel)] || {}) {
@@ -1509,6 +1666,7 @@ function renderReflectState(r = R[fmt(sel)] || {}) {
   $('#completeReflection').innerHTML = done ? `${ico('check', 'ico-sm')} 今日复盘已完成` : '完成今日复盘';
   $('#reflectionFeedback').textContent = done ? '已保存，计入连续复盘' : '输入时自动保存草稿';
   $('#sideReflectBadge').innerHTML = done ? ico('check', 'ico-sm') : (has ? '•' : '');
+  renderReflectEnergyUI(r.energy || '');
 }
 let reflectTimer = null;
 function saveDraftR() {
@@ -1517,7 +1675,7 @@ function saveDraftR() {
   $('#saved').textContent = '保存中…';
   reflectTimer = setTimeout(() => {
     R[k] = { ...(R[k] || {}), q1: $('#q1').value, q2: $('#q2').value, q3: $('#q3').value, updatedAt: isoNow(), confirmRequired: true };
-    S.s('reflections', R, { typing: true }); renderStreak(); renderCal(); if (fmt(sel) === k) renderReflectState(R[k]);
+    S.s('reflections', R, { typing: true }); renderStreak(); renderCal(); pushCalendarWidgetSnapshot(); syncNativeReminders(); if (fmt(sel) === k) renderReflectState(R[k]);
   }, 280);
 }
 function finishR() {
@@ -1526,7 +1684,7 @@ function finishR() {
   if (![q1, q2, q3].some(x => x.trim())) { toast('先写一点再完成吧'); return; }
   const st = isoNow();
   R[k] = { ...(R[k] || {}), q1, q2, q3, updatedAt: st, completedAt: st, confirmRequired: false };
-  S.s('reflections', R); renderReflectState(R[k]); renderStreak(); renderCal(); toast('今日复盘已完成', true);
+  S.s('reflections', R); nativeHaptic('confirm'); renderReflectState(R[k]); renderStreak(); renderCal(); pushCalendarWidgetSnapshot(); syncNativeReminders(); toast('今日复盘已完成', true);
 }
 
 function renderStreak() {
@@ -1576,12 +1734,15 @@ function renderSide() {
   if ($('#repeatStart') && ($('#repeatEndWrap')?.hidden || !$('#repeatStart').value)) $('#repeatStart').value = k;
 
   renderTodayFocus();
+  renderYesterdayRelay();
   renderSchedule();
   renderTasks();
   renderDeadlines();
   renderGoals();
   ['q1', 'q2', 'q3'].forEach(id => { $('#' + id).value = r[id] || ''; });
   renderReflectState(r);
+  pushCalendarWidgetSnapshot();
+  syncNativeReminders();
 }
 
 function setSideTab(tab) {
@@ -2275,10 +2436,137 @@ function renderPomodoroLinkageHtml(pomo, currentYm) {
     </div>`;
 }
 
+let activeReviewYear = new Date().getFullYear();
+
+function renderYearlyReview(yr) {
+  const year = Number(yr) || todayDate().getFullYear();
+  activeReviewYear = year;
+  const jan1 = new Date(year, 0, 1, 12);
+  const dec31 = new Date(year, 11, 31, 12);
+  const days = eachDate(jan1, dec31);
+  const tdKey = todayKey();
+
+  let doneTasks = 0, totalTasks = 0, refDays = 0, maxStreak = 0, curStreak = 0, delayCount = 0;
+  const energyCnt = { high: 0, steady: 0, low: 0 };
+
+  const cellData = days.map(d => {
+    const k = fmt(d);
+    const arr = allTasksFor(d);
+    const dn = arr.filter(x => x.done).length;
+    const isPastOrToday = k <= tdKey;
+    if (isPastOrToday) {
+      totalTasks += arr.length;
+      doneTasks += dn;
+    }
+    const ref = R[k];
+    const hasR = !!(ref && reflectHas(ref));
+    if (hasR) {
+      refDays++;
+      curStreak++;
+      if (curStreak > maxStreak) maxStreak = curStreak;
+      if (ref.energy && energyCnt[ref.energy] != null) energyCnt[ref.energy]++;
+    } else {
+      curStreak = 0;
+    }
+    const ddlDn = deadlineDoneOn(k);
+    let score = 0;
+    if (isPastOrToday) {
+      if (dn > 0) score += dn >= arr.length && arr.length >= 2 ? 2 : 1;
+      if (hasR) score += 2;
+      if (ddlDn) score += 1;
+    }
+    const lv = Math.min(4, score);
+    return { date: d, key: k, dn, total: arr.length, hasR, energy: ref?.energy || '', lv };
+  });
+
+  (RT || []).forEach(r => {
+    (r.delayDates || []).forEach(dk => { if (String(dk).startsWith(`${year}-`)) delayCount++; });
+  });
+
+  // Sum Pomodoro focus seconds across all months of `year`
+  const pomoMap = S.g('pomodoroReviews', {});
+  let pomoYearSec = 0;
+  Object.entries(pomoMap).forEach(([mk, val]) => {
+    if (mk.startsWith(`month:${year}-`) && val && Number(val.totalSeconds) > 0) pomoYearSec += Number(val.totalSeconds);
+  });
+  const focusLabel = pomoYearSec > 0 ? `${Math.round(pomoYearSec / 3600)}<small> 小时</small>` : secHuman(studySecBetween(`${year}-01-01`, `${year}-12-31`));
+
+  // Build 53-week Monday-first heatmap grid
+  const firstOffset = (jan1.getDay() + 6) % 7;
+  const pads = Array.from({ length: firstOffset }, () => '<span class="hm-cell is-pad" aria-hidden="true"></span>');
+  const monthMarks = new Array(53).fill('');
+  const cellsHtml = cellData.map((c, idx) => {
+    const col = Math.floor((firstOffset + idx) / 7);
+    if (c.date.getDate() === 1 && col < 53) monthMarks[col] = `${c.date.getMonth() + 1}月`;
+    const eLabel = c.energy === 'high' ? ' · 充沛' : c.energy === 'steady' ? ' · 平稳' : c.energy === 'low' ? ' · 低耗' : '';
+    const tip = `${c.key} · 任务 ${c.dn}/${c.total}${c.hasR ? ' · 已复盘' : ''}${eLabel}`;
+    return `<button type="button" class="hm-cell lv-${c.lv}" data-hm-date="${c.key}" title="${esc(tip)}" aria-label="${esc(tip)}"></button>`;
+  });
+  const monthsRow = monthMarks.map(m => `<span>${m}</span>`).join('');
+  const energyTotal = energyCnt.high + energyCnt.steady + energyCnt.low;
+  const energyHtml = energyTotal > 0
+    ? `<div class="card-box">
+        <h4>年度精力分布（${energyTotal} 天已标）</h4>
+        <div class="energy-dist-bar">
+          <div class="energy-dist-seg high" style="width:${(energyCnt.high / energyTotal * 100).toFixed(1)}%"></div>
+          <div class="energy-dist-seg steady" style="width:${(energyCnt.steady / energyTotal * 100).toFixed(1)}%"></div>
+          <div class="energy-dist-seg low" style="width:${(energyCnt.low / energyTotal * 100).toFixed(1)}%"></div>
+        </div>
+        <div class="small">充沛 ${energyCnt.high} 天 · 平稳 ${energyCnt.steady} 天 · 低耗 ${energyCnt.low} 天${delayCount ? ` · 温和顺延 ${delayCount} 次` : ''}</div>
+      </div>`
+    : (delayCount ? `<div class="card-box"><h4>顺延记录</h4><div class="small">${year} 年共使用无痛顺延 ${delayCount} 次，稳步推进不内耗。</div></div>` : '');
+
+  $('#reviewBody').innerHTML = `
+    <div class="yearly-nav">
+      <button type="button" class="btn sm ghost" id="yearPrevBtn">‹ ${year - 1}年</button>
+      <div class="yearly-nav-title">${year} 年度翡翠足迹墙</div>
+      <button type="button" class="btn sm ghost" id="yearNextBtn">${year + 1}年 ›</button>
+    </div>
+    <div class="review-metrics">
+      <div class="review-metric"><small>年度完成任务</small><strong>${doneTasks}<small>/${totalTasks}</small></strong></div>
+      <div class="review-metric"><small>年度复盘天数</small><strong>${refDays}<small> 天</small></strong></div>
+      <div class="review-metric"><small>最长连续复盘</small><strong>${maxStreak}<small> 天</small></strong></div>
+      <div class="review-metric"><small>年度专注累计</small><strong>${focusLabel}</strong></div>
+    </div>
+    <div class="card-box">
+      <div class="row-spread mb-4">
+        <h4>365 天行动热力图</h4>
+        <span class="small" id="hmHoverInfo">点击任意日期格子直达当天</span>
+      </div>
+      <div class="yearly-heatmap-scroll">
+        <div class="yearly-months-row">${monthsRow}</div>
+        <div class="yearly-heatmap-grid">${pads.join('')}${cellsHtml.join('')}</div>
+      </div>
+      <div class="hm-legend-row">
+        <span>翡翠到流金：任务完成度 + 每日三问深度综合染色</span>
+        <span class="hm-legend-scale"><span>少</span><i class="hm-cell lv-0"></i><i class="hm-cell lv-1"></i><i class="hm-cell lv-2"></i><i class="hm-cell lv-3"></i><i class="hm-cell lv-4"></i><span>满格</span></span>
+      </div>
+    </div>
+    ${energyHtml}`;
+
+  $('#yearPrevBtn').onclick = () => renderYearlyReview(year - 1);
+  $('#yearNextBtn').onclick = () => renderYearlyReview(year + 1);
+  $('#reviewBody').querySelectorAll('[data-hm-date]').forEach(btn => {
+    btn.onmouseenter = () => { if ($('#hmHoverInfo')) $('#hmHoverInfo').textContent = btn.title; };
+    btn.onclick = () => {
+      const target = parse(btn.dataset.hmDate);
+      sel = target;
+      view = new Date(target.getFullYear(), target.getMonth(), 1, 12);
+      $('#reviewModal').classList.remove('show');
+      renderCal(true);
+      renderSide();
+      nativeHaptic('tick');
+    };
+  });
+}
+
 function renderReviewModal() {
   const isW = activeReviewType === 'week';
+  const isY = activeReviewType === 'year';
   $('#weeklyTab').classList.toggle('active', isW);
-  $('#monthlyTab').classList.toggle('active', !isW);
+  $('#monthlyTab').classList.toggle('active', activeReviewType === 'month');
+  $('#yearlyTab')?.classList.toggle('active', isY);
+  if (isY) { renderYearlyReview(sel.getFullYear()); return; }
   const a = isW ? startOfWeek(sel) : new Date(sel.getFullYear(), sel.getMonth(), 1, 12);
   const b = isW ? endOfWeek(sel) : new Date(sel.getFullYear(), sel.getMonth() + 1, 0, 12);
   const data = collectPeriod(a, b);
@@ -3188,8 +3476,12 @@ function bindEvents() {
     if (e.key === 'Escape' && !e.defaultPrevented) {
       closeStyleMenu();
       setMoreMenuOpen(false);
-      ['learningModal', 'reviewModal', 'cloudModal', 'scheduleModal', 'repeatActionModal', 'taskEditModal', 'taskDelayModal', 'modal', 'aiModal'].forEach(id => $('#' + id)?.classList.remove('show'));
+      ['learningModal', 'reviewModal', 'cloudModal', 'scheduleModal', 'repeatActionModal', 'taskEditModal', 'taskDelayModal', 'modal', 'aiModal', 'searchModal', 'eveningGuardModal'].forEach(id => $('#' + id)?.classList.remove('show'));
       pendingDelayTask = null;
+    }
+    if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && String(e.key || '').toLowerCase() === 'k') {
+      e.preventDefault();
+      openSearchModal();
     }
     if (e.altKey && e.shiftKey && !e.ctrlKey && !e.metaKey && (e.code === 'KeyG' || String(e.key || '').toLowerCase() === 'g')) {
       e.preventDefault();
@@ -3415,9 +3707,200 @@ function bindEvents() {
   if ($('#saveTaskEdit')) $('#saveTaskEdit').onclick = doSaveTaskEdit;
   if ($('#editTaskText')) $('#editTaskText').onkeydown = e => { if (e.key === 'Enter') doSaveTaskEdit(); };
 
-  // 复盘
+  // 复盘 & 三态精力标
   ['q1', 'q2', 'q3'].forEach(id => { $('#' + id).oninput = saveDraftR; });
   $('#completeReflection').onclick = finishR;
+  document.querySelectorAll('#reflectEnergyBar .energy-pill').forEach(btn => {
+    btn.onclick = () => {
+      const k = fmt(sel);
+      const cur = R[k]?.energy || '';
+      const next = cur === btn.dataset.energy ? '' : btn.dataset.energy;
+      R[k] = { ...(R[k] || {}), energy: next, updatedAt: isoNow() };
+      S.s('reflections', R);
+      nativeHaptic('tick');
+      renderReflectEnergyUI(next);
+    };
+  });
+
+  // 全局闪电搜索
+  let searchScope = 'all';
+  const highlightText = (text, q) => {
+    if (!q) return esc(text);
+    const re = new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'ig');
+    return esc(text).replace(re, m => `<mark>${m}</mark>`);
+  };
+  const renderGlobalSearch = () => {
+    const out = $('#globalSearchResults');
+    if (!out) return;
+    const q = ($('#globalSearchInput')?.value || '').trim().toLowerCase();
+    if (!q) {
+      out.innerHTML = '<div class="small py-4">输入关键词开始检索历史任务、每日三问、期限事项与纪念日…</div>';
+      return;
+    }
+    const hits = [];
+    if (searchScope === 'all' || searchScope === 'tasks') {
+      Object.entries(T || {}).forEach(([dk, arr]) => {
+        (arr || []).forEach(t => {
+          if ((t.text || '').toLowerCase().includes(q)) {
+            hits.push({ kind: '单次任务', date: dk, tab: 'tasks', text: t.text, sort: dk });
+          }
+        });
+      });
+      (RT || []).forEach(r => {
+        if ((r.text || '').toLowerCase().includes(q)) {
+          const latest = (r.doneDates || []).slice().sort().pop() || r.startDate || todayKey();
+          hits.push({ kind: '重复任务', date: latest, tab: 'tasks', text: `${r.text}（始于 ${r.startDate}，已完成 ${(r.doneDates || []).length} 次）`, sort: latest });
+        }
+      });
+    }
+    if (searchScope === 'all' || searchScope === 'reflect') {
+      Object.entries(R || {}).forEach(([dk, r]) => {
+        const joined = [r?.q1, r?.q2, r?.q3].filter(Boolean).join(' / ');
+        if (joined.toLowerCase().includes(q)) {
+          hits.push({ kind: '每日复盘', date: dk, tab: 'reflect', text: joined.slice(0, 140), sort: dk });
+        }
+      });
+    }
+    if (searchScope === 'all' || searchScope === 'other') {
+      (DG || []).forEach(g => {
+        if ((g.text || '').toLowerCase().includes(q)) {
+          hits.push({ kind: '期限事项', date: g.dueDate, tab: 'tasks', text: g.text, sort: g.dueDate || '' });
+        }
+      });
+      (A || []).forEach(a => {
+        if ((a.name || '').toLowerCase().includes(q)) {
+          const nd = nextAnnivDate(a) || a.date || todayKey();
+          hits.push({ kind: '纪念日', date: nd, tab: 'schedule', text: a.name, sort: nd });
+        }
+      });
+    }
+    hits.sort((a, b) => String(b.sort).localeCompare(String(a.sort)));
+    if (!hits.length) {
+      out.innerHTML = `<div class="small py-4">没有找到包含「${esc(q)}」的记录。</div>`;
+      return;
+    }
+    out.innerHTML = hits.slice(0, 60).map((h, i) => `
+      <button type="button" class="search-result-item" data-sidx="${i}">
+        <div class="search-result-top"><span class="search-badge">${esc(h.kind)}</span><span>${esc(h.date)}</span></div>
+        <div class="search-result-text">${highlightText(h.text, q)}</div>
+      </button>`).join('');
+    out.querySelectorAll('[data-sidx]').forEach(btn => {
+      btn.onclick = () => {
+        const h = hits[Number(btn.dataset.sidx)];
+        if (!h) return;
+        $('#searchModal')?.classList.remove('show');
+        if (dateOk(h.date)) {
+          sel = parse(h.date);
+          view = new Date(sel.getFullYear(), sel.getMonth(), 1, 12);
+          renderCal(true);
+          renderSide();
+        }
+        setSideTab(h.tab || 'tasks');
+        nativeHaptic('tick');
+      };
+    });
+  };
+  function openSearchModal() {
+    setMoreMenuOpen(false);
+    $('#searchModal')?.classList.add('show');
+    renderGlobalSearch();
+    setTimeout(() => $('#globalSearchInput')?.focus(), 50);
+  }
+  $('#searchBtn')?.addEventListener('click', openSearchModal);
+  $('#closeSearchModal')?.addEventListener('click', () => $('#searchModal')?.classList.remove('show'));
+  $('#searchModal')?.addEventListener('click', e => { if (e.target === $('#searchModal')) $('#searchModal').classList.remove('show'); });
+  $('#globalSearchInput')?.addEventListener('input', renderGlobalSearch);
+  document.querySelectorAll('[data-search-scope]').forEach(btn => {
+    btn.onclick = () => {
+      searchScope = btn.dataset.searchScope;
+      document.querySelectorAll('[data-search-scope]').forEach(x => x.classList.toggle('active', x === btn));
+      renderGlobalSearch();
+    };
+  });
+
+  // 晚间复盘守护设置弹窗
+  $('#eveningGuardBtn')?.addEventListener('click', () => {
+    setMoreMenuOpen(false);
+    const cfg = getEveningGuardCfg();
+    if ($('#eveningGuardEnabled')) $('#eveningGuardEnabled').checked = !!cfg.enabled;
+    if ($('#eveningGuardTime')) $('#eveningGuardTime').value = cfg.time || '22:30';
+    $('#eveningGuardModal')?.classList.add('show');
+  });
+  $('#closeEveningGuard')?.addEventListener('click', () => $('#eveningGuardModal')?.classList.remove('show'));
+  $('#cancelEveningGuard')?.addEventListener('click', () => $('#eveningGuardModal')?.classList.remove('show'));
+  $('#eveningGuardModal')?.addEventListener('click', e => { if (e.target === $('#eveningGuardModal')) $('#eveningGuardModal').classList.remove('show'); });
+  $('#saveEveningGuard')?.addEventListener('click', () => {
+    const enabled = !!$('#eveningGuardEnabled')?.checked;
+    const time = $('#eveningGuardTime')?.value || '22:30';
+    rawSet('eveningGuard', { enabled, time });
+    if (enabled) window.SuiwindNative?.requestNotificationPermission?.();
+    syncNativeReminders();
+    nativeHaptic('confirm');
+    $('#eveningGuardModal')?.classList.remove('show');
+    toast(enabled ? `晚间复盘守护已设为 ${time}（写完自动静默）` : '已关闭晚间复盘提醒', true);
+  });
+
+  // 手机端左右滑动手势：月历切月 & 右侧三栏切换
+  const bindHorizontalSwipe = (el, onLeft, onRight) => {
+    if (!el) return;
+    let sx = 0, sy = 0, tracking = false;
+    el.addEventListener('touchstart', e => {
+      if (e.touches.length !== 1) return;
+      const t = e.target;
+      if (t && ['INPUT', 'TEXTAREA', 'SELECT'].includes(t.tagName)) return;
+      sx = e.touches[0].clientX;
+      sy = e.touches[0].clientY;
+      tracking = true;
+    }, { passive: true });
+    el.addEventListener('touchend', e => {
+      if (!tracking || !e.changedTouches.length) return;
+      tracking = false;
+      const dx = e.changedTouches[0].clientX - sx;
+      const dy = e.changedTouches[0].clientY - sy;
+      if (Math.abs(dx) >= 56 && Math.abs(dx) > Math.abs(dy) * 1.45) {
+        if (dx < 0) onLeft(); else onRight();
+      }
+    }, { passive: true });
+  };
+  bindHorizontalSwipe($('#calendar'), () => {
+    view.setMonth(view.getMonth() + 1);
+    renderCal(false);
+    $('#calendar')?.classList.remove('swipe-left', 'swipe-right');
+    void $('#calendar')?.offsetWidth;
+    $('#calendar')?.classList.add('swipe-left');
+    nativeHaptic('tick');
+  }, () => {
+    view.setMonth(view.getMonth() - 1);
+    renderCal(false);
+    $('#calendar')?.classList.remove('swipe-left', 'swipe-right');
+    void $('#calendar')?.offsetWidth;
+    $('#calendar')?.classList.add('swipe-right');
+    nativeHaptic('tick');
+  });
+  const tabOrder = ['schedule', 'tasks', 'reflect'];
+  bindHorizontalSwipe($('.side-scroll'), () => {
+    const idx = tabOrder.indexOf(activeSideTab);
+    if (idx < tabOrder.length - 1) { setSideTab(tabOrder[idx + 1]); nativeHaptic('tick'); }
+  }, () => {
+    const idx = tabOrder.indexOf(activeSideTab);
+    if (idx > 0) { setSideTab(tabOrder[idx - 1]); nativeHaptic('tick'); }
+  });
+
+  // Android 长按图标快捷入口路由
+  window.__suiwindOpenShortcut = target => {
+    if (target === 'search') { openSearchModal(); return; }
+    sel = todayDate();
+    view = new Date(sel.getFullYear(), sel.getMonth(), 1, 12);
+    renderCal(false);
+    renderSide();
+    if (target === 'reflect') {
+      setSideTab('reflect');
+      setTimeout(() => $('#q1')?.focus(), 120);
+    } else if (target === 'add_task') {
+      setSideTab('tasks');
+      setTimeout(() => $('#taskInput')?.focus(), 120);
+    }
+  };
 
   // 此间纪元 & 暂搁模块入口（收于「更多」菜单，点击后自动收起菜单）
   $('#learningBtn')?.addEventListener('click', () => { setMoreMenuOpen(false); openLearning('today'); });
@@ -3433,6 +3916,7 @@ function bindEvents() {
   $('#reviewModal').onclick = e => { if (e.target === $('#reviewModal')) $('#reviewModal').classList.remove('show'); };
   $('#weeklyTab').onclick = () => { activeReviewType = 'week'; renderReviewModal(); };
   $('#monthlyTab').onclick = () => { activeReviewType = 'month'; renderReviewModal(); };
+  $('#yearlyTab')?.addEventListener('click', () => { activeReviewType = 'year'; renderReviewModal(); });
 
   // 课表弹窗
   const openSched = () => {
@@ -3736,6 +4220,12 @@ function bindEvents() {
   };
   $('#notifyBtn').onclick = async () => {
     setMoreMenuOpen(false);
+    if (window.SuiwindNative?.requestNotificationPermission) {
+      window.SuiwindNative.requestNotificationPermission();
+      syncNativeReminders();
+      toast('已请求系统通知权限并同步后台闹钟', true);
+      return;
+    }
     if (!('Notification' in window)) { alert('当前浏览器不支持通知。'); return; }
     const p = await Notification.requestPermission(); updateNotifyUI();
     if (p === 'granted') toast('任务提醒已开启', true);

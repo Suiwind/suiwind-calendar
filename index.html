@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0D2D21">
-<title>苏伊温德日历 V4.2 · 纯净高定</title>
+<title>苏伊温德日历 V4.3 · 纯净高定</title>
 <link rel="icon" type="image/svg+xml" href="./favicon.svg?v=442">
 <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png?v=442">
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png?v=442">
@@ -14,8 +14,8 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/source-serif-4@5/600.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/noto-serif-sc@5/600.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/noto-serif-sc@5/700.css">
-<link rel="stylesheet" href="./styles.css?v=446">
-<link rel="stylesheet" href="./aesthetic-polish.css?v=446">
+<link rel="stylesheet" href="./styles.css?v=447">
+<link rel="stylesheet" href="./aesthetic-polish.css?v=447">
 <script>
 (function(){
   try{
@@ -117,7 +117,7 @@
   <symbol id="i-edit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
     <path d="M12 20h9"/><path d="M16.376 3.622a1 1 0 0 1 3.002 3.002L7.368 18.635a2 2 0 0 1-.855.506l-2.872.838a.5.5 0 0 1-.62-.62l.838-2.872a2 2 0 0 1 .506-.854z"/>
   </symbol>
-  <symbol id="i-delay" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  <symbol id="i-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol> fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
     <path d="M5 12h14"/><path d="m13 6 6 6-6 6"/><path d="M5 6v12"/>
   </symbol>
 </svg>
@@ -152,7 +152,7 @@
     <div class="brand-wrap">
       <div class="brand-row">
         <h1>苏伊温德日历</h1>
-        <span class="version">V4.2</span>
+        <span class="version">V4.3</span>
       </div>
       <p class="poetic-sub">生命如暗室，不妨我明写春诗</p>
     </div>
@@ -165,6 +165,7 @@
         </button>
       </div>
       <div class="nav-utils">
+        <button class="btn icon-only" id="searchBtn" type="button" title="全局搜索 (Ctrl+K)" aria-label="全局搜索"><svg class="ico" aria-hidden="true"><use href="#i-search"/></svg></button>
         <button class="btn style-pill-btn" id="styleSwitchBtn" type="button" aria-haspopup="menu" aria-expanded="false" title="切换视觉风格（Alt+Shift+G 秒切墨本/祖母绿）">
           <i class="style-dot" aria-hidden="true"></i>
           <span id="styleSwitchLabel">祖母绿</span>
@@ -179,6 +180,7 @@
             <button class="btn more-menu-item" id="aiConfigBtn" type="button" role="menuitem"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-sparkles"/></svg><span>AI 助手设置</span></button>
             <button class="btn more-menu-item" id="annivBtn" type="button" role="menuitem"><svg class="ico ico-sm ico-seal" aria-hidden="true"><use href="#i-heart"/></svg><span>纪念日管理</span></button>
             <button class="btn more-menu-item" id="notifyBtn" type="button" role="menuitem"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-bell"/></svg><span class="notify-label">开启提醒</span></button>
+            <button class="btn more-menu-item" id="eveningGuardBtn" type="button" role="menuitem"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-moon"/></svg><span>晚间复盘守护</span></button>
             <button class="btn more-menu-item" id="rollbackMenuBtn" type="button" role="menuitem"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-rotate-cw"/></svg><span>版本倒退</span></button>
             <div class="more-menu-divider" aria-hidden="true"></div>
             <button class="btn more-menu-item" id="copySuiteConfigMenuBtn" type="button" role="menuitem"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-copy"/></svg><span>复制配置给锦账 / 玄览</span></button>
@@ -272,6 +274,7 @@
 
         <!-- Tab 2: 任务 + 期限事项 + 周月目标 -->
         <div class="side-pane" id="sidePaneTasks">
+          <div class="relay-card" id="yesterdayRelayBox" hidden></div>
           <div class="block">
             <div class="block-head">
               <h3>当日任务</h3>
@@ -394,7 +397,14 @@
               <h3>每日三问</h3>
               <span class="small" id="saved"></span>
             </div>
-            <label for="q1">今天哪里可以做得更好？</label>
+            <div class="energy-bar" id="reflectEnergyBar" role="group" aria-label="今日精力状态">
+              <span class="energy-label">今日状态</span>
+              <div class="energy-pills">
+                <button type="button" class="energy-pill" data-energy="high">充沛</button>
+                <button type="button" class="energy-pill" data-energy="steady">平稳</button>
+                <button type="button" class="energy-pill" data-energy="low">低耗</button>
+              </div>
+            </div>            <label for="q1">今天哪里可以做得更好？</label>
             <textarea id="q1" placeholder="诚实记录，不必苛责自己。"></textarea>
             <label for="q2">今天做对了什么 / 值得记住的小事？</label>
             <textarea id="q2" placeholder="学习进展、生活瞬间都可以记在这里。"></textarea>
@@ -424,6 +434,7 @@
     <div class="sub-tabs">
       <button class="btn sm active" id="weeklyTab" type="button">本周复盘</button>
       <button class="btn sm" id="monthlyTab" type="button">本月复盘</button>
+      <button class="btn sm" id="yearlyTab" type="button">年度足迹</button>
     </div>
 
     <div id="reviewBody"></div>
@@ -819,15 +830,65 @@
   </div>
 </div>
 
+<!-- 全局闪电搜索弹窗 -->
+<div class="modal" id="searchModal">
+  <div class="modalbox modalbox-md">
+    <div class="modal-head">
+      <div>
+        <h2>全局闪电搜索</h2>
+        <div class="modal-sub">即时检索所有历史任务、每日三问、期限事项、纪念日与周月总结（Ctrl+K）</div>
+      </div>
+      <button class="x" id="closeSearchModal" type="button" aria-label="关闭"><svg class="ico" aria-hidden="true"><use href="#i-x"/></svg></button>
+    </div>
+    <div class="search-head-row">
+      <input id="globalSearchInput" type="search" autocomplete="off" placeholder="输入关键词，例如：WPS、英语、高数、复盘关键词…">
+    </div>
+    <div class="search-scopes" id="searchScopeBar" role="tablist" aria-label="检索范围">
+      <button type="button" class="btn sm active" data-search-scope="all">全部</button>
+      <button type="button" class="btn sm" data-search-scope="tasks">任务</button>
+      <button type="button" class="btn sm" data-search-scope="reflect">复盘</button>
+      <button type="button" class="btn sm" data-search-scope="other">期限 / 纪念日</button>
+    </div>
+    <div class="search-results" id="globalSearchResults"></div>
+  </div>
+</div>
+
+<!-- 晚间复盘守护设置弹窗 -->
+<div class="modal" id="eveningGuardModal">
+  <div class="modalbox modalbox-sm">
+    <div class="modal-head">
+      <div>
+        <h2>晚间复盘守护</h2>
+        <div class="modal-sub">在小米 15 上通过原生闹钟后台准点轻提醒；若今晚已写完复盘则自动静默不打扰。</div>
+      </div>
+      <button class="x" id="closeEveningGuard" type="button" aria-label="关闭"><svg class="ico" aria-hidden="true"><use href="#i-x"/></svg></button>
+    </div>
+    <div class="task-edit-form">
+      <label class="repeat-delay-toggle">
+        <input id="eveningGuardEnabled" type="checkbox" checked>
+        <span>启用每晚温和复盘提醒</span>
+      </label>
+      <label class="task-edit-field">
+        <span class="small">提醒时间</span>
+        <input id="eveningGuardTime" type="time" value="22:30">
+      </label>
+      <div class="small" id="eveningGuardHint">同时会自动把今日/明日带有提醒时间的待办同步至手机原生后台通知。</div>
+      <div class="sync-actions sync-actions-end mt-6">
+        <button class="btn sm ghost" id="cancelEveningGuard" type="button">取消</button>
+        <button class="btn sm primary" id="saveEveningGuard" type="button">保存并同步闹钟</button>
+      </div>
+    </div>
+  </div>
+</div>
 <div class="sw-update-bar" id="swUpdateBar" role="status" aria-live="polite">
   <span>发现新版本，刷新即可启用</span>
   <button class="btn primary sm" id="swUpdateApplyBtn" type="button">立即更新</button>
   <button class="btn ghost sm" id="swUpdateDismissBtn" type="button">稍后</button>
 </div>
 
-<script src="./supabase-local.js?v=446"></script>
-<script src="./app-data.js?v=446"></script>
-<script defer src="./app.js?v=446"></script>
+<script src="./supabase-local.js?v=447"></script>
+<script src="./app-data.js?v=447"></script>
+<script defer src="./app.js?v=447"></script>
 
 </body>
 </html>
